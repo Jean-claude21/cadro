@@ -39,13 +39,14 @@ import digital.kete.cadro.domain.filming.Shooting
 import digital.kete.cadro.domain.filming.Sight
 import digital.kete.cadro.domain.filming.lux
 import digital.kete.cadro.domain.filming.upright
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
-import java.io.File
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The phone's camera through CameraX: a preview, and one recording at a time in vertical full HD when possible. */
 class PhoneCamera(private val context: Context, private val newFile: () -> File) : Shooter {
@@ -144,11 +145,16 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
         val take = CurrentShooting(file)
         val pending = capture.output.prepareRecording(context, FileOutputOptions.Builder(file).build())
         take.recording = (if (withSound) pending.withAudioEnabled() else pending).start(ContextCompat.getMainExecutor(context), take::hear)
-        try { withTimeout(4_000) { take.started.await() } } catch (e: Exception) { take.drop(); throw e }
+        // A slow microphone delays the first picture: better late than given up.
+        try { withTimeout(8_000) { take.started.await() } } catch (e: Exception) { take.drop(); throw e }
         return take
     }
 
-    private companion object { const val TAG = "CadroCamera" }
+    private companion object {
+        const val TAG = "CadroCamera"
+        /** Some recorders never say that they have ended: nobody waits for ever. */
+        const val PATIENCE = 8_000L
+    }
 
     private class CurrentShooting(private val file: File) : Shooting {
         lateinit var recording: Recording
@@ -176,7 +182,7 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
         }
 
         override fun positionMs() = if (zero == 0L) 0 else SystemClock.elapsedRealtime() - zero
-        override suspend fun stop(): Footage? { recording.stop(); return ended.await() }
-        override suspend fun drop() { recording.stop(); ended.await(); file.delete() }
+        override suspend fun stop(): Footage? { recording.stop(); return withTimeoutOrNull(PATIENCE) { ended.await() } }
+        override suspend fun drop() { recording.stop(); withTimeoutOrNull(PATIENCE) { ended.await() }; file.delete() }
     }
 }
