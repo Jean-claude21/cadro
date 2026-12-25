@@ -27,6 +27,10 @@ import digital.kete.cadro.features.filming.FilmPaths
 import digital.kete.cadro.features.filming.TryVoice
 import digital.kete.cadro.features.home.Home
 import digital.kete.cadro.features.home.Welcome
+import digital.kete.cadro.features.media.AddMedia
+import digital.kete.cadro.features.media.Adjust
+import digital.kete.cadro.features.media.AdjustPaths
+import digital.kete.cadro.features.media.FillSection
 import digital.kete.cadro.features.settings.Legal
 import digital.kete.cadro.features.settings.LegalPage
 import digital.kete.cadro.features.settings.SettingsPage
@@ -53,6 +57,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class LegalRoute(val page: String)
 @Serializable data class FilmRoute(val id: String, val section: String? = null, val blank: Boolean = false, val interrupted: Boolean = false)
 @Serializable data class TryVoiceRoute(val id: String? = null, val section: String? = null, val blank: Boolean = false)
+@Serializable data class AddMediaRoute(val id: String)
+@Serializable data class FillRoute(val id: String, val section: String)
+@Serializable data class AdjustRoute(val id: String, val section: String)
 
 /** Every screen and what leads to it. Features never call each other: they meet here. */
 @Composable
@@ -119,11 +126,26 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                     object : FilmPaths {
                         override fun leave() { nav.toVideo(to.id) }
                         override fun finished() { nav.toVideo(to.id) }
-                        override fun fill(section: String) { Unit }
-                        override fun addMedia() { Unit }
+                        override fun fill(section: String) { nav.navigate(FillRoute(to.id, section)) { popUpTo<FilmRoute> { inclusive = true } } }
+                        override fun addMedia() { nav.navigate(AddMediaRoute(to.id)) { popUpTo<FilmRoute> { inclusive = true } } }
                     }
                 })
             }
+        }
+        composable<AddMediaRoute> { entry -> AddMedia(entry.toRoute<AddMediaRoute>().id) { nav.popBackStack() } }
+        composable<FillRoute> { entry ->
+            val to = entry.toRoute<FillRoute>()
+            FillSection(to.id, to.section, { nav.popBackStack() }) { nav.navigate(AdjustRoute(to.id, to.section)) { popUpTo<FillRoute> { inclusive = true } } }
+        }
+        composable<AdjustRoute> { entry ->
+            val to = entry.toRoute<AdjustRoute>()
+            Adjust(to.id, to.section, remember(to) {
+                object : AdjustPaths {
+                    override fun back() { nav.popBackStack() }
+                    override fun replace(section: String) { nav.navigate(FillRoute(to.id, section)) { popUpTo<AdjustRoute> { inclusive = true } } }
+                    override fun retake(section: String) { nav.popBackStack(); film(to.id, section) }
+                }
+            })
         }
         composable<LegalRoute> { entry -> LegalPage(Legal.valueOf(entry.toRoute<LegalRoute>().page)) { nav.popBackStack() } }
     }
@@ -134,9 +156,9 @@ private class Paths(private val nav: NavController, private val id: String, priv
     override fun play() = Unit
     override fun export() = Unit
     override fun film(section: String?, blank: Boolean) = onFilm(section, blank)
-    override fun addMedia() = Unit
-    override fun fill(section: String) = Unit
-    override fun adjust(section: Section) = Unit
+    override fun addMedia() = nav.navigate(AddMediaRoute(id))
+    override fun fill(section: String) = nav.navigate(FillRoute(id, section))
+    override fun adjust(section: Section) = nav.navigate(AdjustRoute(id, section.id))
     override fun saveAsTemplate() = Unit
 }
 
