@@ -15,12 +15,15 @@
 | 007 sound | son par section, voix après, musique, baisse automatique | ✅ |
 | 008 export | export vertical, notification, partage, échecs, garder comme modèle | ✅ |
 | 009 trial | essai de bout en bout, APK signé | ✅ |
-| 010 recent-android | export corrigé sur Android 15 et 16 | 🔨 |
+| 010 recent-android | export corrigé sur Android 15 et 16 | ✅ |
+| 011 guided-filming | réalisateur, vérification, calque, prises comparées, rappel du regard | ✅ |
+| 012 produce-more | plusieurs débuts et fins, séance groupée, bibliothèque de plans | 🔨 |
+| 013 speak | sous-titres, prompteur, coupe des silences | 🔨 |
+| 014 prepare | plan ou demande collés, carnet d'idées, modèles partagés | 🔨 |
+| 015 finish | transitions, marques, horizontal, arrière-plan, contrôle avant livraison | 🔨 |
+| 016 connect | compte facultatif, assistant, titre et description, administration | à faire |
 
 ## Ensuite
 
-| Phase | Contenu |
-|---|---|
-| V2 | transitions, sous-titres automatiques, format horizontal |
-| V3 | partager ses modèles, retrouver ses vidéos sur un autre téléphone |
-| V4 | proposer des sections à partir d'une idée |
+- iPhone, décidé par les inscriptions.
+- Retrouver ses vidéos sur un autre téléphone.
