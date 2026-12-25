@@ -21,6 +21,10 @@ import digital.kete.cadro.design.BottomTabs
 import digital.kete.cadro.design.Icon
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.features.filming.Access
+import digital.kete.cadro.features.filming.Film
+import digital.kete.cadro.features.filming.FilmPaths
+import digital.kete.cadro.features.filming.TryVoice
 import digital.kete.cadro.features.home.Home
 import digital.kete.cadro.features.home.Welcome
 import digital.kete.cadro.features.settings.Legal
@@ -47,6 +51,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class TemplateRoute(val id: String)
 @Serializable data class VideoRoute(val id: String)
 @Serializable data class LegalRoute(val page: String)
+@Serializable data class FilmRoute(val id: String, val section: String? = null, val blank: Boolean = false, val interrupted: Boolean = false)
+@Serializable data class TryVoiceRoute(val id: String? = null, val section: String? = null, val blank: Boolean = false)
 
 /** Every screen and what leads to it. Features never call each other: they meet here. */
 @Composable
@@ -55,7 +61,14 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
     val language = language()
     val blankTitle = stringResource(R.string.video_of, day(remember { System.currentTimeMillis() }))
     fun start(project: Project, then: (String) -> Unit) { tools.scope.launch { tools.store.add(project); then(project.id) } }
-    val blank = { start(Project(title = blankTitle, createdAt = System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) } }
+    /** The voice is tried once, before the first filming. */
+    fun film(id: String, section: String? = null, blank: Boolean = false) {
+        tools.scope.launch {
+            val settings = tools.settings.get()
+            if (settings.voice && !settings.voiceTried) nav.navigate(TryVoiceRoute(id, section, blank)) else nav.navigate(FilmRoute(id, section, blank)) { launchSingleTop = true }
+        }
+    }
+    val blank = { start(Project(title = blankTitle, createdAt = System.currentTimeMillis())) { nav.navigate(VideoRoute(it)); film(it, blank = true) } }
 
     LaunchedEffect(nav) { jump.collect { route -> if (route != null) { jump.value = null; nav.navigate(route) { launchSingleTop = true } } } }
 
@@ -71,9 +84,9 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 onPrivacy = { nav.navigate(LegalRoute(Legal.PRIVACY.name)) },
             )
         }
-        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)) }) } }
+        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
         composable<TemplatesRoute> { Tabbed(nav, 1) { Templates { nav.navigate(TemplateRoute(it)) } } }
-        composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ Unit }, { nav.navigate(LegalRoute(it.name)) }) } }
+        composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ nav.navigate(TryVoiceRoute()) }, { nav.navigate(LegalRoute(it.name)) }) } }
         composable<TemplateRoute> { entry ->
             TemplatePage(entry.toRoute<TemplateRoute>().id, { nav.popBackStack() }) { template, short ->
                 start(template.start(short, language, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } }
@@ -83,10 +96,34 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
             val id = entry.toRoute<VideoRoute>().id
             val asked by entry.savedStateHandle.getStateFlow(TAB, -1).collectAsStateWithLifecycle()
             Video(
-                id, remember(id) { Paths(nav, id) { _, _ -> } }, asked, { entry.savedStateHandle[TAB] = -1 },
+                id, remember(id) { Paths(nav, id) { section, blank -> film(id, section, blank) } }, asked, { entry.savedStateHandle[TAB] = -1 },
                 texts = { },
                 sound = { },
             )
+        }
+        composable<TryVoiceRoute> { entry ->
+            val to = entry.toRoute<TryVoiceRoute>()
+            fun leave(voice: Boolean) {
+                tools.scope.launch { tools.settings.change { it.copy(voiceTried = true, voice = voice) } }
+                if (to.id == null) nav.popBackStack() else nav.navigate(FilmRoute(to.id, to.section, to.blank)) { popUpTo<TryVoiceRoute> { inclusive = true } }
+            }
+            Access({ nav.popBackStack() }) {
+                // Without a microphone there is nothing to try.
+                if (tools.canListen()) TryVoice({ nav.popBackStack() }, { leave(true) }, { leave(false) }) else LaunchedEffect(Unit) { if (to.id == null) nav.popBackStack() else nav.navigate(FilmRoute(to.id, to.section, to.blank)) { popUpTo<TryVoiceRoute> { inclusive = true } } }
+            }
+        }
+        composable<FilmRoute> { entry ->
+            val to = entry.toRoute<FilmRoute>()
+            Access({ nav.popBackStack() }) {
+                Film(to.id, to.section, to.blank, to.interrupted, remember(to) {
+                    object : FilmPaths {
+                        override fun leave() { nav.toVideo(to.id) }
+                        override fun finished() { nav.toVideo(to.id) }
+                        override fun fill(section: String) { Unit }
+                        override fun addMedia() { Unit }
+                    }
+                })
+            }
         }
         composable<LegalRoute> { entry -> LegalPage(Legal.valueOf(entry.toRoute<LegalRoute>().page)) { nav.popBackStack() } }
     }

@@ -1,10 +1,18 @@
 package digital.kete.cadro
 
+import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
+import digital.kete.cadro.camera.PhoneCamera
+import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.filming.Projects
+import digital.kete.cadro.media.Thumbs
 import digital.kete.cadro.storage.MediaFiles
 import digital.kete.cadro.storage.ProjectStore
 import digital.kete.cadro.storage.SettingsStore
+import digital.kete.cadro.voice.Voice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,7 +26,18 @@ class Tools(private val app: Application) {
     val media = MediaFiles(File(app.filesDir, "media"))
     val store = ProjectStore.open(app, media)
     val settings = SettingsStore(app)
+    val voice = Voice(app)
 
+    /** The store, plus the small picture of each new take. */
+    val projects = object : Projects {
+        override suspend fun get(id: String) = store.get(id)
+        override suspend fun edit(id: String, vararg edits: Edit) = edits.forEach { if (it is Edit.AddTake) Thumbs.write(it.take) }.let { store.edit(id, *edits) }
+    }
+
+    fun camera() = PhoneCamera(app) { media.create("mp4") }.apply { withSound = canListen() }
+    fun canFilm() = allowed(Manifest.permission.CAMERA)
+    fun canListen() = allowed(Manifest.permission.RECORD_AUDIO)
+    private fun allowed(permission: String) = ContextCompat.checkSelfPermission(app, permission) == PackageManager.PERMISSION_GRANTED
 }
 
 class CadroApp : Application() {
