@@ -13,7 +13,7 @@
 | 005 media | images et vidéos du téléphone, passage gardé, recadrage, léger zoom | ✅ |
 | 006 texts-playback | textes, quatre styles, lecture de la vidéo entière | ✅ |
 | 007 sound | son par section, voix après, musique, baisse automatique | ✅ |
-| 008 export | export vertical, notification, partage, échecs, garder comme modèle | ⏳ |
+| 008 export | export vertical, notification, partage, échecs, garder comme modèle | ✅ |
 | 009 trial | essai de bout en bout, publication de l'APK signé | ⏳ |
 
 ## Ensuite
