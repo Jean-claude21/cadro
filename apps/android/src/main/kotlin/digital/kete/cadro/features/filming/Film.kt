@@ -147,6 +147,8 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
             ),
         )
         val view = View(state, around, session, model, paths, guide, directing, { director?.hold() }) { choosing = true }
+        val large = LocalDensity.current.fontScale > 1.3f
+        if (large) view.helps = { Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, compact = true) }
         when (val stage = state.stage) {
             Stage.Ready -> if (asked == false) AskGuide(paths::leave, model::answer)
             else if (directing.check != null) Checking(directing.check, paths::leave, { director?.check() }) { director?.pass() }
@@ -164,7 +166,7 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
         }
         if (state.stage == Stage.Ready && asked == true && directing.check == null && !placing) {
             if (directing.advice != null) Marks(directing.advice, model.tilt.collectAsStateWithLifecycle().value)
-            if (directing.gap == null) Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 62.dp, end = 12.dp))
+            if (directing.gap == null && !large) Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 62.dp, end = 12.dp))
         }
         if (around.asleep) view.Asleep()
     }
@@ -191,6 +193,8 @@ private fun Awake(activity: Activity?, asleep: Boolean) {
 }
 
 private class View(val state: Filming, val around: Around, val session: Session, val model: FilmingModel, val paths: FilmPaths, val guide: Guide, val directing: Directing, val onHold: () -> Unit, val onChoose: () -> Unit) {
+    /** With large letters, there is no room beside the words: the helps go to the top. */
+    var helps: (@Composable () -> Unit)? = null
     private val project get() = state.project
     private val section get() = state.section
 
@@ -201,7 +205,9 @@ private class View(val state: Filming, val around: Around, val session: Session,
     private fun Top() = Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 20.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         IconAction(Icon.Close, stringResource(R.string.film_leave), paths::leave)
         val project = project
-        if (project != null && project.sections.isNotEmpty()) {
+        val helps = helps?.takeIf { state.stage == Stage.Ready && directing.gap == null }
+        if (helps != null) { Spacer(Modifier.weight(1f)); helps(); if (project != null) Figure(stringResource(R.string.film_progress, project.filled.size, project.sections.size), Modifier.padding(start = 6.dp)) }
+        else if (project != null && project.sections.isNotEmpty()) {
             Band(project, Modifier.weight(1f), 26.dp, state.sectionId)
             Figure(stringResource(R.string.film_progress, project.filled.size, project.sections.size), Modifier.padding(start = 6.dp))
         }
