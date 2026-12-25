@@ -2,17 +2,17 @@ package digital.kete.cadro.features.finish
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,10 +27,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import digital.kete.cadro.R
-import digital.kete.cadro.ui.DarkScreen
 import digital.kete.cadro.design.Band
 import digital.kete.cadro.design.Figure
 import digital.kete.cadro.design.Icon
@@ -38,7 +38,10 @@ import digital.kete.cadro.design.IconAction
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.clickableQuietly
 import digital.kete.cadro.domain.Timeline
+import digital.kete.cadro.domain.version
+import digital.kete.cadro.domain.versions
 import digital.kete.cadro.media.rememberProjectPlayer
+import digital.kete.cadro.ui.DarkScreen
 import digital.kete.cadro.ui.Playing
 import digital.kete.cadro.ui.clock
 import digital.kete.cadro.ui.project
@@ -46,7 +49,10 @@ import digital.kete.cadro.ui.project
 /** The whole video, made by the same code as the export. */
 @Composable
 fun Play(id: String, onClose: () -> Unit, onTexts: () -> Unit, onSound: () -> Unit) = DarkScreen {
-    val project = project(id).value ?: return@DarkScreen Box(Modifier.fillMaxSize().background(Color.Black))
+    val whole = project(id).value ?: return@DarkScreen Box(Modifier.fillMaxSize().background(Color.Black))
+    val versions = remember(whole) { whole.versions() }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val project = remember(whole, chosen) { whole.version(chosen) }
     val timeline = remember(project) { Timeline.of(project) }
     val player = rememberProjectPlayer()
     var started by rememberSaveable { mutableStateOf(false) }
@@ -66,6 +72,14 @@ fun Play(id: String, onClose: () -> Unit, onTexts: () -> Unit, onSound: () -> Un
             }
             Spacer(Modifier.weight(1f))
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
+                if (versions.size > 1) {
+                    val at = versions.indexOfFirst { it.id == chosen }.coerceAtLeast(0)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconAction(Icon.Back, stringResource(R.string.version_before), { chosen = versions[(at + versions.size - 1) % versions.size].id; started = false })
+                        Text(stringResource(R.string.version_n, at + 1, versions.size), Modifier.weight(1f), style = Type.strong, textAlign = TextAlign.Center)
+                        IconAction(Icon.Chevron, stringResource(R.string.version_next), { chosen = versions[(at + 1) % versions.size].id; started = false })
+                    }
+                }
                 if (player.failed) Text(stringResource(R.string.play_failed), style = Type.info)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(timeline.shotAt(player.positionMs)?.section?.name.orEmpty(), Modifier.weight(1f), style = Type.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -93,18 +93,18 @@ import kotlinx.coroutines.launch
 /** Where filming can lead. */
 interface FilmPaths {
     fun leave()
-    fun finished()
+    fun finished(chained: Boolean)
     fun fill(section: String)
     fun addMedia()
 }
 
 @Composable
-fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, paths: FilmPaths) = DarkScreen {
+fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, paths: FilmPaths, batch: Batched? = null) = DarkScreen {
     val tools = LocalTools.current
     val language = language()
     val resources = LocalContext.current.resources
     val locale = locale()
-    val model = viewModel { FilmingModel(tools, id, section, blank, interrupted, language, { resources.getString(R.string.section_n, it) }) { line, side -> spoken(resources, locale, line, side) } }
+    val model = viewModel { FilmingModel(tools, id, section, blank, interrupted, language, { resources.getString(R.string.section_n, it) }, batch) { line, side -> spoken(resources, locale, line, side) } }
     val session = model.session.collectAsStateWithLifecycle().value
     val around by model.around.collectAsStateWithLifecycle()
     val asked by model.asked.collectAsStateWithLifecycle()
@@ -123,7 +123,7 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
     Awake(activity, around.asleep)
     if (session == null) return@DarkScreen Box(Modifier.fillMaxSize().background(Color.Black))
     val state by session.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.stage) { if (state.stage == Stage.Finished) paths.finished() }
+    LaunchedEffect(state.stage) { if (state.stage == Stage.Finished) paths.finished(director?.chained == true) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var guiding by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -146,7 +146,7 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
                 else veil(textFrom),
             ),
         )
-        val view = View(state, around, session, model, paths, guide, directing, { director?.hold() }) { choosing = true }
+        val view = View(state, around, session, model, paths, batch, guide, directing, { director?.hold() }) { choosing = true }
         when (val stage = state.stage) {
             Stage.Ready -> if (asked == false) AskGuide(paths::leave, model::answer)
             else if (directing.check != null) Checking(directing.check, paths::leave, { director?.check() }) { director?.pass() }
@@ -190,7 +190,10 @@ private fun Awake(activity: Activity?, asleep: Boolean) {
     }
 }
 
-private class View(val state: Filming, val around: Around, val session: Session, val model: FilmingModel, val paths: FilmPaths, val guide: Guide, val directing: Directing, val onHold: () -> Unit, val onChoose: () -> Unit) {
+/** Where a session over several videos is: [title] is the video being filmed. */
+data class Batched(val title: String, val at: Int, val of: Int, val chained: Boolean)
+
+private class View(val state: Filming, val around: Around, val session: Session, val model: FilmingModel, val paths: FilmPaths, val batch: Batched?, val guide: Guide, val directing: Directing, val onHold: () -> Unit, val onChoose: () -> Unit) {
     private val project get() = state.project
     private val section get() = state.section
 
@@ -201,7 +204,10 @@ private class View(val state: Filming, val around: Around, val session: Session,
     private fun Top() = Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 20.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         IconAction(Icon.Close, stringResource(R.string.film_leave), paths::leave)
         val project = project
-        if (project != null && project.sections.isNotEmpty()) {
+        if (batch != null) {
+            Text(batch.title, Modifier.weight(1f), style = Type.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Figure(stringResource(R.string.film_progress, batch.at, batch.of), Modifier.padding(start = 6.dp))
+        } else if (project != null && project.sections.isNotEmpty()) {
             Band(project, Modifier.weight(1f), 26.dp, state.sectionId)
             Figure(stringResource(R.string.film_progress, project.filled.size, project.sections.size), Modifier.padding(start = 6.dp))
         }

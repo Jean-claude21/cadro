@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -51,6 +52,7 @@ import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.thumbOf
 import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.version
 import digital.kete.cadro.media.LoopingVideo
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.date
@@ -58,10 +60,9 @@ import digital.kete.cadro.ui.filled
 import digital.kete.cadro.ui.short
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.runtime.produceState
 
 @Composable
-fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onOpen: (String) -> Unit, onContinue: (String) -> Unit) {
+fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onBatch: () -> Unit, onOpen: (String) -> Unit, onContinue: (String) -> Unit) {
     val tools = LocalTools.current
     val projects by remember { tools.store.projects }.collectAsStateWithLifecycle(null)
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -92,6 +93,8 @@ fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onOpen: (String) -> Unit,
         Item(stringResource(R.string.new_blank), detail = stringResource(R.string.new_blank_text), icon = Icon.Camera, onClick = { asking = false; onBlank() }, minHeight = 76.dp)
         Line()
         Item(stringResource(R.string.home_choose_template), detail = stringResource(R.string.new_template_text), icon = Icon.Layers, onClick = { asking = false; onTemplates() }, minHeight = 76.dp)
+        Line()
+        Item(stringResource(R.string.batch), detail = stringResource(R.string.batch_home), icon = Icon.Film, onClick = { asking = false; onBatch() }, minHeight = 76.dp)
     }
 }
 
@@ -112,7 +115,7 @@ private fun Hero(project: Project, onClick: () -> Unit) {
                 Text(project.title, color = Color.White, style = Type.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(if (film != null) R.string.home_ready else R.string.home_complete), color = Color.White, style = Type.small)
             }
-            Figure(short(project.filledMs), color = Color.White)
+            Figure(short(project.version().filledMs), color = Color.White)
         }
     }
 }

@@ -34,6 +34,7 @@ import digital.kete.cadro.design.Band
 import digital.kete.cadro.design.Beside
 import digital.kete.cadro.design.Field
 import digital.kete.cadro.design.Foot
+import digital.kete.cadro.design.Heading
 import digital.kete.cadro.design.Icon
 import digital.kete.cadro.design.IconAction
 import digital.kete.cadro.design.Item
@@ -50,18 +51,22 @@ import digital.kete.cadro.design.Toast
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.varies
+import digital.kete.cadro.domain.version
+import digital.kete.cadro.domain.versions
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.TimeStepper
 import digital.kete.cadro.ui.about
 import digital.kete.cadro.ui.edit
 import digital.kete.cadro.ui.filled
+import digital.kete.cadro.ui.locale
 import digital.kete.cadro.ui.long
 import digital.kete.cadro.ui.number
-import digital.kete.cadro.ui.locale
 import digital.kete.cadro.ui.project
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -74,6 +79,7 @@ interface VideoPaths {
     fun film(section: String? = null, blank: Boolean = false)
     fun addMedia()
     fun fill(section: String)
+    fun library(section: String? = null)
     fun adjust(section: Section)
     fun saveAsTemplate()
 }
@@ -115,7 +121,7 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
     val section = open?.let(project::section)
     when {
         section != null -> SectionSheet(project, section, paths, { open = null }) { open = null; tools.scope.launch { tools.store.edit(id, Edit.RemoveSection(section.id)); deleted = true } }
-        menu == "add" -> AddSheet({ menu = "" }, { menu = ""; paths.film(blank = true) }, { menu = ""; paths.addMedia() }) { name ->
+        menu == "add" -> AddSheet({ menu = "" }, { menu = ""; paths.film(blank = true) }, { menu = ""; paths.addMedia() }, { menu = ""; paths.library() }) { name ->
             menu = ""
             tools.scope.launch {
                 val added = Section(name = name, plannedMs = tools.settings.get().newSection * SECOND)
@@ -136,13 +142,17 @@ private fun Sections(project: Project, modifier: Modifier, onOpen: (String) -> U
     item("summary") {
         Column(Modifier.padding(top = 14.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
             val count = if (project.filled.isEmpty() || project.isComplete) pluralStringResource(R.plurals.sections_count, project.sections.size, project.sections.size) else filled(project)
-            Quiet(stringResource(R.string.summary, count, long(project.totalMs)))
+            Quiet(stringResource(R.string.summary, count, long(project.version().totalMs)))
+            val versions = project.versions().size
+            if (project.varies && versions > 1) Quiet(pluralStringResource(R.plurals.versions, versions, versions))
             Band(project, height = 24.dp, now = project.nextToFill()?.id)
         }
     }
     itemsIndexed(project.sections, { _, s -> s.id }) { i, section ->
         Column(Modifier.animateItem()) {
-            if (i > 0) Line()
+            val opens = i == 0 || project.sections[i - 1].part != section.part
+            if (opens && project.sections.any { it.part != Part.CORE }) Heading(stringResource(when (section.part) { Part.START -> R.string.part_starts; Part.CORE -> R.string.part_core; Part.END -> R.string.part_ends }), first = i == 0)
+            else if (i > 0) Line()
             Beside(act = { TimeStepper(project.id, section) }) { place ->
                 Row(place.clip(Medium).clickable(role = Role.Button) { onOpen(section.id) }.heightIn(min = 66.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                     Thumb(section, i + 1)
@@ -165,12 +175,14 @@ private fun SectionsFoot(project: Project, paths: VideoPaths, onAdd: () -> Unit)
 }
 
 @Composable
-private fun AddSheet(onClose: () -> Unit, onFilm: () -> Unit, onMedia: () -> Unit, onEmpty: (String) -> Unit) = Sheet(onClose) {
+private fun AddSheet(onClose: () -> Unit, onFilm: () -> Unit, onMedia: () -> Unit, onLibrary: () -> Unit, onEmpty: (String) -> Unit) = Sheet(onClose) {
     Text(stringResource(R.string.add_title), Modifier.padding(bottom = 6.dp), style = Type.title)
     val name = stringResource(R.string.section)
     Item(stringResource(R.string.add_film), detail = stringResource(R.string.add_film_text), icon = Icon.Camera, onClick = onFilm, minHeight = 70.dp)
     Line()
     Item(stringResource(R.string.add_media), detail = stringResource(R.string.add_media_text), icon = Icon.Photo, onClick = onMedia, minHeight = 70.dp)
+    Line()
+    Item(stringResource(R.string.library), detail = stringResource(R.string.library_add_text), icon = Icon.Film, onClick = onLibrary, minHeight = 70.dp)
     Line()
     Item(stringResource(R.string.add_empty), detail = stringResource(R.string.add_empty_text), icon = Icon.Plus, onClick = { onEmpty(name) }, minHeight = 70.dp)
 }

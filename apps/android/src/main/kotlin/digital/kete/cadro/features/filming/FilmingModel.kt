@@ -28,7 +28,7 @@ enum class Hearing { STARTING, ON, OFF, NOISE, FAILED }
 /** What surrounds the filming itself: the voice, the rest of the screen, the noise. */
 data class Around(val hearing: Hearing = Hearing.STARTING, val asleep: Boolean = false, val unclear: Boolean = false, val cameraReady: Boolean = false)
 
-class FilmingModel(private val tools: Tools, val projectId: String, section: String?, blank: Boolean, interrupted: Boolean, private val language: String, sectionName: (Int) -> String, private val words: (Line, Int) -> String) : ViewModel() {
+class FilmingModel(private val tools: Tools, val projectId: String, section: String?, blank: Boolean, interrupted: Boolean, private val language: String, sectionName: (Int) -> String, private val batch: Batched?, private val words: (Line, Int) -> String) : ViewModel() {
     val camera = tools.camera()
     private val _around = MutableStateFlow(Around())
     val around: StateFlow<Around> = _around
@@ -58,7 +58,7 @@ class FilmingModel(private val tools: Tools, val projectId: String, section: Str
                 override fun signal(): Long = if (settings.endSignal && tone?.startTone(ToneGenerator.TONE_PROP_ACK, SIGNAL_MS) == true) SIGNAL_MS + 100L else 0L
                 override suspend fun mark(section: String?) = tools.settings.change { it.copy(filming = section.orEmpty()) }
             }
-            val own = Session(projectId, tools.projects, camera, phone, viewModelScope, settings.countdown, settings.newSection, sectionName)
+            val own = Session(projectId, tools.projects, camera, phone, viewModelScope, settings.countdown, settings.newSection, batch != null, sectionName)
             own.open(section, blank, interrupted)
             _session.value = own
             _guide.value = guideOf(settings)
@@ -79,7 +79,7 @@ class FilmingModel(private val tools: Tools, val projectId: String, section: Str
             _asked.first { it == true }
             _around.first { it.cameraReady }
             _director.value = director
-            director.start()
+            director.start(batch != null && batch.at > 1, batch?.chained == true)
         }
     }
 

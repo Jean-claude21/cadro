@@ -431,4 +431,65 @@
         <item quantity="one">Enough for %1$d minute</item>
         <item quantity="other">Enough for %1$d minutes</item>
     </plurals>
+    <string name="section_part">Its role in the video</string>
+    <string name="part_start">Start</string>
+    <string name="part_middle">Core</string>
+    <string name="part_end">End</string>
+    <string name="part_text">Add several starts or several ends: Cadro makes one video for each.</string>
+    <string name="part_starts">Starts</string>
+    <string name="part_core">The core</string>
+    <string name="part_ends">Ends</string>
+    <string name="section_set">Where it is filmed</string>
+    <string name="section_set_hint">To group a session</string>
+    <string name="version_n">Version %1$d of %2$d</string>
+    <string name="version_before">Previous version</string>
+    <string name="version_next">Next version</string>
+    <string name="versions_none">Pick at least one start and one end.</string>
+    <string name="exporting_n">Video %1$d of %2$d</string>
+    <string name="share_one">Share %1$s</string>
+    <string name="library">Shots already filmed</string>
+    <string name="library_text">A shot can serve in several videos. The original doesn’t change.</string>
+    <string name="library_none">No shot yet</string>
+    <string name="library_none_text">What you film in your other videos will appear here.</string>
+    <string name="library_videos">Videos</string>
+    <string name="library_pictures">Pictures</string>
+    <string name="library_use">Use this shot</string>
+    <string name="library_add">Add to the video</string>
+    <string name="library_add_text">Reuse a shot from another video</string>
+    <string name="library_use_text">Without filming again</string>
+    <string name="batch">Film several videos</string>
+    <string name="batch_home">In one session, section after section</string>
+    <string name="batch_none">Nothing to film</string>
+    <string name="batch_none_text">Prepare a video from a template: its empty sections will appear here.</string>
+    <string name="batch_text">Each take goes back to its own video.</string>
+    <string name="batch_order">In which order</string>
+    <string name="batch_place">By place</string>
+    <string name="batch_video">By video</string>
+    <string name="batch_start">Start the session</string>
+    <string name="media_fill">Fill the empty sections</string>
+    <string name="media_swap">Tap two clips to swap them</string>
+    <plurals name="versions">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
+    <plurals name="export_versions">
+        <item quantity="one">Export %1$d video</item>
+        <item quantity="other">Export %1$d videos</item>
+    </plurals>
+    <plurals name="export_done_many">
+        <item quantity="one">%1$d video is in your gallery</item>
+        <item quantity="other">%1$d videos are in your gallery</item>
+    </plurals>
+    <plurals name="batch_left">
+        <item quantity="one">%1$d section to film</item>
+        <item quantity="other">%1$d sections to film</item>
+    </plurals>
+    <plurals name="batch_setups">
+        <item quantity="one">%1$d setup</item>
+        <item quantity="other">%1$d setups</item>
+    </plurals>
+    <plurals name="media_fill_text">
+        <item quantity="one">%1$d section is waiting for a picture or a video</item>
+        <item quantity="other">%1$d sections are waiting for a picture or a video</item>
+    </plurals>
 </resources>

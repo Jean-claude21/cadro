@@ -19,9 +19,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import digital.kete.cadro.design.BottomTabs
 import digital.kete.cadro.design.Icon
+import digital.kete.cadro.domain.BatchOrder
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.batch
+import digital.kete.cadro.features.batch.BatchPage
 import digital.kete.cadro.features.filming.Access
+import digital.kete.cadro.features.filming.Batched
 import digital.kete.cadro.features.filming.Film
 import digital.kete.cadro.features.filming.FilmPaths
 import digital.kete.cadro.features.filming.TryVoice
@@ -35,9 +39,10 @@ import digital.kete.cadro.features.media.AddMedia
 import digital.kete.cadro.features.media.Adjust
 import digital.kete.cadro.features.media.AdjustPaths
 import digital.kete.cadro.features.media.Compare
+import digital.kete.cadro.features.media.FillSection
+import digital.kete.cadro.features.media.Library
 import digital.kete.cadro.features.media.Takes
 import digital.kete.cadro.features.media.TakesPaths
-import digital.kete.cadro.features.media.FillSection
 import digital.kete.cadro.features.settings.Legal
 import digital.kete.cadro.features.settings.LegalPage
 import digital.kete.cadro.features.settings.SettingsPage
@@ -69,6 +74,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class VideoRoute(val id: String)
 @Serializable data class LegalRoute(val page: String)
 @Serializable data class FilmRoute(val id: String, val section: String? = null, val blank: Boolean = false, val interrupted: Boolean = false)
+/** A session: [ids] of the videos, and the sections already [handled], separated by commas. */
+@Serializable data class BatchFilmRoute(val ids: String, val order: String, val id: String, val section: String, val title: String, val handled: String, val at: Int, val of: Int, val chained: Boolean = false)
+@Serializable object BatchRoute
+@Serializable data class LibraryRoute(val id: String, val section: String? = null)
 @Serializable data class TryVoiceRoute(val id: String? = null, val section: String? = null, val blank: Boolean = false)
 @Serializable data class AddMediaRoute(val id: String)
 @Serializable data class FillRoute(val id: String, val section: String)
@@ -113,7 +122,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 onPrivacy = { nav.navigate(LegalRoute(Legal.PRIVACY.name)) },
             )
         }
-        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
+        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(BatchRoute) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
         composable<TemplatesRoute> { Tabbed(nav, 1) { Templates { nav.navigate(TemplateRoute(it)) } } }
         composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ nav.navigate(TryVoiceRoute()) }, { nav.navigate(LegalRoute(it.name)) }) } }
         composable<TemplateRoute> { entry ->
@@ -147,13 +156,28 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 Film(to.id, to.section, to.blank, to.interrupted, remember(to) {
                     object : FilmPaths {
                         override fun leave() { nav.toVideo(to.id) }
-                        override fun finished() { nav.toVideo(to.id) }
+                        override fun finished(chained: Boolean) { nav.toVideo(to.id) }
                         override fun fill(section: String) { nav.navigate(FillRoute(to.id, section)) { popUpTo<FilmRoute> { inclusive = true } } }
                         override fun addMedia() { nav.navigate(AddMediaRoute(to.id)) { popUpTo<FilmRoute> { inclusive = true } } }
                     }
                 })
             }
         }
+        composable<BatchRoute> { BatchPage({ nav.popBackStack() }) { ids, order -> tools.scope.launch { nav.filmNext(tools, ids, order, emptyList(), 1, false) } } }
+        composable<BatchFilmRoute> { entry ->
+            val to = entry.toRoute<BatchFilmRoute>()
+            Access({ nav.popBackStack() }) {
+                Film(to.id, to.section, false, false, remember(to) {
+                    object : FilmPaths {
+                        override fun leave() { nav.popBackStack() }
+                        override fun finished(chained: Boolean) { tools.scope.launch { nav.filmNext(tools, to.ids.split(","), BatchOrder.valueOf(to.order), to.handled.split(",") + to.section, to.at + 1, chained) } }
+                        override fun fill(section: String) { nav.navigate(FillRoute(to.id, section)) }
+                        override fun addMedia() { nav.navigate(AddMediaRoute(to.id)) }
+                    }
+                }, Batched(to.title, to.at, to.of, to.chained))
+            }
+        }
+        composable<LibraryRoute> { entry -> entry.toRoute<LibraryRoute>().let { Library(it.id, it.section) { nav.popBackStack() } } }
         composable<AddMediaRoute> { entry -> AddMedia(entry.toRoute<AddMediaRoute>().id) { nav.popBackStack() } }
         composable<FillRoute> { entry ->
             val to = entry.toRoute<FillRoute>()
@@ -206,6 +230,13 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
     }
 }
 
+/** The next section of a session, whichever video it belongs to; back to the list when nothing is left. */
+private suspend fun NavController.filmNext(tools: Tools, ids: List<String>, order: BatchOrder, handled: List<String>, at: Int, chained: Boolean) {
+    val left = batch(ids.mapNotNull { tools.store.get(it) }, order).filter { it.section.id !in handled }
+    val next = left.firstOrNull() ?: return popBackStack(BatchRoute, false).let { }
+    navigate(BatchFilmRoute(ids.joinToString(","), order.name, next.project.id, next.section.id, next.project.title, handled.joinToString(","), at, at + left.size - 1, chained)) { popUpTo(BatchRoute) }
+}
+
 private class Paths(private val nav: NavController, private val id: String, private val onFilm: (String?, Boolean) -> Unit) : VideoPaths {
     override fun back() { nav.popBackStack(HomeRoute, false) }
     override fun play() = nav.navigate(PlayRoute(id))
@@ -213,6 +244,7 @@ private class Paths(private val nav: NavController, private val id: String, priv
     override fun film(section: String?, blank: Boolean) = onFilm(section, blank)
     override fun addMedia() = nav.navigate(AddMediaRoute(id))
     override fun fill(section: String) = nav.navigate(FillRoute(id, section))
+    override fun library(section: String?) = nav.navigate(LibraryRoute(id, section))
     override fun adjust(section: Section) = nav.navigate(AdjustRoute(id, section.id))
     override fun saveAsTemplate() = nav.navigate(SaveTemplateRoute(id))
 }

@@ -44,6 +44,7 @@ import digital.kete.cadro.domain.Sound
 import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Timeline
 import digital.kete.cadro.domain.apply
+import digital.kete.cadro.domain.version
 import digital.kete.cadro.media.rememberProjectPlayer
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
@@ -88,7 +89,7 @@ fun Music(id: String, onBack: () -> Unit) {
             if (!reading) Action(stringResource(R.string.music_pick), choose, icon = Icon.Note)
         }
         val player = rememberProjectPlayer()
-        val timeline = remember(project, sound) { Timeline.of(project.apply(Edit.PutSound(sound))) }
+        val timeline = remember(project, sound) { Timeline.of(project.version().apply(Edit.PutSound(sound))) }
         var listening by remember { mutableStateOf(false) }
         LaunchedEffect(timeline, listening) { if (listening) { player.show(timeline); player.play() } else player.pause() }
         LaunchedEffect(player.ended) { if (player.ended) listening = false }

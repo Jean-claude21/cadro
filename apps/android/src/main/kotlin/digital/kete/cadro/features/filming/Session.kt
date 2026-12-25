@@ -67,6 +67,8 @@ class Session(
     private val scope: CoroutineScope,
     private val countdown: Int,
     newSection: Int,
+    /** Films one section and ends: what comes next belongs to somebody else. */
+    private val single: Boolean = false,
     private val sectionName: (Int) -> String,
 ) {
     private val _state = MutableStateFlow(Filming(pick = newSection))
@@ -148,6 +150,7 @@ class Session(
         running?.cancel()
         running = scope.launch {
             settle()
+            if (single) return@launch _state.update { it.copy(stage = Stage.Finished) }
             val now = _state.value
             val target = now.project?.nextToFill(now.sectionId)
             _state.update { it.copy(sectionId = target?.id, stage = if (target == null && !free && seconds == null) Stage.Finished else Stage.Ready) }
@@ -156,6 +159,7 @@ class Session(
     }
 
     private fun skip() = _state.update { now ->
+        if (single) return@update now.copy(stage = Stage.Finished)
         val empty = now.project?.sections.orEmpty().filter { it.take == null }
         val at = now.project?.sections.orEmpty().indexOfFirst { it.id == now.sectionId }
         val target = empty.firstOrNull { now.project!!.sections.indexOf(it) > at } ?: empty.firstOrNull()

@@ -16,16 +16,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import digital.kete.cadro.R
 import digital.kete.cadro.design.Action
+import digital.kete.cadro.design.Choice
 import digital.kete.cadro.design.Field
 import digital.kete.cadro.design.Icon
 import digital.kete.cadro.design.IconAction
 import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Look
+import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.Sheet
 import digital.kete.cadro.design.SideBySide
 import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.TakeKind
@@ -50,6 +53,10 @@ internal fun SectionSheet(project: Project, section: Section, paths: VideoPaths,
     Item(stringResource(R.string.section_time), detail = kind(section), trail = { TimeStepper(project.id, section) })
     Field(section.tip, { change(Edit.SetTip(section.id, it)) }, stringResource(R.string.section_tip), hint = stringResource(R.string.section_tip_hint))
     Field(section.text, { change(Edit.SetText(section.id, it)) }, stringResource(R.string.section_text), Modifier.padding(top = 14.dp), stringResource(R.string.section_text_hint))
+    Text(stringResource(R.string.section_part), Modifier.padding(top = 16.dp, bottom = 6.dp), style = Type.label)
+    Choice(listOf(Part.START to stringResource(R.string.part_start), Part.CORE to stringResource(R.string.part_middle), Part.END to stringResource(R.string.part_end)), section.part, { change(Edit.SetPart(section.id, it)) })
+    if (section.part != Part.CORE) Quiet(stringResource(R.string.part_text), Modifier.padding(top = 6.dp))
+    Field(section.place, { change(Edit.SetPlace(section.id, it)) }, stringResource(R.string.section_set), Modifier.padding(top = 14.dp), stringResource(R.string.section_set_hint), maxLength = 40)
     Item(stringResource(R.string.section_place), detail = stringResource(R.string.section_place_n, at + 1, project.sections.size), modifier = Modifier.padding(top = 6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Action(stringResource(R.string.section_earlier), { change(Edit.MoveSection(section.id, at - 1)) }, look = Look.SMALL, enabled = at > 0)
@@ -61,6 +68,7 @@ internal fun SectionSheet(project: Project, section: Section, paths: VideoPaths,
     } else if (take.hasSound) stringResource(R.string.section_keep_sound).let { label ->
         Item(label, trail = { Toggle(!section.muted, label, { change(Edit.Mute(section.id, !it)) }) })
     }
+    if (take == null) Item(stringResource(R.string.library), detail = stringResource(R.string.library_use_text), icon = Icon.Film, onClick = { onClose(); paths.library(section.id) })
     Spacer(Modifier.height(8.dp))
     if (take == null) SideBySide({ Action(stringResource(R.string.section_use_picture), { onClose(); paths.fill(section.id) }, it, icon = Icon.Photo) }) {
         Action(stringResource(R.string.video_film), { onClose(); paths.film(section.id) }, it, Look.PRIMARY, Icon.Camera)

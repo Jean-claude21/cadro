@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import digital.kete.cadro.R
-import digital.kete.cadro.ui.DarkScreen
 import digital.kete.cadro.design.Action
 import digital.kete.cadro.design.Figure
 import digital.kete.cadro.design.Foot
@@ -70,9 +69,11 @@ import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Timeline
 import digital.kete.cadro.domain.apply
 import digital.kete.cadro.domain.speechSpans
+import digital.kete.cadro.domain.version
 import digital.kete.cadro.media.Levels
 import digital.kete.cadro.media.VoiceTrack
 import digital.kete.cadro.media.rememberProjectPlayer
+import digital.kete.cadro.ui.DarkScreen
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.Playing
@@ -102,7 +103,7 @@ private fun Speaking(project: Project, onLeave: () -> Unit, onSpoken: (Sound) ->
     val tools = LocalTools.current
     val context = LocalContext.current
     val player = rememberProjectPlayer(quiet = true)
-    val timeline = remember(project) { Timeline.of(project.copy(sounds = emptyList()), withTexts = false) }
+    val timeline = remember(project) { Timeline.of(project.version().copy(sounds = emptyList()), withTexts = false) }
     var step by remember { mutableStateOf(Step.READY) }
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
     var track by remember { mutableStateOf<VoiceTrack?>(null) }
@@ -205,7 +206,7 @@ private fun Progress(shots: List<Shot>, at: Long, modifier: Modifier) = Row(modi
 private fun Heard(project: Project, sound: Sound, kept: Boolean, onBack: () -> Unit, onChange: (Sound) -> Unit, onRedo: () -> Unit, onKeep: () -> Unit) {
     val tools = LocalTools.current
     val player = rememberProjectPlayer()
-    val timeline = remember(project, sound) { Timeline.of(project.apply(Edit.PutSound(sound))) }
+    val timeline = remember(project, sound) { Timeline.of(project.version().apply(Edit.PutSound(sound))) }
     LaunchedEffect(timeline) { player.show(timeline) }
     val levels = levels(sound.file)
     Page {
