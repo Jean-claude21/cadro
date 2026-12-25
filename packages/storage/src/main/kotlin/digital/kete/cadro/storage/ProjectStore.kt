@@ -56,7 +56,7 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
 
     /** A copy with its own identity. Media files are shared: they are never changed, and kept while one project needs them. */
     suspend fun duplicate(id: String, title: String): Project? = get(id)?.let { source ->
-        add(source.copy(id = newId(), title = title, createdAt = now(), export = null))
+        add(source.copy(id = newId(), title = title, createdAt = now(), export = null, exports = emptyList(), history = emptyList()))
     }
 
     suspend fun delete(id: String) {
