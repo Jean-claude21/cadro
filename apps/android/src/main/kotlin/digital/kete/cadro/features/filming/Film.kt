@@ -134,7 +134,7 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
     BackHandler(state.live) { if (state.stage is Stage.Counting) session.cancel() else session.stop() }
 
     Box(Modifier.fillMaxSize().background(palette.panel).clickable(null, null) { model.touch() }) {
-        val dim = state.stage is Stage.Counting || state.stage == Stage.Interrupted || state.stage == Stage.Full || state.stage == Stage.Failed
+        val dim = (state.stage == Stage.Ready && directing.gap != null) || state.stage is Stage.Counting || state.stage == Stage.Interrupted || state.stage == Stage.Full || state.stage == Stage.Failed
         val byTouch = state.stage == Stage.Ready && around.hearing != Hearing.ON && around.hearing != Hearing.STARTING
         val textFrom = if (LocalDensity.current.fontScale > 1.3f) .16f else if (byTouch) .33f else .42f
         CameraPicture(model.camera, Modifier.fillMaxSize())
