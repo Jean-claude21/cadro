@@ -24,3 +24,4 @@ Essais automatiques sur Android 8, 14, 15 et 16, avec la caméra simulée. Aucun
 - L'écran qui se ferme éteignait la caméra et la voix que le suivant venait d'ouvrir. Chaque écran ne ferme plus que ce qu'il a ouvert.
 - Sur petit téléphone avec grandes lettres, les boutons « Guide » et « Calque » cachaient le texte.
 - Pendant l'enchaînement, le nom de la section se lisait mal sur une image claire.
+- Quand le micro du téléphone tarde, Cadro abandonnait la prise et attendait pour toujours, décompte figé. Il attend maintenant 8 secondes, puis propose de recommencer.
