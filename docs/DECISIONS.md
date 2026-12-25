@@ -19,3 +19,6 @@
 | D-013 | Voix du guide | Seulement une voix installée sur le téléphone ; sans elle, les conseils restent écrits | Pris en autonomie |
 | D-014 | Regard | ML Kit embarqué dans l'application, son envoi de statistiques retiré ; lu après la prise, jamais pendant | Pris en autonomie |
 | D-015 | Réalisateur | Un conseil à la fois, silence dès que ça filme, rien ne bloque jamais | Décidé 25/12/2026 |
+| D-016 | Versions | Une version est une vidéo ordinaire calculée à la demande : rien n'est copié ni gardé en double | Pris en autonomie |
+| D-017 | Bibliothèque | Les plans sont ceux des vidéos existantes ; un fichier reste tant qu'une vidéo s'en sert | Pris en autonomie |
+| D-018 | Coupe des silences | Proposée avec le temps gagné, jamais appliquée seule ; les moments retirés sont notés, le fichier ne change pas | Pris en autonomie |
