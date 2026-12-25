@@ -1,5 +1,7 @@
 package digital.kete.cadro.features.prepare
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,7 +84,8 @@ fun Ideas(onBack: () -> Unit, onFilm: (Idea) -> Unit) {
                 }
             }
         }
-        Foot {
+        // Large letters and the keyboard leave little room: the buttons stay within reach.
+        Foot(Modifier.verticalScroll(rememberScrollState())) {
             Field(draft, { draft = it }, stringResource(R.string.ideas_new), hint = stringResource(R.string.ideas_hint), maxLength = 2_000, lines = 2)
             Dictate { said -> draft = listOf(draft.trim(), said).filter { it.isNotEmpty() }.joinToString(" ") }
             Action(stringResource(R.string.ideas_keep), {
