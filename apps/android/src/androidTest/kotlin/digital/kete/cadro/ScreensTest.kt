@@ -1,0 +1,115 @@
+package digital.kete.cadro
+
+import android.Manifest
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.SECOND
+import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.Sound
+import digital.kete.cadro.domain.SoundRole
+import digital.kete.cadro.domain.Template
+import digital.kete.cadro.domain.TextStyle
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** Walks through the screens and photographs them: light and dark, both languages, small phone with large text. */
+class ScreensTest {
+    @get:Rule(order = 0) val allowed: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+    @get:Rule(order = 1) val app = AppRule()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    private fun night(on: Boolean) = instrumentation.runOnMainSync { AppCompatDelegate.setDefaultNightMode(if (on) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) }
+
+    @After fun reset() {
+        night(false)
+        app.device.executeShellCommand("settings put system font_scale 1.0")
+        app.device.executeShellCommand("wm density reset")
+    }
+
+    @Test fun frenchLight() = walk("fr")
+
+    @Test fun englishDark() { night(true); walk("en") }
+
+    @Test fun smallPhoneLargeText() {
+        val width = app.device.displayWidth
+        // 320 dp wide, letters twice as large.
+        app.device.executeShellCommand("wm density ${width * 160 / 320}")
+        app.device.executeShellCommand("settings put system font_scale 2.0")
+        walk("fr")
+    }
+
+    private fun picture(n: Int): Uri = File(app.app.cacheDir, "s$n.jpg").also { file ->
+        val bitmap = Bitmap.createBitmap(1080, 1400, Bitmap.Config.ARGB_8888)
+        val tones = listOf(Color.rgb(176, 92, 58), Color.rgb(86, 116, 92), Color.rgb(206, 168, 96), Color.rgb(70, 84, 120))
+        Canvas(bitmap).apply { drawColor(tones[n % 4]); drawCircle(540f, 700f, 330f, Paint().apply { color = Color.rgb(244, 236, 224) }); drawCircle(540f, 700f, 200f, Paint().apply { color = tones[(n + 1) % 4] }) }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+    }.let(Uri::fromFile)
+
+    private fun music(): Uri = File(app.app.cacheDir, "music.wav").also { file ->
+        val samples = 20 * 16_000
+        val data = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN)
+        data.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(16_000).putInt(32_000).putShort(2).putShort(16).put("data".toByteArray()).putInt(samples * 2)
+        repeat(samples) { data.putShort((sin(2 * PI * 220 * it / 16_000) * (.2 + .7 * kotlin.math.abs(sin(it / 5_000.0))) * 30_000).toInt().toShort()) }
+        file.writeBytes(data.array())
+    }.let(Uri::fromFile)
+
+    private fun icon(id: Int, vararg args: Any) = app.tapIcon(id, *args)
+    private fun back() = icon(R.string.back)
+
+    private fun walk(language: String) {
+        app.start(language = language) {
+            val template = Template.shipped.first().start(true, language, 0)
+            val sections = template.sections.mapIndexed { i, section ->
+                if (i > 3) section else app.app.tools.importer.take(picture(i), section.plannedMs)!!.let { section.copy(takes = listOf(it), takeId = it.id, text = if (i == 1) section.text.ifEmpty { "Dix minutes à feu doux, sans couvercle" } else section.text) }
+            }
+            val music = app.app.tools.importer.music(music())!!
+            add(template.copy(sections = sections, sounds = listOf(music), textStyle = TextStyle.LABEL))
+            add(Project(title = "Atelier", createdAt = 1, sections = listOf(Section(name = "Ouverture", plannedMs = 4 * SECOND))))
+        }
+        val name = Template.shipped.first().name.of(language)
+        app.see(name); app.shot("01-home")
+        app.tap(R.string.home_new); app.see(R.string.new_blank_text); app.shot("02-new"); app.device.pressBack()
+        app.tap(R.string.tab_templates); app.see(R.string.templates_guides); app.shot("03-templates")
+        app.tap(Template.shipped[1].name.of(language)); app.see(R.string.template_use); app.shot("04-template"); back()
+        app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings")
+        app.tap(R.string.tab_videos); app.tap(name); app.see(R.string.sections); app.shot("06-video")
+        val project = app.projects().first { it.title == name }
+        app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
+        app.see(R.string.section_name); app.shot("07-section")
+        app.device.pressBack()
+        app.tap(R.string.video_add); app.see(R.string.add_empty); app.shot("08-add"); app.device.pressBack()
+        icon(R.string.video_options); app.see(R.string.options_duplicate); app.shot("09-options"); app.device.pressBack()
+        app.tap(R.string.texts); app.see(R.string.texts_show); app.shot("10-texts")
+        val second = app.text(R.string.texts_see, project.sections[1].name)
+        app.compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription(second))
+        icon(R.string.texts_see, project.sections[1].name); app.see(R.string.text_zone); app.shot("11-text")
+        app.tap(R.string.texts_style); app.see(R.string.style_apply); app.shot("12-style"); back(); back()
+        app.tap(R.string.sound); app.see(R.string.sound_sections); app.shot("13-sound")
+        app.tap(R.string.sound_your_music); app.see(R.string.music_part); Thread.sleep(1_500); app.shot("14-music"); back()
+        icon(R.string.video_play); Thread.sleep(2_500); app.shot("15-play"); icon(R.string.close)
+        icon(R.string.video_export); app.see(R.string.export_start); app.shot("16-export"); back()
+        app.compose.onAllNodes(hasText(app.text(R.string.sections)) and hasClickAction()).onFirst().performClick()
+        app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
+        app.tap(R.string.section_crop); app.see(R.string.crop_drift); app.shot("17-crop"); back()
+    }
+}

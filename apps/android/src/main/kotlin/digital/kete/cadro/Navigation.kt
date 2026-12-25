@@ -25,7 +25,10 @@ import digital.kete.cadro.features.filming.Access
 import digital.kete.cadro.features.filming.Film
 import digital.kete.cadro.features.filming.FilmPaths
 import digital.kete.cadro.features.filming.TryVoice
+import digital.kete.cadro.features.finish.Finish
+import digital.kete.cadro.features.finish.FinishPaths
 import digital.kete.cadro.features.finish.Play
+import digital.kete.cadro.features.finish.SaveTemplate
 import digital.kete.cadro.features.home.Home
 import digital.kete.cadro.features.home.Welcome
 import digital.kete.cadro.features.media.AddMedia
@@ -72,6 +75,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class NarrateRoute(val id: String)
 @Serializable data class MusicRoute(val id: String)
 @Serializable data class PlayRoute(val id: String)
+@Serializable data class FinishRoute(val id: String)
+@Serializable data class SaveTemplateRoute(val id: String)
 
 /** Every screen and what leads to it. Features never call each other: they meet here. */
 @Composable
@@ -164,6 +169,21 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
         composable<NarrateRoute> { entry -> Narrate(entry.toRoute<NarrateRoute>().id) { nav.popBackStack() } }
         composable<MusicRoute> { entry -> Music(entry.toRoute<MusicRoute>().id) { nav.popBackStack() } }
         composable<PlayRoute> { entry -> entry.toRoute<PlayRoute>().id.let { id -> Play(id, { nav.popBackStack() }, { nav.toVideo(id, 1) }, { nav.toVideo(id, 2) }) } }
+        composable<FinishRoute> { entry ->
+            val id = entry.toRoute<FinishRoute>().id
+            Finish(id, remember(id) {
+                object : FinishPaths {
+                    override fun back() { nav.popBackStack() }
+                    override fun home() { nav.popBackStack(HomeRoute, false) }
+                    override fun sound() { nav.toVideo(id, 2) }
+                    override fun text(section: String) { nav.navigate(TextRoute(id, section)) }
+                    override fun adjust(section: String) { nav.navigate(AdjustRoute(id, section)) }
+                    override fun film() { nav.toVideo(id, 0) }
+                    override fun saveAsTemplate() { nav.navigate(SaveTemplateRoute(id)) }
+                }
+            })
+        }
+        composable<SaveTemplateRoute> { entry -> SaveTemplate(entry.toRoute<SaveTemplateRoute>().id, { nav.popBackStack() }) { nav.popBackStack(HomeRoute, false); nav.tab(1) } }
         composable<LegalRoute> { entry -> LegalPage(Legal.valueOf(entry.toRoute<LegalRoute>().page)) { nav.popBackStack() } }
     }
 }
@@ -171,12 +191,12 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
 private class Paths(private val nav: NavController, private val id: String, private val onFilm: (String?, Boolean) -> Unit) : VideoPaths {
     override fun back() { nav.popBackStack(HomeRoute, false) }
     override fun play() = nav.navigate(PlayRoute(id))
-    override fun export() = Unit
+    override fun export() = nav.navigate(FinishRoute(id))
     override fun film(section: String?, blank: Boolean) = onFilm(section, blank)
     override fun addMedia() = nav.navigate(AddMediaRoute(id))
     override fun fill(section: String) = nav.navigate(FillRoute(id, section))
     override fun adjust(section: Section) = nav.navigate(AdjustRoute(id, section.id))
-    override fun saveAsTemplate() = Unit
+    override fun saveAsTemplate() = nav.navigate(SaveTemplateRoute(id))
 }
 
 private const val TAB = "tab"

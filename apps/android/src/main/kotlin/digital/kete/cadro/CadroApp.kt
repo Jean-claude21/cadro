@@ -8,6 +8,9 @@ import androidx.core.content.ContextCompat
 import digital.kete.cadro.camera.PhoneCamera
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.filming.Projects
+import digital.kete.cadro.features.finish.Exports
+import digital.kete.cadro.media.Exporter
+import digital.kete.cadro.media.Gallery
 import digital.kete.cadro.media.Importer
 import digital.kete.cadro.media.Thumbs
 import digital.kete.cadro.storage.MediaFiles
@@ -29,6 +32,9 @@ class Tools(private val app: Application) {
     val settings = SettingsStore(app)
     val voice = Voice(app)
     val importer = Importer(app, media::create)
+    val exporter = Exporter(app)
+    val gallery = Gallery(app)
+    val exports by lazy { Exports(app, this) }
 
     /** The store, plus the small picture of each new take. */
     val projects = object : Projects {
