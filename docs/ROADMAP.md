@@ -14,7 +14,7 @@
 | 006 texts-playback | textes, quatre styles, lecture de la vidéo entière | ✅ |
 | 007 sound | son par section, voix après, musique, baisse automatique | ✅ |
 | 008 export | export vertical, notification, partage, échecs, garder comme modèle | ✅ |
-| 009 trial | essai de bout en bout, publication de l'APK signé | ⏳ |
+| 009 trial | essai de bout en bout, APK signé | ✅ |
 
 ## Ensuite
 
