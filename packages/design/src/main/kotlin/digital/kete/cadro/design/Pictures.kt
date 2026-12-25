@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -62,12 +63,12 @@ private fun decode(file: File, target: Int): Bitmap? {
 
 /** The place of a section in a list: its picture, or its number while it is empty. */
 @Composable
-fun Thumb(section: Section, number: Int, modifier: Modifier = Modifier.size(52.dp, 66.dp)) {
+fun Thumb(section: Section, number: Int, modifier: Modifier = Modifier.size(52.dp, 66.dp), badge: Boolean = true) {
     val take = section.take
     if (take == null) return Box(modifier.dashed(palette.dash, 8.dp), Alignment.Center) { Figure("$number", color = palette.text2) }
     Box(modifier.clip(Medium)) {
         Picture(thumbOf(take.file), Modifier.fillMaxSize())
-        Box(Modifier.align(Alignment.BottomStart).padding(4.dp).size(21.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xD6121212)), Alignment.Center) {
+        if (badge) Box(Modifier.align(Alignment.BottomStart).padding(4.dp).size(21.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xD6121212)), Alignment.Center) {
             Glyph(if (take.kind == TakeKind.PICTURE) Icon.Photo else Icon.Camera, 13.dp, Color.White)
         }
     }
@@ -114,3 +115,12 @@ fun Frame(file: File?, height: Dp, modifier: Modifier = Modifier, inner: @Compos
     Picture(file, Modifier.fillMaxSize(), large = true)
     inner()
 }
+
+/** The size of a picture file, null while it is read or when there is none. */
+@Composable
+internal fun pictureSize(file: File?): androidx.compose.ui.geometry.Size? = produceState<androidx.compose.ui.geometry.Size?>(null, file?.path, file?.lastModified()) {
+    value = file?.let { withContext(Dispatchers.IO) { BitmapFactory.Options().apply { inJustDecodeBounds = true; BitmapFactory.decodeFile(it.path, this) }.takeIf { o -> o.outWidth > 0 }?.let { o -> androidx.compose.ui.geometry.Size(o.outWidth.toFloat(), o.outHeight.toFloat()) } } }
+}.value
+
+@Composable
+internal fun Modifier.requiredSizePx(width: Float, height: Float): Modifier = with(androidx.compose.ui.platform.LocalDensity.current) { requiredSize(width.toDp(), height.toDp()) }

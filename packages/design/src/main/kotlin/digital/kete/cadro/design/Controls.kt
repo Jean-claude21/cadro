@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,8 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -57,6 +63,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
@@ -101,12 +108,14 @@ fun <T> Chips(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Unit
 
 @Composable
 fun Tabs(labels: List<String>, selected: Int, onChange: (Int) -> Unit) = Column {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(22.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(22.dp)) {
         labels.forEachIndexed { i, label ->
-            Box(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).selectable(i == selected, role = Role.Tab) { onChange(i) }) {
-                Text(label, Modifier.align(Alignment.Center), color = if (i == selected) palette.text else palette.text2, style = Type.strong)
-                if (i == selected) Box(Modifier.align(Alignment.BottomCenter).matchParentSize(), Alignment.BottomCenter) { Box(Modifier.fillMaxWidth().height(2.dp).background(palette.accent)) }
-            }
+            val mark = if (i == selected) palette.accent else Color.Transparent
+            Box(
+                Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).selectable(i == selected, role = Role.Tab) { onChange(i) }
+                    .drawBehind { val thick = 2.dp.toPx(); drawRect(mark, Offset(0f, size.height - thick), Size(size.width, thick)) },
+                Alignment.Center,
+            ) { Text(label, color = if (i == selected) palette.text else palette.text2, style = Type.strong, maxLines = 1) }
         }
     }
     Line()
@@ -130,16 +139,16 @@ private fun StepButton(icon: Icon, label: String, onClick: (() -> Unit)?) = Box(
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", showLabel: Boolean = true, maxLength: Int = 160) {
     var text by remember { mutableStateOf(value) }
-    // Follows a change made elsewhere (undo), never fights the keyboard.
-    var sent by remember { mutableStateOf(value) }
-    if (value != sent) { sent = value; text = value }
+    // What was typed comes back later through [value]: only a change made elsewhere (undo) replaces the text.
+    val sent = remember { ArrayDeque(listOf(value)) }
+    if (value in sent) while (sent.first() != value) sent.removeFirst() else { sent.clear(); sent.add(value); text = value }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val focus = LocalFocusManager.current
     Column(modifier) {
         if (showLabel) Text(label, Modifier.padding(bottom = 5.dp), style = Type.label)
         BasicTextField(
-            text, { text = it.replace('\n', ' ').take(maxLength); sent = text; onChange(text) },
+            text, { text = it.replace('\n', ' ').take(maxLength); sent.addLast(text); onChange(text) },
             Modifier.fillMaxWidth().semantics { contentDescription = label },
             textStyle = Type.body.copy(color = palette.text), singleLine = true, cursorBrush = SolidColor(palette.accent), interactionSource = source,
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { focus.clearFocus() },
@@ -197,14 +206,16 @@ fun Toast(text: String, action: String, onAction: () -> Unit, modifier: Modifier
 @Composable
 fun BottomTabs(items: List<Triple<Icon, String, Boolean>>, onPick: (Int) -> Unit) = Column {
     Line()
-    Row(Modifier.fillMaxWidth().height(62.dp)) {
+    // Three words side by side: beyond 1.3 they would not fit, the icon and the reader still name them.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Row(Modifier.fillMaxWidth().height(62.dp)) {
         items.forEachIndexed { i, (icon, label, on) ->
             Column(Modifier.weight(1f).fillMaxHeight().selectable(on, role = Role.Tab) { onPick(i) }, Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Glyph(icon, 20.dp, if (on) palette.text else palette.text2)
-                Text(label, color = if (on) palette.text else palette.text2, style = if (on) Type.tiny else Type.tiny.copy(fontWeight = Type.body.fontWeight))
+                Text(label, color = if (on) palette.text else palette.text2, style = if (on) Type.tiny else Type.tiny.copy(fontWeight = Type.body.fontWeight), maxLines = 1)
             }
         }
-    }
+    } }
 }
 
 /** Clickable without a ripple, for pictures. */

@@ -11,6 +11,8 @@ sealed interface Edit {
     data class SetTip(val id: String, val tip: String) : Edit
     data class SetFilmLast(val id: String, val on: Boolean) : Edit
     data class SetLength(val id: String, val ms: Long) : Edit
+    /** The planned time only: what already fills the section does not change. */
+    data class PlanSection(val id: String, val ms: Long) : Edit
     data class AddTake(val id: String, val take: Take, val plannedMs: Long? = null) : Edit
     data class ChooseTake(val id: String, val takeId: String) : Edit
     data class RemoveTake(val id: String) : Edit
@@ -48,6 +50,7 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.SetTip -> change(edit.id) { it.copy(tip = edit.tip) }
     is Edit.SetFilmLast -> change(edit.id) { it.copy(filmLast = edit.on) }
     is Edit.SetLength -> change(edit.id) { it.withLength(edit.ms) }
+    is Edit.PlanSection -> change(edit.id) { it.copy(plannedMs = edit.ms.coerceIn(SECOND, MAX_SECTION_MS)) }
     is Edit.AddTake -> change(edit.id) {
         it.copy(takes = it.takes + edit.take, takeId = edit.take.id, plannedMs = edit.plannedMs ?: it.plannedMs)
     }

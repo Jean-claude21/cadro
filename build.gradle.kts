@@ -14,6 +14,7 @@ subprojects {
             namespace = "digital.kete.cadro.${project.name}"
             compileSdk = 37
             defaultConfig { minSdk = 26 }
+            lint { textReport = true }
             compileOptions {
                 sourceCompatibility = JavaVersion.VERSION_17
                 targetCompatibility = JavaVersion.VERSION_17

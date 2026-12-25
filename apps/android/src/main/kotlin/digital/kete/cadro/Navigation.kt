@@ -1,0 +1,130 @@
+package digital.kete.cadro
+
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import digital.kete.cadro.design.BottomTabs
+import digital.kete.cadro.design.Icon
+import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.Section
+import digital.kete.cadro.features.home.Home
+import digital.kete.cadro.features.home.Welcome
+import digital.kete.cadro.features.settings.Legal
+import digital.kete.cadro.features.settings.LegalPage
+import digital.kete.cadro.features.settings.SettingsPage
+import digital.kete.cadro.features.settings.speak
+import digital.kete.cadro.features.templates.TemplatePage
+import digital.kete.cadro.features.templates.Templates
+import digital.kete.cadro.features.video.Video
+import digital.kete.cadro.features.video.VideoPaths
+import digital.kete.cadro.ui.LocalTools
+import digital.kete.cadro.ui.Page
+import digital.kete.cadro.ui.day
+import digital.kete.cadro.ui.language
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+
+@Serializable object WelcomeRoute
+@Serializable object HomeRoute
+@Serializable object TemplatesRoute
+@Serializable object SettingsRoute
+@Serializable data class TemplateRoute(val id: String)
+@Serializable data class VideoRoute(val id: String)
+@Serializable data class LegalRoute(val page: String)
+
+/** Every screen and what leads to it. Features never call each other: they meet here. */
+@Composable
+fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostController = rememberNavController()) {
+    val tools = LocalTools.current
+    val language = language()
+    val blankTitle = stringResource(R.string.video_of, day(remember { System.currentTimeMillis() }))
+    fun start(project: Project, then: (String) -> Unit) { tools.scope.launch { tools.store.add(project); then(project.id) } }
+    val blank = { start(Project(title = blankTitle, createdAt = System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) } }
+
+    LaunchedEffect(nav) { jump.collect { route -> if (route != null) { jump.value = null; nav.navigate(route) { launchSingleTop = true } } } }
+
+    NavHost(nav, if (welcomed) HomeRoute else WelcomeRoute, enterTransition = { fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(120)) }) {
+        composable<WelcomeRoute> {
+            Welcome(
+                onStart = {
+                    tools.scope.launch { tools.settings.change { it.copy(welcomed = true) } }
+                    nav.navigate(HomeRoute) { popUpTo(WelcomeRoute) { inclusive = true } }
+                },
+                onLanguage = { speak(if (language == "fr") "en" else "fr") },
+                onTerms = { nav.navigate(LegalRoute(Legal.TERMS.name)) },
+                onPrivacy = { nav.navigate(LegalRoute(Legal.PRIVACY.name)) },
+            )
+        }
+        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)) }) } }
+        composable<TemplatesRoute> { Tabbed(nav, 1) { Templates { nav.navigate(TemplateRoute(it)) } } }
+        composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ Unit }, { nav.navigate(LegalRoute(it.name)) }) } }
+        composable<TemplateRoute> { entry ->
+            TemplatePage(entry.toRoute<TemplateRoute>().id, { nav.popBackStack() }) { template, short ->
+                start(template.start(short, language, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } }
+            }
+        }
+        composable<VideoRoute> { entry ->
+            val id = entry.toRoute<VideoRoute>().id
+            val asked by entry.savedStateHandle.getStateFlow(TAB, -1).collectAsStateWithLifecycle()
+            Video(
+                id, remember(id) { Paths(nav, id) { _, _ -> } }, asked, { entry.savedStateHandle[TAB] = -1 },
+                texts = { },
+                sound = { },
+            )
+        }
+        composable<LegalRoute> { entry -> LegalPage(Legal.valueOf(entry.toRoute<LegalRoute>().page)) { nav.popBackStack() } }
+    }
+}
+
+private class Paths(private val nav: NavController, private val id: String, private val onFilm: (String?, Boolean) -> Unit) : VideoPaths {
+    override fun back() { nav.popBackStack(HomeRoute, false) }
+    override fun play() = Unit
+    override fun export() = Unit
+    override fun film(section: String?, blank: Boolean) = onFilm(section, blank)
+    override fun addMedia() = Unit
+    override fun fill(section: String) = Unit
+    override fun adjust(section: Section) = Unit
+    override fun saveAsTemplate() = Unit
+}
+
+private const val TAB = "tab"
+
+/** Back to the page of the video, wherever one comes from, on a given tab. */
+private fun NavController.toVideo(id: String, tab: Int = -1) {
+    if (!popBackStack(VideoRoute(id), false)) navigate(VideoRoute(id)) { popUpTo(HomeRoute) }
+    if (tab >= 0) currentBackStackEntry?.savedStateHandle?.set(TAB, tab)
+}
+
+private fun NavController.tab(index: Int) = navigate(listOf(HomeRoute, TemplatesRoute, SettingsRoute)[index]) {
+    popUpTo(HomeRoute) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+@Composable
+private fun Tabbed(nav: NavController, on: Int, content: @Composable () -> Unit) = Page {
+    Box(Modifier.weight(1f)) { content() }
+    BottomTabs(
+        listOf(
+            Triple(Icon.Film, stringResource(R.string.tab_videos), on == 0),
+            Triple(Icon.Layers, stringResource(R.string.tab_templates), on == 1),
+            Triple(Icon.Gear, stringResource(R.string.tab_settings), on == 2),
+        ),
+    ) { if (it != on) nav.tab(it) }
+}

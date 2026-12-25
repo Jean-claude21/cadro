@@ -7,19 +7,37 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import digital.kete.cadro.design.CadroTheme
-import digital.kete.cadro.design.Logo
 import digital.kete.cadro.design.palette
+import digital.kete.cadro.ui.LocalTools
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+    private var welcomed by mutableStateOf<Boolean?>(null)
+    /** Where to go at once: filming was cut. */
+    private val jump = MutableStateFlow<Any?>(null)
+    private val tools get() = (application as CadroApp).tools
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        installSplashScreen().setKeepOnScreenCondition { welcomed == null }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { CadroTheme(camera = true) { Box(Modifier.fillMaxSize().background(palette.panel), Alignment.Center) { Logo(96.dp) } } }
+        lifecycleScope.launch {
+            val settings = tools.settings.get()
+            welcomed = settings.welcomed
+        }
+        setContent {
+            CompositionLocalProvider(LocalTools provides tools) {
+                CadroTheme { Box(Modifier.fillMaxSize().background(palette.panel)) { welcomed?.let { Navigation(it, jump) } } }
+            }
+        }
     }
 }
