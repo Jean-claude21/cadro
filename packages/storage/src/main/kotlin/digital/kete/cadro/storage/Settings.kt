@@ -31,6 +31,8 @@ data class Settings(
     val chain: Boolean = false,
     /** Seconds between two chained sections. */
     val gap: Int = 5,
+    /** Shows what to say near the lens. */
+    val prompter: Boolean = true,
 )
 
 class SettingsStore(context: Context) {
@@ -56,12 +58,13 @@ class SettingsStore(context: Context) {
             stored[GAZE] = s.gaze
             stored[CHAIN] = s.chain
             stored[GAP] = s.gap
+            stored[PROMPTER] = s.prompter
         }
     }
 
     private fun read(p: Preferences) = Settings(
         p[WELCOMED] ?: false, p[VOICE] ?: true, p[TRIED] ?: false, p[SIGNAL] ?: true, p[COUNTDOWN] ?: 3, p[SECTION] ?: 5, p[FILMING].orEmpty(),
-        p[GUIDE] ?: false, p[ASKED] ?: false, p[HINTS] ?: true, p[CHECK] ?: true, p[GAZE] ?: false, p[CHAIN] ?: false, p[GAP] ?: 5,
+        p[GUIDE] ?: false, p[ASKED] ?: false, p[HINTS] ?: true, p[CHECK] ?: true, p[GAZE] ?: false, p[CHAIN] ?: false, p[GAP] ?: 5, p[PROMPTER] ?: true,
     )
 
     private companion object {
@@ -79,5 +82,6 @@ class SettingsStore(context: Context) {
         val GAZE = booleanPreferencesKey("gaze")
         val CHAIN = booleanPreferencesKey("chain")
         val GAP = intPreferencesKey("gap")
+        val PROMPTER = booleanPreferencesKey("prompter")
     }
 }

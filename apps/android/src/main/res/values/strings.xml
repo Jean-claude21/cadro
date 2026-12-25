@@ -492,4 +492,34 @@
         <item quantity="one">%1$d section is waiting for a picture or a video</item>
         <item quantity="other">%1$d sections are waiting for a picture or a video</item>
     </plurals>
+    <string name="captions">Captions</string>
+    <string name="captions_from">Taken from your voice</string>
+    <string name="captions_title">What you say, in writing</string>
+    <string name="captions_text">Cadro listens to your takes on the phone and writes the lines. Then you correct what it misheard.</string>
+    <string name="captions_none">No voice yet</string>
+    <string name="captions_none_text">Speak while filming, or narrate your video in the Sound tab.</string>
+    <string name="captions_show">Show the captions</string>
+    <string name="captions_show_text">In the video and the export</string>
+    <string name="captions_silent">No words heard</string>
+    <string name="captions_line">Line at %1$s</string>
+    <string name="captions_empty">Line removed</string>
+    <string name="captions_failed">Listening stopped. Try again.</string>
+    <string name="captions_writing">Listening and writing, %1$d%%</string>
+    <string name="captions_french">I speak French</string>
+    <string name="captions_english">I speak English</string>
+    <string name="captions_write">Write the captions</string>
+    <string name="captions_rest">Write what is missing</string>
+    <string name="section_script">What you say</string>
+    <string name="section_script_hint">Shows near the lens</string>
+    <string name="script_long">It takes about %1$s s to say</string>
+    <string name="script_fit">Set to %1$s</string>
+    <string name="script_time">About %1$s s to say</string>
+    <string name="guide_prompter">Show what I say</string>
+    <string name="guide_prompter_text">Near the lens, never in the video</string>
+    <string name="silence">Cut the silences</string>
+    <string name="silence_done">%1$s shorter</string>
+    <plurals name="silence_found">
+        <item quantity="one">%1$d silence, %2$s to save</item>
+        <item quantity="other">%1$d silences, %2$s to save</item>
+    </plurals>
 </resources>

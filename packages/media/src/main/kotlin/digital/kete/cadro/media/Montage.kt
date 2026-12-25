@@ -22,10 +22,12 @@ import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import com.google.common.collect.ImmutableList
+import digital.kete.cadro.domain.Caption
 import digital.kete.cadro.domain.Framing
 import digital.kete.cadro.domain.Layer
 import digital.kete.cadro.domain.Shot
 import digital.kete.cadro.domain.TakeKind
+import digital.kete.cadro.domain.TextPosition
 import digital.kete.cadro.domain.Timeline
 import java.io.File
 import kotlin.math.max
@@ -57,6 +59,7 @@ internal class Montage(context: Context, private val upright: Upright) {
         val effects = buildList<Effect> {
             add(Framed(size, take.framing, if (take.drift && picture) shot.lengthMs else 0) { upright.turn(Uri.fromFile(File(take.file))) })
             if (shot.text.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Words(shot, size))))
+            if (shot.captions.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Said(shot, timeline.captionPlace(shot), size))))
         }
         return EditedMediaItem.Builder(media)
             .setDurationUs((if (picture) shot.lengthMs else take.lengthMs) * 1_000)
@@ -98,7 +101,24 @@ internal class Montage(context: Context, private val upright: Upright) {
         override fun release() { super.release(); picture = null }
     }
 
+    /** What is said, line after line. Times given by the player are those of the whole video. */
+    private inner class Said(private val shot: Shot, private val place: TextPosition, private val size: Size) : BitmapOverlay() {
+        private var picture: Bitmap? = null
+        private var drawn: Caption? = null
+        private var empty: Bitmap? = null
+        override fun getBitmap(presentationTimeUs: Long): Bitmap {
+            val at = presentationTimeUs / 1_000 - shot.atMs
+            val line = shot.captions.lastOrNull { at >= it.fromMs && at < it.toMs } ?: return empty ?: blank().also { empty = it }
+            if (line != drawn) { picture = blank().also { painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), line.text, shot.style, place, CAPTION) }; drawn = line }
+            return picture!!
+        }
+        private fun blank() = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+        override fun release() { super.release(); picture = null; empty = null; drawn = null }
+    }
+
     companion object {
+        /** A little smaller than a text that was written to be seen. */
+        const val CAPTION = .82f
         const val FRAMES = 30
         val FULL = Size(1080, 1920)
         /** Enough for a phone screen, and light for a modest one. */

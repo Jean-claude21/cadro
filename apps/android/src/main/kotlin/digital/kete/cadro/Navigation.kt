@@ -52,6 +52,7 @@ import digital.kete.cadro.features.sound.Narrate
 import digital.kete.cadro.features.sound.SoundTab
 import digital.kete.cadro.features.templates.TemplatePage
 import digital.kete.cadro.features.templates.Templates
+import digital.kete.cadro.features.texts.CaptionsPage
 import digital.kete.cadro.features.texts.StylePage
 import digital.kete.cadro.features.texts.TextPage
 import digital.kete.cadro.features.texts.TextsTab
@@ -85,6 +86,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class TakesRoute(val id: String, val section: String)
 @Serializable data class CompareRoute(val id: String, val section: String, val take: String)
 @Serializable data class TextRoute(val id: String, val section: String)
+@Serializable data class CaptionsRoute(val id: String)
 @Serializable data class StyleRoute(val id: String, val section: String? = null)
 @Serializable data class NarrateRoute(val id: String)
 @Serializable data class MusicRoute(val id: String)
@@ -135,7 +137,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
             val asked by entry.savedStateHandle.getStateFlow(TAB, -1).collectAsStateWithLifecycle()
             Video(
                 id, remember(id) { Paths(nav, id) { section, blank -> film(id, section, blank) } }, asked, { entry.savedStateHandle[TAB] = -1 },
-                texts = { TextsTab(it, { nav.navigate(PlayRoute(id)) }, { section -> nav.navigate(TextRoute(id, section)) }) { nav.navigate(StyleRoute(id)) } },
+                texts = { TextsTab(it, { nav.navigate(PlayRoute(id)) }, { section -> nav.navigate(TextRoute(id, section)) }, { nav.navigate(StyleRoute(id)) }) { nav.navigate(CaptionsRoute(id)) } },
                 sound = { SoundTab(it, { nav.navigate(PlayRoute(id)) }, { nav.navigate(NarrateRoute(id)) }) { nav.navigate(MusicRoute(id)) } },
             )
         }
@@ -207,6 +209,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
         }
         composable<CompareRoute> { entry -> entry.toRoute<CompareRoute>().let { Compare(it.id, it.section, it.take) { nav.popBackStack() } } }
         composable<TextRoute> { entry -> entry.toRoute<TextRoute>().let { TextPage(it.id, it.section, { nav.popBackStack() }) { nav.navigate(StyleRoute(it.id, it.section)) } } }
+        composable<CaptionsRoute> { entry -> entry.toRoute<CaptionsRoute>().let { CaptionsPage(it.id, { nav.popBackStack() }) { nav.navigate(PlayRoute(it.id)) } } }
         composable<StyleRoute> { entry -> entry.toRoute<StyleRoute>().let { StylePage(it.id, it.section) { nav.popBackStack() } } }
         composable<NarrateRoute> { entry -> Narrate(entry.toRoute<NarrateRoute>().id) { nav.popBackStack() } }
         composable<MusicRoute> { entry -> Music(entry.toRoute<MusicRoute>().id) { nav.popBackStack() } }

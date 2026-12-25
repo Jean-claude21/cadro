@@ -28,14 +28,20 @@ import digital.kete.cadro.design.SideBySide
 import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.MAX_SECTION_MS
 import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.TakeKind
+import digital.kete.cadro.domain.sayingMs
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.TimeStepper
 import digital.kete.cadro.ui.edit
 import digital.kete.cadro.ui.kind
+import digital.kete.cadro.ui.locale
+import digital.kete.cadro.ui.number
+import digital.kete.cadro.ui.short
 
 /** Everything about one section. Each change is kept at once. */
 @Composable
@@ -52,6 +58,13 @@ internal fun SectionSheet(project: Project, section: Section, paths: VideoPaths,
     Field(section.name, { change(Edit.NameSection(section.id, it)) }, stringResource(R.string.section_name), maxLength = 60)
     Item(stringResource(R.string.section_time), detail = kind(section), trail = { TimeStepper(project.id, section) })
     Field(section.tip, { change(Edit.SetTip(section.id, it)) }, stringResource(R.string.section_tip), hint = stringResource(R.string.section_tip_hint))
+    Field(section.script, { change(Edit.SetScript(section.id, it)) }, stringResource(R.string.section_script), Modifier.padding(top = 14.dp), stringResource(R.string.section_script_hint), maxLength = 600)
+    val saying = sayingMs(section.script)
+    if (saying > 0 && take == null) {
+        val whole = ((saying + SECOND - 1) / SECOND * SECOND).coerceAtMost(MAX_SECTION_MS)
+        if (saying > section.plannedMs) Item(stringResource(R.string.script_long, number(whole, locale())), bold = false, icon = Icon.Alert, trail = { Action(stringResource(R.string.script_fit, short(whole)), { change(Edit.SetLength(section.id, whole)) }, look = Look.SMALL) })
+        else Quiet(stringResource(R.string.script_time, number(whole, locale())), Modifier.padding(top = 6.dp))
+    }
     Field(section.text, { change(Edit.SetText(section.id, it)) }, stringResource(R.string.section_text), Modifier.padding(top = 14.dp), stringResource(R.string.section_text_hint))
     Text(stringResource(R.string.section_part), Modifier.padding(top = 16.dp, bottom = 6.dp), style = Type.label)
     Choice(listOf(Part.START to stringResource(R.string.part_start), Part.CORE to stringResource(R.string.part_middle), Part.END to stringResource(R.string.part_end)), section.part, { change(Edit.SetPart(section.id, it)) })

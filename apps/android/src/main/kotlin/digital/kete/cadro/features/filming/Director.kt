@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the person chose. [on] is the voice only: without it, the same advice is written. */
-data class Guide(val on: Boolean = false, val hints: Boolean = true, val check: Boolean = true, val gaze: Boolean = false, val chain: Boolean = false, val gap: Int = 5)
+data class Guide(val on: Boolean = false, val hints: Boolean = true, val check: Boolean = true, val gaze: Boolean = false, val chain: Boolean = false, val gap: Int = 5, val prompter: Boolean = true)
 
 /** Something the guide can say. */
 sealed interface Line {

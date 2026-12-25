@@ -81,7 +81,7 @@ private val names = mapOf(TextStyle.BAND to R.string.style_band, TextStyle.CLEAN
 
 /** Every text of the video, one after the other. */
 @Composable
-fun TextsTab(project: Project, onPlay: () -> Unit, onText: (String) -> Unit, onStyle: () -> Unit) = Column {
+fun TextsTab(project: Project, onPlay: () -> Unit, onText: (String) -> Unit, onStyle: () -> Unit, onCaptions: () -> Unit) = Column {
     val tools = LocalTools.current
     LazyColumn(Modifier.weight(1f).imePadding().padding(horizontal = 20.dp)) {
         item("options") {
@@ -91,6 +91,8 @@ fun TextsTab(project: Project, onPlay: () -> Unit, onText: (String) -> Unit, onS
             )
             Line()
             Item(stringResource(R.string.texts_style), onClick = onStyle, trail = { Quiet(stringResource(names.getValue(project.textStyle))) })
+            Line()
+            Item(stringResource(R.string.captions), detail = stringResource(R.string.captions_from), onClick = onCaptions)
             Line()
             if (project.sections.isEmpty()) Quiet(stringResource(R.string.texts_empty), Modifier.padding(vertical = 20.dp))
         }

@@ -6,5 +6,6 @@
     <application>
         <!-- A process of its own: if recognition crashes, filming goes on. -->
         <service android:name=".VoiceService" android:exported="false" android:process=":voice" />
+        <service android:name=".TranscriptService" android:exported="false" android:process=":voice" />
     </application>
 </manifest>

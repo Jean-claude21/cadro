@@ -70,6 +70,8 @@ fun GuideSheet(onClose: () -> Unit) = Sheet(onClose) {
     Line()
     Turn(R.string.guide_gaze, R.string.guide_gaze_text, s.gaze) { copy(gaze = it) }
     Line()
+    Turn(R.string.guide_prompter, R.string.guide_prompter_text, s.prompter) { copy(prompter = it) }
+    Line()
     Turn(R.string.guide_chain, R.string.guide_chain_text, s.chain) { copy(chain = it) }
     if (s.chain) {
         Text(stringResource(R.string.guide_gap), Modifier.padding(top = 4.dp, bottom = 8.dp), style = Type.strong)

@@ -19,6 +19,7 @@ import digital.kete.cadro.storage.ProjectStore
 import digital.kete.cadro.storage.SettingsStore
 import digital.kete.cadro.vision.Vision
 import digital.kete.cadro.voice.Speaker
+import digital.kete.cadro.voice.Transcriber
 import digital.kete.cadro.voice.Voice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ class Tools(private val app: Application) {
     val settings = SettingsStore(app)
     val voice = Voice(app)
     val speaker = Speaker(app)
+    val transcriber = Transcriber(app)
     val vision = Vision()
     val importer = Importer(app, media::create)
     val exporter = Exporter(app)
