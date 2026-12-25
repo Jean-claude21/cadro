@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="opening">#0A0A0B</color>
+    <style name="Theme.Cadro" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/opening</item>
+    </style>
+    <style name="Theme.Cadro.Start" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/opening</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/opening_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Cadro</item>
+    </style>
+</resources>

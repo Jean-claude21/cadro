@@ -1,0 +1,743 @@
+[
+ {
+  "id": "cooking",
+  "name": {
+   "fr": "Cuisine",
+   "en": "Cooking"
+  },
+  "steps": [
+   {
+    "name": {
+     "fr": "Le plat fini",
+     "en": "Finished dish"
+    },
+    "tip": {
+     "fr": "Filme-le à la fin, près d’une fenêtre",
+     "en": "Film it at the end, near a window"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 3,
+    "shortSeconds": 3,
+    "filmLast": true
+   },
+   {
+    "name": {
+     "fr": "Les ingrédients",
+     "en": "Ingredients"
+    },
+    "tip": {
+     "fr": "Pose tout sur la table, filme d’en haut",
+     "en": "Lay everything out, film from above"
+    },
+    "text": {
+     "fr": "Ingrédients : …",
+     "en": "Ingredients: …"
+    },
+    "seconds": 5,
+    "shortSeconds": 4,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "La préparation",
+     "en": "Preparation"
+    },
+    "tip": {
+     "fr": "Montre le geste de près",
+     "en": "Show the gesture up close"
+    },
+    "text": {
+     "fr": "On prépare : …",
+     "en": "We prepare: …"
+    },
+    "seconds": 5,
+    "shortSeconds": 4
+   },
+   {
+    "name": {
+     "fr": "L’assaisonnement",
+     "en": "Seasoning"
+    },
+    "tip": {
+     "fr": "Une épice à la fois",
+     "en": "One spice at a time"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "La cuisson",
+     "en": "Cooking"
+    },
+    "tip": {
+     "fr": "Garde le téléphone loin de la vapeur",
+     "en": "Keep the phone away from steam"
+    },
+    "text": {
+     "fr": "Cuisson : …",
+     "en": "Cook for: …"
+    },
+    "seconds": 5,
+    "shortSeconds": 5
+   },
+   {
+    "name": {
+     "fr": "On ajoute le reste",
+     "en": "Add the rest"
+    },
+    "tip": {
+     "fr": "Verse lentement",
+     "en": "Pour slowly"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5
+   },
+   {
+    "name": {
+     "fr": "Ça mijote",
+     "en": "Simmering"
+    },
+    "tip": {
+     "fr": "Un plan fixe suffit",
+     "en": "One still shot is enough"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5
+   },
+   {
+    "name": {
+     "fr": "L’accompagnement",
+     "en": "Side dish"
+    },
+    "tip": {
+     "fr": "Même place que le plat",
+     "en": "Same spot as the dish"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 3,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "Le dressage",
+     "en": "Plating"
+    },
+    "tip": {
+     "fr": "Commence avec l’assiette vide",
+     "en": "Start with an empty plate"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 6,
+    "shortSeconds": 4
+   },
+   {
+    "name": {
+     "fr": "La dégustation",
+     "en": "Tasting"
+    },
+    "tip": {
+     "fr": "Une seule bouchée, de près",
+     "en": "One bite, up close"
+    },
+    "text": {
+     "fr": "Bon appétit",
+     "en": "Enjoy"
+    },
+    "seconds": 4
+   }
+  ]
+ },
+ {
+  "id": "product",
+  "name": {
+   "fr": "Produit",
+   "en": "Product"
+  },
+  "steps": [
+   {
+    "name": {
+     "fr": "L’accroche",
+     "en": "Hook"
+    },
+    "tip": {
+     "fr": "Montre le problème que le produit règle",
+     "en": "Show the problem it solves"
+    },
+    "text": {
+     "fr": "Tu connais ça ?",
+     "en": "Sound familiar?"
+    },
+    "seconds": 3
+   },
+   {
+    "name": {
+     "fr": "Le produit entier",
+     "en": "Whole product"
+    },
+    "tip": {
+     "fr": "Fond simple, produit au centre",
+     "en": "Plain background, product centred"
+    },
+    "text": {
+     "fr": "Voici …",
+     "en": "Meet …"
+    },
+    "seconds": 5,
+    "shortSeconds": 3,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "Le déballage",
+     "en": "Unboxing"
+    },
+    "tip": {
+     "fr": "Ouvre lentement, mains visibles",
+     "en": "Open slowly, hands visible"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5
+   },
+   {
+    "name": {
+     "fr": "Les détails",
+     "en": "Details"
+    },
+    "tip": {
+     "fr": "Très près, tourne autour",
+     "en": "Very close, move around it"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5,
+    "shortSeconds": 4,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "L’utilisation",
+     "en": "In use"
+    },
+    "tip": {
+     "fr": "Une personne s’en sert vraiment",
+     "en": "Someone really using it"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5,
+    "shortSeconds": 5
+   },
+   {
+    "name": {
+     "fr": "Le résultat",
+     "en": "Result"
+    },
+    "tip": {
+     "fr": "Même cadre que l’accroche",
+     "en": "Same frame as the hook"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4
+   },
+   {
+    "name": {
+     "fr": "Où le trouver",
+     "en": "Where to get it"
+    },
+    "tip": {
+     "fr": "Laisse de la place pour le texte",
+     "en": "Leave room for the text"
+    },
+    "text": {
+     "fr": "Disponible : …",
+     "en": "Available: …"
+    },
+    "seconds": 3,
+    "shortSeconds": 3,
+    "pictureFits": true
+   }
+  ]
+ },
+ {
+  "id": "sport",
+  "name": {
+   "fr": "Sport",
+   "en": "Sport"
+  },
+  "steps": [
+   {
+    "name": {
+     "fr": "La présentation",
+     "en": "Intro"
+    },
+    "tip": {
+     "fr": "En pied, face à la caméra",
+     "en": "Full body, facing the camera"
+    },
+    "text": {
+     "fr": "Exercice : …",
+     "en": "Exercise: …"
+    },
+    "seconds": 4,
+    "shortSeconds": 3
+   },
+   {
+    "name": {
+     "fr": "L’échauffement",
+     "en": "Warm-up"
+    },
+    "tip": {
+     "fr": "Deux mouvements suffisent",
+     "en": "Two moves are enough"
+    },
+    "text": {
+     "fr": "Échauffement",
+     "en": "Warm-up"
+    },
+    "seconds": 6
+   },
+   {
+    "name": {
+     "fr": "La position",
+     "en": "Position"
+    },
+    "tip": {
+     "fr": "De profil, corps entier",
+     "en": "Side view, whole body"
+    },
+    "text": {
+     "fr": "Dos droit",
+     "en": "Straight back"
+    },
+    "seconds": 6,
+    "shortSeconds": 5
+   },
+   {
+    "name": {
+     "fr": "Le mouvement",
+     "en": "The move"
+    },
+    "tip": {
+     "fr": "Deux répétitions lentes",
+     "en": "Two slow reps"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 7,
+    "shortSeconds": 8
+   },
+   {
+    "name": {
+     "fr": "L’erreur à éviter",
+     "en": "Common mistake"
+    },
+    "tip": {
+     "fr": "Montre l’erreur, puis corrige",
+     "en": "Show the mistake, then fix it"
+    },
+    "text": {
+     "fr": "À éviter",
+     "en": "Avoid this"
+    },
+    "seconds": 6,
+    "shortSeconds": 4
+   },
+   {
+    "name": {
+     "fr": "La version facile",
+     "en": "Easier version"
+    },
+    "tip": {
+     "fr": "Même angle que le mouvement",
+     "en": "Same angle as the move"
+    },
+    "text": {
+     "fr": "Plus facile",
+     "en": "Easier"
+    },
+    "seconds": 6
+   },
+   {
+    "name": {
+     "fr": "La série",
+     "en": "Full set"
+    },
+    "tip": {
+     "fr": "Rythme normal",
+     "en": "Normal pace"
+    },
+    "text": {
+     "fr": "… répétitions",
+     "en": "… reps"
+    },
+    "seconds": 7
+   },
+   {
+    "name": {
+     "fr": "La fin",
+     "en": "Outro"
+    },
+    "tip": {
+     "fr": "Souffle, regarde la caméra",
+     "en": "Breathe, look at the camera"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 3
+   }
+  ]
+ },
+ {
+  "id": "tutorial",
+  "name": {
+   "fr": "Tutoriel",
+   "en": "Tutorial"
+  },
+  "steps": [
+   {
+    "name": {
+     "fr": "Le résultat",
+     "en": "The result"
+    },
+    "tip": {
+     "fr": "Filme-le à la fin, montre-le en premier",
+     "en": "Film it last, show it first"
+    },
+    "text": {
+     "fr": "On va faire : …",
+     "en": "We will make: …"
+    },
+    "seconds": 4,
+    "shortSeconds": 3,
+    "filmLast": true,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "Le matériel",
+     "en": "What you need"
+    },
+    "tip": {
+     "fr": "Tout sur la table, vu d’en haut",
+     "en": "Everything on the table, from above"
+    },
+    "text": {
+     "fr": "Matériel : …",
+     "en": "You need: …"
+    },
+    "seconds": 6,
+    "shortSeconds": 4,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "Étape 1",
+     "en": "Step 1"
+    },
+    "tip": {
+     "fr": "Une seule action par plan",
+     "en": "One action per shot"
+    },
+    "text": {
+     "fr": "1. …",
+     "en": "1. …"
+    },
+    "seconds": 8,
+    "shortSeconds": 6
+   },
+   {
+    "name": {
+     "fr": "Étape 2",
+     "en": "Step 2"
+    },
+    "tip": {
+     "fr": "Garde le même cadre",
+     "en": "Keep the same frame"
+    },
+    "text": {
+     "fr": "2. …",
+     "en": "2. …"
+    },
+    "seconds": 8,
+    "shortSeconds": 6
+   },
+   {
+    "name": {
+     "fr": "Étape 3",
+     "en": "Step 3"
+    },
+    "tip": {
+     "fr": "Approche-toi des mains",
+     "en": "Move closer to the hands"
+    },
+    "text": {
+     "fr": "3. …",
+     "en": "3. …"
+    },
+    "seconds": 8
+   },
+   {
+    "name": {
+     "fr": "Étape 4",
+     "en": "Step 4"
+    },
+    "tip": {
+     "fr": "Garde le même cadre",
+     "en": "Keep the same frame"
+    },
+    "text": {
+     "fr": "4. …",
+     "en": "4. …"
+    },
+    "seconds": 8
+   },
+   {
+    "name": {
+     "fr": "Le point difficile",
+     "en": "The tricky part"
+    },
+    "tip": {
+     "fr": "Ralentis le geste",
+     "en": "Slow down"
+    },
+    "text": {
+     "fr": "Attention",
+     "en": "Careful here"
+    },
+    "seconds": 7
+   },
+   {
+    "name": {
+     "fr": "La vérification",
+     "en": "The check"
+    },
+    "tip": {
+     "fr": "Montre comment savoir si c’est bon",
+     "en": "Show how to tell it is right"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 6
+   },
+   {
+    "name": {
+     "fr": "Le rendu final",
+     "en": "Final look"
+    },
+    "tip": {
+     "fr": "Fais le tour lentement",
+     "en": "Move around slowly"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5,
+    "shortSeconds": 6
+   }
+  ]
+ },
+ {
+  "id": "travel",
+  "name": {
+   "fr": "Voyage",
+   "en": "Travel"
+  },
+  "steps": [
+   {
+    "name": {
+     "fr": "Le départ",
+     "en": "Leaving"
+    },
+    "tip": {
+     "fr": "Sac, porte, clés",
+     "en": "Bag, door, keys"
+    },
+    "text": {
+     "fr": "Direction …",
+     "en": "Off to …"
+    },
+    "seconds": 3,
+    "shortSeconds": 3
+   },
+   {
+    "name": {
+     "fr": "Le trajet",
+     "en": "The ride"
+    },
+    "tip": {
+     "fr": "Par la fenêtre, téléphone stable",
+     "en": "Out of the window, phone steady"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4,
+    "shortSeconds": 3
+   },
+   {
+    "name": {
+     "fr": "L’arrivée",
+     "en": "Arriving"
+    },
+    "tip": {
+     "fr": "Marche vers le lieu",
+     "en": "Walk towards the place"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4
+   },
+   {
+    "name": {
+     "fr": "Le lieu",
+     "en": "The place"
+    },
+    "tip": {
+     "fr": "Plan large, très lent",
+     "en": "Wide shot, very slow"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5,
+    "shortSeconds": 3
+   },
+   {
+    "name": {
+     "fr": "Un détail",
+     "en": "A detail"
+    },
+    "tip": {
+     "fr": "Une matière, une couleur",
+     "en": "A texture, a colour"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "La rue",
+     "en": "The street"
+    },
+    "tip": {
+     "fr": "Plan fixe, laisse passer les gens",
+     "en": "Still shot, let people pass"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4
+   },
+   {
+    "name": {
+     "fr": "Le repas",
+     "en": "The meal"
+    },
+    "tip": {
+     "fr": "D’en haut, avant de manger",
+     "en": "From above, before eating"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "Le moment fort",
+     "en": "The highlight"
+    },
+    "tip": {
+     "fr": "Filme ta réaction aussi",
+     "en": "Film your reaction too"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 5,
+    "shortSeconds": 3
+   },
+   {
+    "name": {
+     "fr": "La vue",
+     "en": "The view"
+    },
+    "tip": {
+     "fr": "Au lever ou au coucher du soleil",
+     "en": "At sunrise or sunset"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 4,
+    "shortSeconds": 3,
+    "pictureFits": true
+   },
+   {
+    "name": {
+     "fr": "Le retour",
+     "en": "Heading back"
+    },
+    "tip": {
+     "fr": "Même plan que le départ",
+     "en": "Same shot as leaving"
+    },
+    "text": {
+     "fr": "",
+     "en": ""
+    },
+    "seconds": 3
+   }
+  ]
+ }
+]
