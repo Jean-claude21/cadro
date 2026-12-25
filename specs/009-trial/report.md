@@ -18,4 +18,5 @@ Preuve : CI verte sur Android 8 et 14, et version réduite et signée jouée sur
 - Caméra et voix ensemble sur un vrai téléphone (E6), qualité d'image, chaleur et batterie.
 - Retourner la caméra sur un appareil qui en a deux.
 - Téléphone réellement plein pendant un tournage ou un export.
+- Android 15 et 16, non essayés ici : l'export y arrêtait l'application, voir 010.
 - « Stop » et les ordres en anglais avec la caméra allumée.
