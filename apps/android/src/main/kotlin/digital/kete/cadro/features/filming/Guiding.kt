@@ -36,6 +36,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -105,8 +106,15 @@ internal fun Checking(check: Check, onLeave: () -> Unit, onAgain: () -> Unit, on
             val ink = if (found?.bad == true) Amber else Color.White
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).semantics(true) { }, Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                 Glyph(when (point) { Point.LIGHT -> Icon.Photo; Point.SOUND -> Icon.Mic; Point.FRAME -> Icon.Camera; Point.SPACE -> Icon.Film }, 24.dp, ink)
-                Text(stringResource(when (point) { Point.LIGHT -> R.string.check_light; Point.SOUND -> R.string.sound; Point.FRAME -> R.string.check_frame; Point.SPACE -> R.string.check_room }), color = ink, style = Type.info.copy(fontWeight = Type.strong.fontWeight))
-                Text(finding(point, found, check.minutes), Modifier.weight(1f), color = ink, style = Type.small, textAlign = TextAlign.End)
+                val name = stringResource(when (point) { Point.LIGHT -> R.string.check_light; Point.SOUND -> R.string.sound; Point.FRAME -> R.string.check_frame; Point.SPACE -> R.string.check_room })
+                // Large letters: one under the other, or words would be cut.
+                if (LocalDensity.current.fontScale > 1.3f) Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                    Text(name, color = ink, style = Type.strong)
+                    Text(finding(point, found, check.minutes), color = ink, style = Type.small)
+                } else {
+                    Text(name, color = ink, style = Type.info.copy(fontWeight = Type.strong.fontWeight))
+                    Text(finding(point, found, check.minutes), Modifier.weight(1f), color = ink, style = Type.small, textAlign = TextAlign.End)
+                }
                 if (found == null) Box(Modifier.size(22.dp), Alignment.Center) { Box(Modifier.size(6.dp).clip(CircleShape).background(palette.text2)) }
                 else Glyph(if (found.bad) Icon.Alert else Icon.Check, 22.dp, ink)
             }
@@ -161,16 +169,19 @@ internal fun Marks(advice: Advice?, tilt: Float?) = Canvas(Modifier.fillMaxSize(
 
 /** The two helps, always at the same place, away from the middle where people stand. */
 @Composable
-internal fun Helps(aloud: Boolean, ghost: Boolean, onGuide: () -> Unit, onGhost: () -> Unit, modifier: Modifier = Modifier) = Column(modifier, Arrangement.spacedBy(8.dp)) {
+internal fun Helps(aloud: Boolean, ghost: Boolean, onGuide: () -> Unit, onGhost: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     @Composable fun Help(icon: Icon, label: String, on: Boolean, onClick: () -> Unit) {
         val ink = if (on) Color(0xFF161617) else Color.White
         Column(
-            Modifier.widthIn(min = 64.dp).heightIn(min = 56.dp).clip(Small).background(if (on) Color.White else Color(0xB8121212)).clickable(role = Role.Button, onClick = onClick).padding(6.dp),
+            Modifier.widthIn(min = if (compact) 48.dp else 64.dp).heightIn(min = if (compact) 48.dp else 56.dp).clip(Small).background(if (on) Color.White else Color(0xB8121212)).clickable(role = Role.Button, onClick = onClick).then(if (compact) Modifier.semantics { contentDescription = label } else Modifier).padding(6.dp),
             Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-        ) { Glyph(icon, 22.dp, ink); Text(label, color = ink, style = Type.tiny) }
+        ) { Glyph(icon, 22.dp, ink); if (!compact) Text(label, color = ink, style = Type.tiny) }
     }
-    Help(if (aloud) Icon.Loud else Icon.Mute, stringResource(if (aloud) R.string.guide else R.string.guide_silent), aloud, onGuide)
-    Help(Icon.Layers, stringResource(R.string.ghost), ghost, onGhost)
+    @Composable fun Both() {
+        Help(if (aloud) Icon.Loud else Icon.Mute, stringResource(if (aloud) R.string.guide else R.string.guide_silent), aloud, onGuide)
+        Help(Icon.Layers, stringResource(R.string.ghost), ghost, onGhost)
+    }
+    if (compact) Row(modifier, Arrangement.spacedBy(8.dp)) { Both() } else Column(modifier, Arrangement.spacedBy(8.dp)) { Both() }
 }
 
 /** An earlier picture, pale, over the camera. It is only on the screen: the file never contains it. */
