@@ -49,6 +49,7 @@ class PlanTest {
         readPlan("- $long").sections.single().let { assertTrue(it.name.length <= 44); assertTrue(long in it.tip) }
         assertTrue(readPlan("").sections.isEmpty()); assertTrue(readPlan(" \n - \n").sections.all { it.name.isNotBlank() })
         assertEquals(60, readPlan(List(200) { "- ligne $it" }.joinToString("\n")).sections.size)
+        readPlan("Titre\nIl faut de la lumière\nÀ filmer :\n- Un").let { assertEquals("Titre", it.title); assertEquals("Il faut de la lumière", it.sections[0].tip) }
         assertEquals("a time out of bounds is brought back", 60, readPlan("- Long 90 s").line()[0].second)
     }
 
