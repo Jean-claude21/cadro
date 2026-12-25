@@ -125,8 +125,8 @@ class ScreensTest {
         app.tap(R.string.home_continue); app.see(R.string.guide_ask_title, 20); app.shot("18-ask"); app.tap(R.string.guide_no)
         app.see(R.string.check_now, 20); app.shot("19-check")
         app.tap(R.string.check_skip); app.see(R.string.film_touch_here, 20); app.shot("20-ready")
-        app.tap(R.string.guide_silent); app.see(R.string.guide_gap); app.shot("21-guide"); app.device.pressBack()
-        app.tap(R.string.ghost); app.see(R.string.ghost_before); app.shot("22-overlay-pick")
+        app.tapEither(R.string.guide_silent); app.see(R.string.guide_gap); app.shot("21-guide"); app.device.pressBack()
+        app.tapEither(R.string.ghost); app.see(R.string.ghost_before); app.shot("22-overlay-pick")
         app.tap(R.string.ghost_before); app.see(R.string.ghost_place); app.shot("23-overlay")
     }
 }

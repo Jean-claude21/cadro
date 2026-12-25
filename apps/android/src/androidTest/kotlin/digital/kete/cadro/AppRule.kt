@@ -98,6 +98,13 @@ class AppRule : TestRule {
         compose.onNodeWithContentDescription(label).touch()
     }
 
+    /** A button that keeps only its picture when letters are large. */
+    fun tapEither(id: Int) {
+        val label = text(id)
+        until { onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() || onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
+        if (compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithText(label).touch() else compose.onNodeWithContentDescription(label).touch()
+    }
+
     /** What is lower in the page is brought into view first. */
     private fun SemanticsNodeInteraction.touch() { runCatching { performScrollTo() }; performClick() }
 
