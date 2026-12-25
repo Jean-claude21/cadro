@@ -1,6 +1,7 @@
 package digital.kete.cadro
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -73,7 +74,13 @@ class LibraryTest {
         app.start()
         app.tap(R.string.tab_settings)
         app.tapIcon(R.string.settings_voice)
+        ui.waitUntil(5_000) { app.settings().voice }
+        // Off again, and shown off when coming back to the page.
+        app.tapIcon(R.string.settings_voice)
         ui.waitUntil(5_000) { !app.settings().voice }
+        app.tap(R.string.tab_videos)
+        app.tap(R.string.tab_settings)
+        ui.onNodeWithContentDescription(app.text(R.string.settings_voice)).assertIsOff()
         ui.onNodeWithText(app.text(R.string.settings_privacy)).performScrollTo().performClick()
         ui.onNodeWithText("no permission to use the Internet", substring = true).assertIsDisplayed()
     }

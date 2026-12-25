@@ -30,8 +30,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/cache@v4
         with: { path: models, key: "voice-${{ hashFiles('packages/voice/build.gradle.kts') }}" }
-      # The plugin servers sometimes do not answer.
-      - run: for i in 1 2 3; do ./gradlew help --console=plain && exit 0; sleep 20; done; exit 1
+      # The plugin servers sometimes do not answer, and Gradle remembers that for a day unless told otherwise.
+      - run: ./gradlew help --console=plain || (sleep 20; ./gradlew help --refresh-dependencies --console=plain) || (sleep 40; ./gradlew help --refresh-dependencies --console=plain)
       - run: ./gradlew check :apps:android:assembleDebug :apps:android:assembleRelease --continue --console=plain
       - uses: actions/upload-artifact@v4
         with:
@@ -70,8 +70,8 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      # The plugin servers sometimes do not answer.
-      - run: for i in 1 2 3; do ./gradlew help --console=plain && exit 0; sleep 20; done; exit 1
+      # The plugin servers sometimes do not answer, and Gradle remembers that for a day unless told otherwise.
+      - run: ./gradlew help --console=plain || (sleep 20; ./gradlew help --refresh-dependencies --console=plain) || (sleep 40; ./gradlew help --refresh-dependencies --console=plain)
       - run: ./gradlew assembleDebugAndroidTest :apps:android:assembleDebug --console=plain
       - uses: reactivecircus/android-emulator-runner@v2
         with:
