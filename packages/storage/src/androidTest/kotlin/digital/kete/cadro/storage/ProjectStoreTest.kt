@@ -73,6 +73,9 @@ class ProjectStoreTest {
         val logo = media.create("png").apply { writeText("logo"); setLastModified(0) }
         store.save(brand.copy(dress = brand.dress.copy(logo = logo.path)))
         assertEquals(logo.path, store.get(id)!!.dress.logo); assertNull(store.get(other)!!.dress.logo)
+        val lost = media.create("mp4").apply { writeText("lost"); setLastModified(0) }
+        store.clean(0)
+        assertTrue("the logo stays, what nobody uses goes", logo.exists() && !lost.exists())
         store.deleteBrand("b"); store.clean(0)
         assertTrue("still used by the video", logo.exists())
         assertNull(store.brand("b")); assertNull(store.get(id)!!.brandId); assertEquals(0x1C4ED8, store.get(id)!!.dress.tint)

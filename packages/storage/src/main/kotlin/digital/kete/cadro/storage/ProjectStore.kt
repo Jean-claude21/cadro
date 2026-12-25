@@ -101,7 +101,7 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
         val documents = all.flatMap { listOfNotNull(it.document, it.previous) }.map(::read)
         // A document that cannot be read may need any file: erase nothing.
         if (documents.any { it == null }) return@withContext 0L
-        val logos = rows.allBrands().map { brand(it.document) ?: return@withContext 0L }.mapNotNull { it.dress.logo }
+        val logos = rows.allBrands().map { readBrand(it.document) ?: return@withContext 0L }.mapNotNull { it.dress.logo }
         media.eraseExcept(documents.flatMap { it!!.files() }.toSet() + logos, now() - minAgeMs)
     }
 
