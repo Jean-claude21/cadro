@@ -17,7 +17,7 @@
 | 009 trial | essai de bout en bout, APK signé | ✅ |
 | 010 recent-android | export corrigé sur Android 15 et 16 | ✅ |
 | 011 guided-filming | réalisateur, vérification, calque, prises comparées, rappel du regard | ✅ |
-| 012 produce-more | plusieurs débuts et fins, séance groupée, bibliothèque de plans | 🔨 |
+| 012 produce-more | plusieurs débuts et fins, séance groupée, bibliothèque de plans | ✅ |
 | 013 speak | sous-titres, prompteur, coupe des silences | 🔨 |
 | 014 prepare | plan ou demande collés, carnet d'idées, modèles partagés | 🔨 |
 | 015 finish | transitions, marques, horizontal, arrière-plan, contrôle avant livraison | 🔨 |
