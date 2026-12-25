@@ -19,6 +19,7 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.UseCase
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.video.FallbackStrategy
@@ -52,6 +53,7 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
     internal val preview: StateFlow<SurfaceRequest?> = _preview
     private val video = MutableStateFlow<VideoCapture<Recorder>?>(null)
     private var provider: ProcessCameraProvider? = null
+    private var bound = emptyArray<UseCase>()
     /** The nearest face and the light, as the camera measures them with each picture. No second stream is needed. */
     private val _seen = MutableStateFlow(Sight())
     val seen: StateFlow<Sight> = _seen
@@ -79,6 +81,7 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
         val preview = Preview.Builder().setTargetRotation(Surface.ROTATION_0).also { watch(it, cameras, selector) }.build().apply { setSurfaceProvider { _preview.value = it } }
         cameras.unbindAll()
         cameras.bindToLifecycle(owner, selector, preview, capture)
+        bound = arrayOf(preview, capture)
         video.value = capture
         true
     } catch (e: Exception) {
@@ -124,9 +127,11 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
         return lux(exposure / 1e9, iso * boost / 100, aperture)
     }
 
+    /** Lets go of what this screen opened, and nothing else: the next screen may already be filming. */
     fun close() {
         _seen.value = Sight()
-        provider?.unbindAll()
+        provider?.unbind(*bound)
+        bound = emptyArray()
         video.value = null
         _preview.value = null
     }

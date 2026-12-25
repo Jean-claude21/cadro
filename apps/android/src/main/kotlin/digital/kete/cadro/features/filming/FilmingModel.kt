@@ -86,8 +86,8 @@ class FilmingModel(private val tools: Tools, val projectId: String, section: Str
     private var visible = false
 
     /** Listens while the screen is visible. */
-    fun listen() { visible = true; _director.value?.present = !_around.value.asleep; if (wanted) tools.voice.start(language) }
-    fun deafen() { visible = false; _director.value?.present = false; tools.speaker.hush(); tools.voice.stop() }
+    fun listen() { visible = true; _director.value?.present = !_around.value.asleep; if (wanted) { listening = this; tools.voice.start(language) } }
+    fun deafen() { visible = false; _director.value?.present = false; tools.speaker.hush(); if (listening === this) { listening = null; tools.voice.stop() } }
 
     private fun obey(command: Command) {
         val director = _director.value
@@ -164,10 +164,12 @@ class FilmingModel(private val tools: Tools, val projectId: String, section: Str
         tone?.release()
         val last = _session.value
         // The take being written must end even though this screen is gone.
-        tools.scope.launch { last?.close(); camera.close(); tools.settings.change { it.copy(filming = "") } }
+        tools.scope.launch { last?.close(); camera.close() }
     }
 
     private companion object {
+        /** Who the voice works for: a screen that closes late must not silence the next one. */
+        var listening: FilmingModel? = null
         const val SIGNAL_MS = 300
         const val REST = 45 * SECOND
         const val NOISY = 0.12f
