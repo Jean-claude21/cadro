@@ -58,6 +58,7 @@ class AppRule : TestRule {
             projects().forEach { app.tools.store.delete(it.id) }
             app.tools.store.templates.first().forEach { app.tools.store.deleteTemplate(it.id) }
             app.tools.store.ideas.first().forEach { app.tools.store.deleteIdea(it.id) }
+            app.tools.store.brands.first().forEach { app.tools.store.deleteBrand(it.id) }
             app.tools.settings.change { settings(Settings(welcomed = welcomed, voice = false, voiceTried = true, guideAsked = true, hints = false, check = false)) }
             app.tools.store.prepare()
         }

@@ -18,6 +18,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import digital.kete.cadro.domain.Brand
+import digital.kete.cadro.domain.Dress
+import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
@@ -87,6 +90,9 @@ class ScreensTest {
             }
             val music = app.app.tools.importer.music(music())!!
             add(template.copy(sections = sections, sounds = listOf(music), textStyle = TextStyle.LABEL))
+            val logo = File(app.app.cacheDir, "logo.png").also { file -> file.outputStream().use { out -> Bitmap.createBitmap(300, 120, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawRoundRect(0f, 0f, 300f, 120f, 30f, 30f, Paint().apply { color = Color.WHITE }) }.compress(Bitmap.CompressFormat.PNG, 100, out) } }
+            save(Brand(id = "aqua", name = "Aqua", dress = Dress(app.app.tools.importer.logo(Uri.fromFile(logo)), tint = 0x1C4ED8), createdAt = 2))
+            save(Brand(id = "moss", name = "Moss", dress = Dress(tint = 0x2F9E44), createdAt = 1))
             add(Project(title = "Atelier", createdAt = 1, sections = listOf(Section(name = "Ouverture", plannedMs = 4 * SECOND))))
         }
         val name = Template.shipped.first().name.of(language)
@@ -103,6 +109,15 @@ class ScreensTest {
         app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings")
         app.tap(R.string.tab_videos); app.tap(name); app.see(R.string.sections); app.shot("06-video")
         val project = app.projects().first { it.title == name }
+        // The brand, what was asked, and the video against it.
+        runBlocking { app.app.tools.store.run { edit(project.id, Edit.SetBrand(brand("aqua")), Edit.AddAsks(if (language == "fr") listOf("Début plus court", "Logo plus grand") else listOf("Shorter start", "Larger logo"))); get(project.id)!!.let { p -> edit(project.id, Edit.CheckAsk(p.asks[0].id, true)) } } }
+        icon(R.string.video_options); app.see(R.string.asks); app.shot("28-options"); app.tap(R.string.asks); app.see(R.string.asks_new); app.shot("29-asks"); back()
+        icon(R.string.video_export); app.see(R.string.control); app.shot("30-control"); back()
+        app.compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(app.text(R.string.transition)))
+        app.tap(R.string.transition); app.see(R.string.transition_flash_text); app.shot("31-transition"); app.device.pressBack(); back()
+        app.see("Moss"); app.shot("32-home-brands"); icon(R.string.brands); app.see("Aqua"); app.shot("33-brands")
+        app.compose.onAllNodes(hasText("Aqua") and hasClickAction()).onFirst().performClick(); app.see(R.string.brand_look); app.shot("34-brand"); back(); back()
+        app.tap(name); app.see(R.string.sections)
         app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
         app.see(R.string.section_name); app.shot("07-section")
         app.device.pressBack()
