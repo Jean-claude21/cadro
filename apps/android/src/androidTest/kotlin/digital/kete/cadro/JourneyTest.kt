@@ -207,7 +207,7 @@ class JourneyTest {
         app.shot("template")
         app.tapIcon(R.string.template_keep_texts)
         app.tap(R.string.template_save)
-        app.see(R.string.templates_mine)
+        app.see(R.string.templates_mine); ui.waitForIdle(); Thread.sleep(400) // the page has faded in
         ui.onNode(hasText("Mine") and hasClickAction()).performClick()
         app.see("Close")
     }
