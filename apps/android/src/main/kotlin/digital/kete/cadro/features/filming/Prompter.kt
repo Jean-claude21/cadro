@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.first
 internal fun Prompter(text: String, running: Boolean, lengthMs: Long, modifier: Modifier = Modifier) {
     val scroll = remember(text) { ScrollState(0) }
     LaunchedEffect(text, running) {
-        if (!running) return@LaunchedEffect scroll.scrollTo(0)
+        if (!running) { scroll.scrollTo(0); return@LaunchedEffect }
         // The first line is read before anything moves; the last one stays until the end.
         val still = lengthMs * 15 / 100
         delay(still)
