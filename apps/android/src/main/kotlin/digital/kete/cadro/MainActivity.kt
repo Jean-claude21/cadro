@@ -32,6 +32,12 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         lifecycleScope.launch {
             val settings = tools.settings.get()
+            // The app was closed in the middle of a take: say what is kept and what is not.
+            val cut = settings.filming.split("/")
+            if (cut.size == 2 && savedInstanceState == null) {
+                tools.settings.change { it.copy(filming = "") }
+                if (tools.store.get(cut[0]) != null) jump.value = FilmRoute(cut[0], cut[1], interrupted = true)
+            }
             welcomed = settings.welcomed
         }
         setContent {

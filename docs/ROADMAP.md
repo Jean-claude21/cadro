@@ -8,8 +8,8 @@
 |---|---|---|
 | 001 foundation | dépôt, CI, domaine pur, seul tuyau, stockage, composants de la maquette | ✅ |
 | 002 library | ouverture en vidéo, mes vidéos, la page d'une vidéo, régler les sections, modèles, réglages | ✅ |
-| 003 filming | caméra, décompte, arrêt automatique, dépassement, reprise, interruption, place | ⏳ |
-| 004 voice | commandes à la voix en français et en anglais, sans réseau, processus à part | ⏳ |
+| 003 filming | caméra, décompte, arrêt automatique, dépassement, reprise, interruption, place | ✅ |
+| 004 voice | commandes à la voix en français et en anglais, sans réseau, processus à part | ✅ |
 | 005 media | images et vidéos du téléphone, passage gardé, recadrage, léger zoom | ⏳ |
 | 006 texts-playback | textes, quatre styles, lecture de la vidéo entière | ⏳ |
 | 007 sound | son par section, voix après, musique, baisse automatique | ⏳ |
