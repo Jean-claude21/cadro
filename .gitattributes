@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.ttf binary
+*.woff2 binary
+*.mp4 binary
+*.jar binary
+*.wav binary
+*.mp3 binary
+gradlew text eol=lf
