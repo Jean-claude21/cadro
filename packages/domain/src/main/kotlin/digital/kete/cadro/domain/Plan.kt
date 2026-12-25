@@ -55,23 +55,28 @@ private class Row(val name: String, val tip: String, val text: String, val scrip
 fun readPlan(text: String, seconds: Int = 5): Plan {
     val lines = text.lines().map { it.replace("**", "").replace("__", "").replace("`", "").trim() }.filter { it.isNotEmpty() }
     var title = ""
+    val intro = mutableListOf<String>()
     val rows = mutableListOf<Section>()
     lines.forEachIndexed { i, line ->
         if (line.all { it in "|-:– —=_*" }) return@forEachIndexed
         // A table names its columns just above its dashes.
         if ('|' in line && lines.getOrNull(i + 1)?.let { next -> '|' in next && next.all { it in "|-: " } } == true) return@forEachIndexed
         val named = label.matchEntire(line.replace(bullet, ""))
-        if (named != null && rows.isNotEmpty()) return@forEachIndexed rows.set(rows.lastIndex, rows.last().with(named.groupValues[1].lowercase(), named.groupValues[2].trim()))
+        if (named != null && rows.isNotEmpty()) {
+            rows[rows.lastIndex] = rows.last().with(named.groupValues[1].lowercase(), named.groupValues[2].trim())
+            return@forEachIndexed
+        }
         if (line.startsWith("#")) { if (title.isEmpty()) title = line.trimStart('#', ' '); return@forEachIndexed }
         val row = read(line)
         when {
             row.marked || row.seconds != null -> rows += row.section(seconds)
             rows.isEmpty() && title.isEmpty() -> title = line.trimEnd(':', ' ')
             rows.isNotEmpty() -> rows[rows.lastIndex] = rows.last().let { it.copy(tip = listOf(it.tip, line).filter(String::isNotEmpty).joinToString(" ")) }
-            else -> title = "$title $line"
+            // A heading only announces what follows; anything else is worth keeping.
+            !line.endsWith(':') -> intro += line
         }
     }
-    if (rows.isNotEmpty()) return Plan(title.take(80), rows.take(MOST_SECTIONS))
+    if (rows.isNotEmpty()) return Plan(title.take(80), rows.take(MOST_SECTIONS).mapIndexed { i, it -> if (i == 0 && intro.isNotEmpty()) it.copy(tip = (intro + it.tip).filter(String::isNotEmpty).joinToString(" ")) else it })
     // Nothing looks like a list: a story, told or dictated.
     val parts = text.replace('\n', '.').split(steps).flatMap { it.split(Regex("""[.;!?]+\s+|[.;]+$""")) }.map { it.trim(' ', ',', '.', '\n') }.filter { it.length > 2 }
     return Plan("", parts.take(MOST_SECTIONS).map { Section(name = it.short(), tip = if (it.length > NAME) it else "", plannedMs = seconds * SECOND) })
