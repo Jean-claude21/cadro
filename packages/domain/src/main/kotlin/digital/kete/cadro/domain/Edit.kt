@@ -29,6 +29,13 @@ sealed interface Edit {
     data class PlaceText(val id: String, val position: TextPosition) : Edit
     /** Without [id], the whole video takes the style and the exceptions disappear. */
     data class StyleTexts(val style: TextStyle, val id: String? = null) : Edit
+    data class SetScript(val id: String, val script: String) : Edit
+    /** What was heard in a take, whichever is chosen now. */
+    data class PutCaptions(val id: String, val takeId: String, val captions: List<Caption>) : Edit
+    data class PutVoiceCaptions(val soundId: String, val captions: List<Caption>) : Edit
+    data class ShowCaptions(val on: Boolean) : Edit
+    /** Skips [cuts] in the take; with none, plays it whole again. */
+    data class CutSilences(val id: String, val cuts: List<Span>) : Edit
     data class ShowTexts(val on: Boolean) : Edit
     data class PutSound(val sound: Sound) : Edit
     data class RemoveSound(val role: SoundRole) : Edit
@@ -79,6 +86,11 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.PlaceText -> change(edit.id) { it.copy(textPosition = edit.position) }
     is Edit.StyleTexts -> if (edit.id != null) change(edit.id) { it.copy(textStyle = edit.style) }
     else copy(textStyle = edit.style, sections = sections.map { it.copy(textStyle = null) })
+    is Edit.SetScript -> change(edit.id) { it.copy(script = edit.script) }
+    is Edit.PutCaptions -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(captions = edit.captions) else it }) }
+    is Edit.PutVoiceCaptions -> copy(sounds = sounds.map { if (it.id == edit.soundId) it.copy(captions = edit.captions) else it })
+    is Edit.ShowCaptions -> copy(showCaptions = edit.on)
+    is Edit.CutSilences -> changeTake(edit.id) { it.copy(cuts = edit.cuts, cut = edit.cuts.isNotEmpty()) }
     is Edit.ShowTexts -> copy(showTexts = edit.on)
     is Edit.PutSound -> copy(sounds = sounds.filter { it.role != edit.sound.role } + edit.sound.copy(volume = edit.sound.volume.coerceIn(0, 100)))
     is Edit.RemoveSound -> copy(sounds = sounds.filter { it.role != edit.role })
@@ -95,7 +107,7 @@ private const val MIN_KEPT_MS = 500L
 private fun Section.withLength(ms: Long): Section {
     val wanted = ms.coerceIn(SECOND, MAX_SECTION_MS)
     val take = take ?: return copy(plannedMs = wanted)
-    val kept = if (take.kind == TakeKind.PICTURE) wanted else wanted.coerceAtMost(maxMs)
+    val kept = if (take.kind == TakeKind.PICTURE) wanted else (wanted + take.keptMs - take.playedMs).coerceAtMost(maxMs)
     val changed = copy(takes = takes.map { if (it.id == take.id) it.copy(keptMs = kept) else it })
     return if (take.kind == TakeKind.PICTURE) changed.copy(plannedMs = kept) else changed
 }
