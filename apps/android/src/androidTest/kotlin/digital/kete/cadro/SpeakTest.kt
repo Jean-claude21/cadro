@@ -91,6 +91,8 @@ class SpeakTest {
         app.tap(R.string.video_film); app.see(R.string.film_touch_here, 25); app.see(words); app.shot("ready")
         app.tap(R.string.film_touch_here); app.see(R.string.film_recording, 15); Thread.sleep(2_500); app.see(words); app.shot("filming")
         app.see(R.string.film_kept, 20)
+        app.tapIcon(R.string.film_leave)
+        app.compose.waitUntil(15_000) { only().sections[0].take != null }
         assertNotNull(only().sections[0].take)
     }
 }

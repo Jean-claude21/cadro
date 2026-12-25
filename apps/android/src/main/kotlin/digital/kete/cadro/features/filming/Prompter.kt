@@ -39,7 +39,7 @@ internal fun Prompter(text: String, running: Boolean, lengthMs: Long, modifier: 
     }
     // Large letters already: three lines must stay visible on a small phone.
     val style = if (LocalDensity.current.fontScale > 1.3f) Type.title else Type.say
-    Box(modifier.fillMaxWidth().heightIn(max = 116.dp).clip(Medium).background(Color(0xC7000000)).padding(14.dp, 10.dp)) {
+    Box(modifier.fillMaxWidth().heightIn(max = 106.dp).clip(Medium).background(Color(0xC7000000)).padding(14.dp, 10.dp)) {
         Text(text, Modifier.verticalScroll(scroll, enabled = !running), color = Color.White, style = style)
     }
 }

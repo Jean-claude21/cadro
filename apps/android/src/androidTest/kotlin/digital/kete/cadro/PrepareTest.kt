@@ -3,7 +3,9 @@ package digital.kete.cadro
 import android.content.Intent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -16,6 +18,7 @@ import digital.kete.cadro.domain.Words
 import digital.kete.cadro.features.templates.TEMPLATE_TYPE
 import digital.kete.cadro.features.templates.fileOf
 import digital.kete.cadro.features.templates.templateIn
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -23,7 +26,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
 
 /** From a text, an idea or a template that was sent, to a video ready to be filmed. */
 class PrepareTest {
@@ -63,7 +65,8 @@ class PrepareTest {
         field(R.string.ideas_one).performTextReplacement("First the door, then the garden, finally the sea")
         app.compose.waitUntil(5_000) { runBlocking { app.app.tools.store.ideas.first() }.single().text.endsWith("sea") }
         app.shot("one"); app.device.pressBack()
-        app.tap(R.string.ideas_film)
+        // The sheet may still be there: its button does the same.
+        app.compose.onAllNodesWithText(app.text(R.string.ideas_film)).onLast().performClick()
         app.compose.waitUntil(8_000) { app.projects().size == 1 }
         assertEquals(listOf("The door", "The garden", "The sea"), app.projects().single().sections.map { it.name })
         assertEquals("the idea stays", 1, runBlocking { app.app.tools.store.ideas.first() }.size)
