@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import digital.kete.cadro.R
 import digital.kete.cadro.design.Action
-import digital.kete.cadro.design.Choice
 import digital.kete.cadro.design.Crop
 import digital.kete.cadro.design.Foot
 import digital.kete.cadro.design.Icon
@@ -65,6 +64,7 @@ interface AdjustPaths {
     fun back()
     fun replace(section: String)
     fun retake(section: String)
+    fun takes(section: String)
 }
 
 /** What fills a section: its framing, its part, its length. Every change is kept at once and can be undone by another. */
@@ -95,7 +95,7 @@ fun Adjust(id: String, sectionId: String, paths: AdjustPaths) {
                 Item(stringResource(R.string.section_time), trail = { TimeStepper(id, section) })
                 Line()
                 Item(stringResource(R.string.crop_drift), detail = stringResource(R.string.crop_drift_text), trail = { Toggle(take.drift, stringResource(R.string.crop_drift), { tools.edit(id, Edit.SetDrift(sectionId, it)) }) })
-            } else Trimming(id, section, take)
+            } else Trimming(id, section, take) { paths.takes(sectionId) }
         }
         Foot {
             SideBySide({
@@ -108,7 +108,7 @@ fun Adjust(id: String, sectionId: String, paths: AdjustPaths) {
 
 /** The framing by default, and the real result while it plays. */
 @Composable
-private fun Preview(project: Project, section: Section, take: Take, height: Int, modifier: Modifier, still: @Composable (Int) -> Unit) = Box(modifier, Alignment.Center) {
+internal fun Preview(project: Project, section: Section, take: Take, height: Int, modifier: Modifier, still: @Composable (Int) -> Unit) = Box(modifier, Alignment.Center) {
     val player = rememberProjectPlayer()
     var watching by rememberSaveable { mutableStateOf(false) }
     val alone = remember(section, project.textStyle, project.showTexts) { Timeline.of(project.copy(sections = listOf(section), sounds = emptyList())) }
@@ -123,14 +123,14 @@ private fun Preview(project: Project, section: Section, take: Take, height: Int,
 }
 
 @Composable
-private fun Trimming(id: String, section: Section, take: Take) {
+private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Unit) {
     val tools = LocalTools.current
     var from by remember(take.id, take.startMs) { mutableLongStateOf(take.startMs) }
     // What was kept when the page opened, so that a cut can be taken back.
     val whole = rememberSaveable(take.id) { take.keptMs }
     val filmed = section.takes.filter { it.kind == TakeKind.FILMED }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 14.dp)) {
-        if (section.takes.size > 1) Choice(section.takes.takeLast(4).map { it.id to stringResource(R.string.take_n, section.takes.indexOf(it) + 1) }, take.id, { tools.edit(id, Edit.ChooseTake(section.id, it)) })
+        if (section.takes.size > 1) Item(stringResource(R.string.take_of, section.takes.indexOf(take) + 1, section.takes.size), detail = stringResource(R.string.takes_see), onClick = onTakes)
         if (filmed.any { it.id == take.id } && maxOf(whole, take.keptMs) - section.plannedMs >= SECOND / 2) Item(
             stringResource(R.string.film_planned_filmed, number(section.plannedMs, locale()), number(maxOf(whole, take.keptMs), locale())), bold = false,
             trail = {

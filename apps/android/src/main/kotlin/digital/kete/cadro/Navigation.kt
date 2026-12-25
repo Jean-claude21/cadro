@@ -34,6 +34,9 @@ import digital.kete.cadro.features.home.Welcome
 import digital.kete.cadro.features.media.AddMedia
 import digital.kete.cadro.features.media.Adjust
 import digital.kete.cadro.features.media.AdjustPaths
+import digital.kete.cadro.features.media.Compare
+import digital.kete.cadro.features.media.Takes
+import digital.kete.cadro.features.media.TakesPaths
 import digital.kete.cadro.features.media.FillSection
 import digital.kete.cadro.features.settings.Legal
 import digital.kete.cadro.features.settings.LegalPage
@@ -70,6 +73,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class AddMediaRoute(val id: String)
 @Serializable data class FillRoute(val id: String, val section: String)
 @Serializable data class AdjustRoute(val id: String, val section: String)
+@Serializable data class TakesRoute(val id: String, val section: String)
+@Serializable data class CompareRoute(val id: String, val section: String, val take: String)
 @Serializable data class TextRoute(val id: String, val section: String)
 @Serializable data class StyleRoute(val id: String, val section: String? = null)
 @Serializable data class NarrateRoute(val id: String)
@@ -161,9 +166,22 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                     override fun back() { nav.popBackStack() }
                     override fun replace(section: String) { nav.navigate(FillRoute(to.id, section)) { popUpTo<AdjustRoute> { inclusive = true } } }
                     override fun retake(section: String) { nav.popBackStack(); film(to.id, section) }
+                    override fun takes(section: String) { if (!nav.popBackStack(TakesRoute(to.id, section), false)) nav.navigate(TakesRoute(to.id, section)) }
                 }
             })
         }
+        composable<TakesRoute> { entry ->
+            val to = entry.toRoute<TakesRoute>()
+            Takes(to.id, to.section, remember(to) {
+                object : TakesPaths {
+                    override fun back() { nav.popBackStack() }
+                    override fun compare(take: String) = nav.navigate(CompareRoute(to.id, to.section, take))
+                    override fun adjust() { nav.navigate(AdjustRoute(to.id, to.section)) { popUpTo<AdjustRoute> { inclusive = true }; launchSingleTop = true } }
+                    override fun retake() { nav.popBackStack(); film(to.id, to.section) }
+                }
+            })
+        }
+        composable<CompareRoute> { entry -> entry.toRoute<CompareRoute>().let { Compare(it.id, it.section, it.take) { nav.popBackStack() } } }
         composable<TextRoute> { entry -> entry.toRoute<TextRoute>().let { TextPage(it.id, it.section, { nav.popBackStack() }) { nav.navigate(StyleRoute(it.id, it.section)) } } }
         composable<StyleRoute> { entry -> entry.toRoute<StyleRoute>().let { StylePage(it.id, it.section) { nav.popBackStack() } } }
         composable<NarrateRoute> { entry -> Narrate(entry.toRoute<NarrateRoute>().id) { nav.popBackStack() } }

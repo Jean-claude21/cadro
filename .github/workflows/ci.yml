@@ -52,10 +52,11 @@ jobs:
       matrix:
         # The oldest supported phone, and every recent version: their rules differ.
         api: [26, 34, 35, 36]
-        part: [packages, app, screens]
+        part: [packages, app, guide, screens]
         include:
           - { part: packages, tasks: "connectedDebugAndroidTest -x :apps:android:connectedDebugAndroidTest" }
-          - { part: app, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=digital.kete.cadro.ScreensTest" }
+          - { part: app, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=digital.kete.cadro.ScreensTest,digital.kete.cadro.GuideTest" }
+          - { part: guide, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.GuideTest" }
           - { part: screens, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.ScreensTest" }
     name: device-${{ matrix.api }}-${{ matrix.part }}
     timeout-minutes: 25

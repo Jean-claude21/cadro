@@ -19,7 +19,7 @@ class ArchitectureTest {
     @Test fun domainIsPure() = assertEquals(emptyList<String>(), offenders { f, i -> f.where.startsWith("packages/domain") && (i.startsWith("android") || i.startsWith("org.vosk")) })
 
     @Test fun eachToolStaysInItsPackage() {
-        val homes = mapOf("androidx.camera." to "packages/camera", "org.vosk." to "packages/voice", "androidx.media3." to "packages/media", "androidx.room." to "packages/storage")
+        val homes = mapOf("androidx.camera." to "packages/camera", "org.vosk." to "packages/voice", "androidx.media3." to "packages/media", "androidx.room." to "packages/storage", "com.google.mlkit." to "packages/vision")
         assertEquals(emptyList<String>(), offenders { f, i -> homes.any { (tool, home) -> i.startsWith(tool) && !f.where.startsWith(home) } })
     }
 

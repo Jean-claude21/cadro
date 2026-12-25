@@ -57,7 +57,7 @@ class AppRule : TestRule {
         runBlocking {
             projects().forEach { app.tools.store.delete(it.id) }
             app.tools.store.templates.first().forEach { app.tools.store.deleteTemplate(it.id) }
-            app.tools.settings.change { settings(Settings(welcomed = welcomed, voice = false, voiceTried = true)) }
+            app.tools.settings.change { settings(Settings(welcomed = welcomed, voice = false, voiceTried = true, guideAsked = true, hints = false, check = false)) }
             app.tools.store.prepare()
         }
         if (Build.VERSION.SDK_INT >= 33) app.getSystemService(LocaleManager::class.java).run {
@@ -95,6 +95,13 @@ class AppRule : TestRule {
         val label = text(id, *args)
         until { onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(label).touch()
+    }
+
+    /** A button that keeps only its picture when letters are large. */
+    fun tapEither(id: Int) {
+        val label = text(id)
+        until { onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() || onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
+        if (compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithText(label).touch() else compose.onNodeWithContentDescription(label).touch()
     }
 
     /** What is lower in the page is brought into view first. */

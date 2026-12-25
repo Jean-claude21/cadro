@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,8 +78,10 @@ import digital.kete.cadro.design.Thumb
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.domain.SECOND
+import digital.kete.cadro.domain.filming.Advice
 import digital.kete.cadro.domain.voice.Order
 import digital.kete.cadro.domain.voice.Phrases
+import digital.kete.cadro.ui.GuideSheet
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.language
 import digital.kete.cadro.ui.locale
@@ -100,9 +103,14 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
     val tools = LocalTools.current
     val language = language()
     val resources = LocalContext.current.resources
-    val model = viewModel { FilmingModel(tools, id, section, blank, interrupted, language) { resources.getString(R.string.section_n, it) } }
+    val locale = locale()
+    val model = viewModel { FilmingModel(tools, id, section, blank, interrupted, language, { resources.getString(R.string.section_n, it) }) { line, side -> spoken(resources, locale, line, side) } }
     val session = model.session.collectAsStateWithLifecycle().value
     val around by model.around.collectAsStateWithLifecycle()
+    val asked by model.asked.collectAsStateWithLifecycle()
+    val guide by model.guide.collectAsStateWithLifecycle()
+    val director by model.director.collectAsStateWithLifecycle()
+    val directing = director?.state?.collectAsStateWithLifecycle()?.value ?: Directing()
     val owner = LocalLifecycleOwner.current
     val activity = LocalActivity.current
     val scope = tools.scope
@@ -117,22 +125,36 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
     val state by session.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.stage) { if (state.stage == Stage.Finished) paths.finished() }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var guiding by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var placing by rememberSaveable { mutableStateOf(false) }
+    var ghost by rememberSaveable { mutableStateOf<String?>(null) }
+    var strength by rememberSaveable { mutableFloatStateOf(.45f) }
+    BackHandler(placing) { placing = false }
     BackHandler(state.live) { if (state.stage is Stage.Counting) session.cancel() else session.stop() }
 
     Box(Modifier.fillMaxSize().background(palette.panel).clickable(null, null) { model.touch() }) {
-        val dim = state.stage is Stage.Counting || state.stage == Stage.Interrupted || state.stage == Stage.Full || state.stage == Stage.Failed
+        val dim = (state.stage == Stage.Ready && directing.gap != null) || state.stage is Stage.Counting || state.stage == Stage.Interrupted || state.stage == Stage.Full || state.stage == Stage.Failed
         val byTouch = state.stage == Stage.Ready && around.hearing != Hearing.ON && around.hearing != Hearing.STARTING
         val textFrom = if (LocalDensity.current.fontScale > 1.3f) .16f else if (byTouch) .33f else .42f
         CameraPicture(model.camera, Modifier.fillMaxSize())
+        // Help to take place: gone as soon as the action is filmed.
+        if (state.stage == Stage.Ready || state.stage is Stage.Counting) ghost?.let { GhostPicture(it, strength, model.camera.front) }
         Box(
             Modifier.fillMaxSize().background(
                 if (dim) Brush.verticalGradient(listOf(Color(0xAD000000), Color(0xAD000000)))
                 else veil(textFrom),
             ),
         )
-        val view = View(state, around, session, model, paths) { choosing = true }
+        val view = View(state, around, session, model, paths, guide, directing, { director?.hold() }) { choosing = true }
+        val large = LocalDensity.current.fontScale > 1.3f
+        if (large) view.helps = { Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, compact = true) }
         when (val stage = state.stage) {
-            Stage.Ready -> if (around.hearing == Hearing.ON || around.hearing == Hearing.STARTING) view.Ready() else view.ByTouch()
+            Stage.Ready -> if (asked == false) AskGuide(paths::leave, model::answer)
+            else if (directing.check != null) Checking(directing.check, paths::leave, { director?.check() }) { director?.pass() }
+            else if (placing) PlaceGhost(strength, { strength = it }, { picking = true }) { placing = false }
+            else if (directing.gap != null) view.Between(directing.gap)
+            else if (around.hearing == Hearing.ON || around.hearing == Hearing.STARTING) view.Ready() else view.ByTouch()
             is Stage.Counting -> view.Counting(stage.left)
             is Stage.Recording -> view.Recording(stage.leftSeconds)
             is Stage.Kept -> view.Kept(stage.canContinue)
@@ -142,8 +164,14 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
             Stage.Failed -> view.Failed { scope.launch { model.cameraReady(model.camera.open(owner)); session.choose(state.sectionId) } }
             Stage.Finished -> Unit
         }
+        if (state.stage == Stage.Ready && asked == true && directing.check == null && !placing) {
+            if (directing.advice != null) Marks(directing.advice, model.tilt.collectAsStateWithLifecycle().value)
+            if (directing.gap == null && !large) Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 62.dp, end = 12.dp))
+        }
         if (around.asleep) view.Asleep()
     }
+    if (guiding) GuideSheet { guiding = false; model.touch() }
+    if (picking) PickGhost(model.ghosts.collectAsStateWithLifecycle().value, ghost, { picking = false }) { picking = false; ghost = it?.file; placing = it != null; model.touch() }
     if (choosing) Choosing(state, { choosing = false }, { choosing = false; session.choose(it) }) { choosing = false; paths.addMedia() }
 }
 
@@ -164,7 +192,9 @@ private fun Awake(activity: Activity?, asleep: Boolean) {
     }
 }
 
-private class View(val state: Filming, val around: Around, val session: Session, val model: FilmingModel, val paths: FilmPaths, val onChoose: () -> Unit) {
+private class View(val state: Filming, val around: Around, val session: Session, val model: FilmingModel, val paths: FilmPaths, val guide: Guide, val directing: Directing, val onHold: () -> Unit, val onChoose: () -> Unit) {
+    /** With large letters, there is no room beside the words: the helps go to the top. */
+    var helps: (@Composable () -> Unit)? = null
     private val project get() = state.project
     private val section get() = state.section
 
@@ -175,7 +205,9 @@ private class View(val state: Filming, val around: Around, val session: Session,
     private fun Top() = Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 20.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         IconAction(Icon.Close, stringResource(R.string.film_leave), paths::leave)
         val project = project
-        if (project != null && project.sections.isNotEmpty()) {
+        val helps = helps?.takeIf { state.stage == Stage.Ready && directing.gap == null }
+        if (helps != null) { Spacer(Modifier.weight(1f)); helps(); if (project != null) Figure(stringResource(R.string.film_progress, project.filled.size, project.sections.size), Modifier.padding(start = 6.dp)) }
+        else if (project != null && project.sections.isNotEmpty()) {
             Band(project, Modifier.weight(1f), 26.dp, state.sectionId)
             Figure(stringResource(R.string.film_progress, project.filled.size, project.sections.size), Modifier.padding(start = 6.dp))
         }
@@ -188,7 +220,13 @@ private class View(val state: Filming, val around: Around, val session: Session,
     @Composable
     fun Ready() = Screen {
         Top(); Space()
-        Column(Modifier.padding(horizontal = 20.dp)) {
+        val advice = directing.advice
+        val line = directing.line
+        if (advice != null) Column(Modifier.padding(horizontal = 20.dp)) {
+            Tell(model.phrase(Line.Fix(advice)), true, guide.on)
+            Text1(stringResource(R.string.advice_anyway, words().film))
+        } else if (line is Line.Announce || line == Line.Gaze) Tell(model.phrase(line), false, guide.on, Modifier.padding(horizontal = 20.dp))
+        else Column(Modifier.padding(horizontal = 20.dp)) {
             Text(name(), style = Type.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val planned = section
             if (planned != null) {
@@ -196,7 +234,8 @@ private class View(val state: Filming, val around: Around, val session: Session,
                 if (planned.tip.isNotEmpty()) Text(planned.tip, style = Type.info)
             }
             val phrase = if (planned != null) words().film else words().film(5).let { it.replace(it.split(" ")[1], "5") }
-            Row(Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            if (line == Line.Framed) Tell(model.phrase(line), false, guide.on, Modifier.padding(top = 14.dp))
+            else Row(Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Glyph(Icon.Mic, 26.dp)
                 Text(if (around.hearing == Hearing.STARTING) stringResource(R.string.try_starting) else if (around.unclear) stringResource(R.string.unclear) else stringResource(R.string.say, phrase), style = Type.say)
             }
@@ -234,11 +273,25 @@ private class View(val state: Filming, val around: Around, val session: Session,
         Text(label, style = Type.tiny)
     }
 
+    /** The next section starts by itself, unless somebody says stop. */
+    @Composable
+    fun Between(left: Int) = Screen {
+        Top()
+        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+            Text1(stringResource(R.string.between_next))
+            Text(name(), style = Type.name, textAlign = TextAlign.Center)
+            Huge("$left", modifier = Modifier.padding(vertical = 12.dp))
+            directing.advice?.let { Tell(model.phrase(Line.Fix(it)), true, guide.on) } ?: section?.tip?.takeIf { it.isNotEmpty() }?.let { Text1(it, align = TextAlign.Center) }
+        }
+        Foot(line = false) { SideBySide({ Action(stringResource(R.string.between_wait), onHold, it, icon = Icon.Pause, fill = palette.soft) }) { Action(stringResource(R.string.video_film), { session.film() }, it, Look.PRIMARY) } }
+    }
+
     /** The voice cannot be used: the button takes the place, to be hit with an elbow, without looking. */
     @Composable
     fun ByTouch() = Screen {
         Top(); Space()
         Column(Modifier.padding(horizontal = 20.dp)) {
+            directing.advice?.let { Tell(model.phrase(Line.Fix(it)), true, guide.on, Modifier.padding(bottom = 14.dp)) }
             Row(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Glyph(Icon.Micoff, 24.dp)
                 Text(stringResource(when (around.hearing) { Hearing.NOISE -> R.string.film_noise; Hearing.FAILED -> R.string.film_voice_failed; else -> R.string.film_voice_off }), style = Type.info)
@@ -293,8 +346,11 @@ private class View(val state: Filming, val around: Around, val session: Session,
         Column(Modifier.padding(horizontal = 20.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph(Icon.Check, 34.dp)
-                Text(stringResource(R.string.film_kept), Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, style = Type.name)
+                // The take being written is not in its section yet.
+                val count = (section?.takes?.size ?: 0) + if (canContinue) 1 else 0
+                Text(if (count > 1) stringResource(R.string.film_kept_n, count) else stringResource(R.string.film_kept), Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, style = Type.name)
             }
+            if (directing.away) Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Glyph(Icon.Eye, 24.dp); Text(stringResource(R.string.gaze_seen), style = Type.info) }
             section?.takeIf { it.overMs >= SECOND / 2 }?.let {
                 Tag(stringResource(R.string.film_planned_filmed, number(it.plannedMs, locale()), number(it.lengthMs, locale())), warn = true, modifier = Modifier.padding(top = 8.dp))
             }
@@ -358,6 +414,18 @@ private class View(val state: Filming, val around: Around, val session: Session,
         Text(stringResource(R.string.say, if (section != null) words().film else words().film(5).let { it.replace(it.split(" ")[1], "5") }), style = Type.info)
         Text(stringResource(R.string.film_asleep), Modifier.padding(top = 56.dp), color = palette.text2)
     }
+}
+
+/** The exact words, the same aloud and on the screen. */
+private fun spoken(resources: android.content.res.Resources, locale: java.util.Locale, line: Line, side: Int): String = when (line) {
+    is Line.Announce -> listOf(
+        if (line.next) resources.getString(R.string.say_next, line.section.name) else line.section.name,
+        resources.getQuantityString(R.plurals.seconds_long, if (line.section.plannedMs < 2 * SECOND) 1 else 2, number(line.section.plannedMs, locale)),
+        line.section.tip,
+    ).filter { it.isNotBlank() }.joinToString(" ") { it.trimEnd('.') + "." }
+    is Line.Fix -> resources.getString(when (line.advice) { Advice.TILT -> if (side < 0) R.string.advice_tilt_left else if (side > 0) R.string.advice_tilt_right else R.string.advice_tilt; Advice.HEAD -> R.string.advice_head; Advice.DARK -> R.string.advice_dark })
+    Line.Framed -> resources.getString(R.string.say_framed)
+    Line.Gaze -> resources.getString(R.string.say_gaze)
 }
 
 /** Film in any order, or add a section in the middle. */

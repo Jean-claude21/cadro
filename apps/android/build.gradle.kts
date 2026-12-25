@@ -44,6 +44,7 @@ dependencies {
     implementation(project(":packages:media"))
     implementation(project(":packages:camera"))
     implementation(project(":packages:voice"))
+    implementation(project(":packages:vision"))
     implementation(libs.activity.compose)
     implementation(libs.appcompat)
     implementation(libs.splashscreen)

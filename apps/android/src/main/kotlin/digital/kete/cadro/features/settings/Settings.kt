@@ -13,6 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,6 +32,7 @@ import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.domain.SECOND
+import digital.kete.cadro.ui.GuideSheet
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.language
@@ -52,6 +56,8 @@ fun SettingsPage(onTryVoice: () -> Unit, onRead: (Legal) -> Unit) {
     val s by tools.settings.settings.collectAsStateWithLifecycle(null)
     val now = s ?: return
     fun change(how: (Values) -> Values) { tools.scope.launch { tools.settings.change(how) } }
+    var guiding by rememberSaveable { mutableStateOf(false) }
+    if (guiding) GuideSheet { guiding = false }
     Column(Modifier.fillMaxSize()) {
         TopLine(stringResource(R.string.settings_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp, 8.dp)) {
@@ -59,6 +65,8 @@ fun SettingsPage(onTryVoice: () -> Unit, onRead: (Legal) -> Unit) {
             stringResource(R.string.settings_voice).let { Item(it, trail = { Toggle(now.voice, it, { on -> change { v -> v.copy(voice = on) } }) }) }
             Line()
             Item(stringResource(R.string.settings_try_voice), onClick = onTryVoice)
+            Line()
+            Item(stringResource(R.string.settings_guide), detail = stringResource(if (now.guide) R.string.settings_guide_on else R.string.settings_guide_off), onClick = { guiding = true })
             Line()
             stringResource(R.string.settings_signal).let { Item(it, trail = { Toggle(now.endSignal, it, { on -> change { v -> v.copy(endSignal = on) } }) }) }
             Line()

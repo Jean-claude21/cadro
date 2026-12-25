@@ -125,7 +125,7 @@ class Session(
                 Order.NEXT -> next()
                 Order.AGAIN -> again()
                 Order.CONTINUE -> if (stage.canContinue) carryOn() else return false
-                Order.STOP -> return false
+                Order.STOP, Order.REPEAT -> return false
             }
             is Stage.Over -> if (command.order == Order.STOP) stop() else return false
             Stage.Interrupted -> if (command.order == Order.AGAIN || command.order == Order.FILM) film(command.seconds) else return false
