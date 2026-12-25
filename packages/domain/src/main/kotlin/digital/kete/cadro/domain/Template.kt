@@ -33,6 +33,9 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
                 textPosition = step.textPosition,
                 filmLast = step.filmLast,
                 pictureFits = step.pictureFits,
+                script = step.script.of(language),
+                place = step.place.of(language),
+                part = step.part,
             )
         },
     )
@@ -60,6 +63,9 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
                     textPosition = it.textPosition,
                     filmLast = it.filmLast,
                     pictureFits = it.pictureFits || it.take?.kind == TakeKind.PICTURE,
+                    script = Words.same(if (keepTexts) it.script else ""),
+                    place = Words.same(it.place),
+                    part = it.part,
                 )
             },
         )
@@ -77,4 +83,7 @@ data class Step(
     val textPosition: TextPosition = TextPosition.BOTTOM,
     val filmLast: Boolean = false,
     val pictureFits: Boolean = false,
+    val script: Words = Words(),
+    val place: Words = Words(),
+    val part: Part = Part.CORE,
 )

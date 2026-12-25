@@ -22,6 +22,8 @@ data class Project(
     /** Lowers the recorded sound while the narration speaks. */
     val lowerUnderVoice: Boolean = true,
     val showCaptions: Boolean = true,
+    /** What a client asked for, when the video comes from a request. */
+    val brief: Brief? = null,
     val export: Export? = null,
     /** The other versions that came out at the same time. */
     val exports: List<Export> = emptyList(),
