@@ -119,7 +119,7 @@ fun Finish(id: String, paths: FinishPaths) {
     val start = { withTexts: Boolean -> asked = true; tools.exports.start(project, withTexts, without.toSet()) }
     when (val now = state) {
         is ExportState.Running -> if (now.projectId == id) return Working(project, now)
-        is ExportState.Done -> if (now.projectId == id && now.export == project.export) return Ready(project, paths)
+        is ExportState.Done -> if (now.projectId == id && now.export.uri == project.export?.uri) return Ready(project, paths)
         is ExportState.Failed -> if (now.projectId == id && asked) return Stopped(project, now, paths) { start(now.withTexts) }
         ExportState.Idle -> Unit
     }

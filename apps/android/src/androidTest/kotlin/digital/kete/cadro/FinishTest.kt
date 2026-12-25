@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,6 +32,7 @@ import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Timeline
 import digital.kete.cadro.domain.Transition
 import digital.kete.cadro.domain.apply
+import digital.kete.cadro.features.finish.ExportState
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -68,7 +70,7 @@ class FinishTest {
         app.tapIcon(R.string.brands); app.see(R.string.brands_empty); app.shot("empty")
         app.tap(R.string.brand_new); field(R.string.brand_name).performTextInput("Aqua"); app.tap(R.string.brand_create)
         app.see(R.string.brand_look)
-        app.tapIcon2("#1C4ED8")
+        app.tapLabel("#1C4ED8")
         ui.waitUntil(5_000) { brands().single().dress.tint == 0x1C4ED8 }
         app.shot("brand")
         app.tap(R.string.brand_film); app.see(R.string.sections)
@@ -98,7 +100,7 @@ class FinishTest {
         val brief = Brief("", minSeconds = 20, maxSeconds = 30, say = listOf("It stays cold all day long", "Now in three colours"))
         app.start { add(Project(title = "Film", createdAt = 1, brief = brief, sections = listOf(section("One", take, "It stays cold, all day long!")))) }
         app.tap("Film"); app.tapIcon(R.string.video_export)
-        app.see(R.string.control_length_under); app.see(R.string.control_said); app.see(R.string.control_unsaid); app.shot("control")
+        app.see(R.string.control_length_under); app.see(R.string.control_said); app.see(R.string.control_unsure); app.shot("control")
         // Nothing blocks.
         app.see(R.string.export_start)
     }
@@ -113,6 +115,8 @@ class FinishTest {
         repeat(2) { n ->
             runBlocking { tools.exports.start(only(), true) }
             ui.waitUntil(90_000) { only().history.size == n + 1 }
+            ui.waitUntil(5_000) { tools.exports.state.value is ExportState.Done }
+            Thread.sleep(300)
         }
         val made = only().history
         assertEquals(listOf(2, 1), made.map { it.delivery })
@@ -137,6 +141,11 @@ class FinishTest {
         app.see(R.string.behind_none); app.shot("blurred")
         app.tap(R.string.behind_white); ui.waitUntil(150_000) { only().sections[0].take!!.scene?.backdrop == Backdrop.WHITE }
         app.see(R.string.behind_none); app.shot("white")
+        // The place behind is white, and the person is still there.
+        val corner = corner(only().sections[0].take!!.shownFile)
+        assertTrue("the corner is $corner", corner > 225 && corner > corner(take.file) + 15)
+        val face = middle(only().sections[0].take!!.shownFile)
+        assertTrue("the face went from ${middle(take.file)} to $face", kotlin.math.abs(face - middle(take.file)) < 25)
         app.tap(R.string.behind_none); ui.waitUntil(5_000) { only().sections[0].take!!.scene == null }
         assertEquals(take.file, only().sections[0].take!!.shownFile)
     }
@@ -149,6 +158,15 @@ class FinishTest {
         assertNull(only().sections[0].take!!.scene)
     }
 
+    /** How light a small square of a video is, from 0 to 255. */
+    private fun light(file: String, x: Float, y: Float): Int = MediaMetadataRetriever().run {
+        setDataSource(file)
+        val frame = getFrameAtTime(500_000, MediaMetadataRetriever.OPTION_CLOSEST)!!; release()
+        (0 until 400).map { frame.getPixel((frame.width * x).toInt() + it % 20, (frame.height * y).toInt() + it / 20).let { p -> ((p shr 16 and 255) + (p shr 8 and 255) + (p and 255)) / 3 } }.average().toInt()
+    }
+    private fun corner(file: String) = light(file, .03f, .03f)
+    private fun middle(file: String) = light(file, .47f, .25f)
+
     private fun open() {
         app.tap("Film")
         ui.onAllNodes(hasText("One") and hasClickAction()).onFirst().performClick()
@@ -156,13 +174,13 @@ class FinishTest {
     }
 
     @Test fun aLyingVideoIsFilmedLying() {
-        app.start(settings = { it.copy(countdown = 3) }) { add(Project(title = "Film", createdAt = 1, format = Format.HORIZONTAL, sections = listOf(Section(name = "One", plannedMs = 2 * SECOND, tip = "Stay close")))) }
-        app.tap("Film"); app.tap(R.string.video_film)
+        app.start(settings = { it.copy(countdown = 3) }) { add(Project(title = "Lying", createdAt = 1, format = Format.HORIZONTAL, sections = listOf(Section(name = "One", plannedMs = 2 * SECOND, tip = "Stay close")))) }
+        app.tap("Lying"); app.tap(R.string.video_film)
         app.see(R.string.film_touch_here, 25); app.shot("ready")
         assertTrue("the screen lies", app.device.displayWidth > app.device.displayHeight)
         app.tap(R.string.film_touch_here); app.see(R.string.film_recording, 30); app.shot("recording")
         app.see(R.string.film_kept, 30); app.shot("kept")
-        app.tapIcon2(null)
+        app.device.pressBack()
         ui.waitUntil(15_000) { only().sections[0].take != null }
         ui.waitUntil(10_000) { app.device.displayWidth < app.device.displayHeight }
         MediaMetadataRetriever().run {
@@ -175,6 +193,5 @@ class FinishTest {
         assertNotNull(only().sections[0].take)
     }
 
-    /** An icon by its exact words; null leaves the camera with the back key. */
-    private fun AppRule.tapIcon2(label: String?) { if (label == null) device.pressBack() else compose.onNodeWithContentDescription(label).performClick() }
+    private fun AppRule.tapLabel(label: String) = compose.onNodeWithContentDescription(label).performScrollTo().performClick()
 }
