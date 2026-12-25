@@ -1,0 +1,131 @@
+package digital.kete.cadro.domain
+
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
+const val SECOND = 1_000L
+const val MAX_SECTION_MS = 60 * SECOND
+
+fun newId(): String = UUID.randomUUID().toString()
+
+/** A video being made: what is seen (sections), what is heard on top (sounds) and how texts look. */
+@Serializable
+data class Project(
+    val id: String = newId(),
+    val title: String,
+    val createdAt: Long,
+    val updatedAt: Long = createdAt,
+    val sections: List<Section> = emptyList(),
+    val sounds: List<Sound> = emptyList(),
+    val textStyle: TextStyle = TextStyle.BAND,
+    val showTexts: Boolean = true,
+    /** Lowers the recorded sound while the narration speaks. */
+    val lowerUnderVoice: Boolean = true,
+    val export: Export? = null,
+) {
+    val filled: List<Section> get() = sections.filter { it.take != null }
+    val isComplete: Boolean get() = sections.isNotEmpty() && sections.all { it.take != null }
+    val filledMs: Long get() = filled.sumOf { it.lengthMs }
+    val totalMs: Long get() = sections.sumOf { it.lengthMs }
+
+    fun section(id: String): Section? = sections.find { it.id == id }
+    fun sound(role: SoundRole): Sound? = sounds.find { it.role == role }
+
+    /** The next section to fill, keeping "film last" sections for the end. */
+    fun nextToFill(after: String? = null): Section? {
+        val empty = sections.filter { it.take == null }
+        val from = sections.indexOfFirst { it.id == after }
+        return empty.firstOrNull { !it.filmLast && sections.indexOf(it) > from } ?: empty.firstOrNull { !it.filmLast } ?: empty.firstOrNull()
+    }
+}
+
+/** A place in the video. It stays when its content changes. */
+@Serializable
+data class Section(
+    val id: String = newId(),
+    val name: String,
+    val plannedMs: Long = 5 * SECOND,
+    /** Advice for the person filming, never shown on the video. */
+    val tip: String = "",
+    val filmLast: Boolean = false,
+    /** A template can say that a picture is enough here. */
+    val pictureFits: Boolean = false,
+    val text: String = "",
+    val textPosition: TextPosition = TextPosition.BOTTOM,
+    /** Null follows the project style. */
+    val textStyle: TextStyle? = null,
+    val muted: Boolean = false,
+    /** Every take is kept until the person erases old ones; one is chosen. */
+    val takes: List<Take> = emptyList(),
+    val takeId: String? = null,
+) {
+    val take: Take? get() = takes.find { it.id == takeId }
+    val lengthMs: Long get() = take?.keptMs ?: plannedMs
+    val overMs: Long get() = take?.takeIf { it.kind == TakeKind.FILMED }?.let { (it.keptMs - plannedMs).coerceAtLeast(0) } ?: 0
+
+    /** The longest this section can be: a picture can last, a video cannot exceed what was filmed. */
+    val maxMs: Long get() = take?.takeIf { it.kind != TakeKind.PICTURE }?.let { (it.lengthMs - it.startMs).coerceAtMost(MAX_SECTION_MS) } ?: MAX_SECTION_MS
+}
+
+@Serializable
+enum class TakeKind { FILMED, IMPORTED, PICTURE }
+
+/** What fills a section. Trimming never touches the file: only [startMs] and [keptMs] change. */
+@Serializable
+data class Take(
+    val id: String = newId(),
+    val kind: TakeKind,
+    val file: String,
+    /** Length of the file, 0 for a picture. */
+    val lengthMs: Long,
+    val startMs: Long = 0,
+    val keptMs: Long,
+    val hasSound: Boolean = kind != TakeKind.PICTURE,
+    val framing: Framing = Framing(),
+    /** A picture moves slightly so that it does not look frozen. */
+    val drift: Boolean = kind == TakeKind.PICTURE,
+    /** Moments of the file to silence: the spoken "keep going", the end signal. */
+    val silences: List<Span> = emptyList(),
+    val silenced: Boolean = true,
+)
+
+/** A moment inside a file or a video. */
+@Serializable
+data class Span(val fromMs: Long, val toMs: Long)
+
+/** [zoom] 1 fills the frame; [x] and [y] go from -1 to 1 within what overflows. */
+@Serializable
+data class Framing(val zoom: Float = 1f, val x: Float = 0f, val y: Float = 0f) {
+    fun safe() = Framing(zoom.coerceIn(1f, 3f), x.coerceIn(-1f, 1f), y.coerceIn(-1f, 1f))
+}
+
+@Serializable
+enum class TextPosition { TOP, BOTTOM }
+
+@Serializable
+enum class TextStyle { BAND, CLEAN, LABEL, LARGE }
+
+@Serializable
+enum class SoundRole { VOICE, MUSIC }
+
+/** Something heard on top of the sections. */
+@Serializable
+data class Sound(
+    val id: String = newId(),
+    val role: SoundRole,
+    val file: String,
+    val name: String = "",
+    val lengthMs: Long,
+    /** Where it starts in the video. */
+    val atMs: Long = 0,
+    /** Where it starts in its own file. */
+    val fromMs: Long = 0,
+    val volume: Int = 100,
+    val lowerUnderVoice: Boolean = false,
+    val fadeOut: Boolean = false,
+    /** For a narration: when somebody speaks, in file time. */
+    val speech: List<Span> = emptyList(),
+)
+
+@Serializable
+data class Export(val uri: String, val at: Long, val lengthMs: Long, val withTexts: Boolean)
