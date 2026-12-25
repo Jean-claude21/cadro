@@ -36,6 +36,9 @@ import digital.kete.cadro.features.settings.Legal
 import digital.kete.cadro.features.settings.LegalPage
 import digital.kete.cadro.features.settings.SettingsPage
 import digital.kete.cadro.features.settings.speak
+import digital.kete.cadro.features.sound.Music
+import digital.kete.cadro.features.sound.Narrate
+import digital.kete.cadro.features.sound.SoundTab
 import digital.kete.cadro.features.templates.TemplatePage
 import digital.kete.cadro.features.templates.Templates
 import digital.kete.cadro.features.texts.StylePage
@@ -66,6 +69,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class AdjustRoute(val id: String, val section: String)
 @Serializable data class TextRoute(val id: String, val section: String)
 @Serializable data class StyleRoute(val id: String, val section: String? = null)
+@Serializable data class NarrateRoute(val id: String)
+@Serializable data class MusicRoute(val id: String)
 @Serializable data class PlayRoute(val id: String)
 
 /** Every screen and what leads to it. Features never call each other: they meet here. */
@@ -112,7 +117,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
             Video(
                 id, remember(id) { Paths(nav, id) { section, blank -> film(id, section, blank) } }, asked, { entry.savedStateHandle[TAB] = -1 },
                 texts = { TextsTab(it, { nav.navigate(PlayRoute(id)) }, { section -> nav.navigate(TextRoute(id, section)) }) { nav.navigate(StyleRoute(id)) } },
-                sound = { },
+                sound = { SoundTab(it, { nav.navigate(PlayRoute(id)) }, { nav.navigate(NarrateRoute(id)) }) { nav.navigate(MusicRoute(id)) } },
             )
         }
         composable<TryVoiceRoute> { entry ->
@@ -156,6 +161,8 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
         }
         composable<TextRoute> { entry -> entry.toRoute<TextRoute>().let { TextPage(it.id, it.section, { nav.popBackStack() }) { nav.navigate(StyleRoute(it.id, it.section)) } } }
         composable<StyleRoute> { entry -> entry.toRoute<StyleRoute>().let { StylePage(it.id, it.section) { nav.popBackStack() } } }
+        composable<NarrateRoute> { entry -> Narrate(entry.toRoute<NarrateRoute>().id) { nav.popBackStack() } }
+        composable<MusicRoute> { entry -> Music(entry.toRoute<MusicRoute>().id) { nav.popBackStack() } }
         composable<PlayRoute> { entry -> entry.toRoute<PlayRoute>().id.let { id -> Play(id, { nav.popBackStack() }, { nav.toVideo(id, 1) }, { nav.toVideo(id, 2) }) } }
         composable<LegalRoute> { entry -> LegalPage(Legal.valueOf(entry.toRoute<LegalRoute>().page)) { nav.popBackStack() } }
     }
