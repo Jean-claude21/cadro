@@ -1,5 +1,7 @@
 package digital.kete.cadro.features.templates
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,8 +58,18 @@ import kotlinx.coroutines.launch
 fun Templates(onOpen: (String) -> Unit) {
     val tools = LocalTools.current
     val mine by remember { tools.store.templates }.collectAsStateWithLifecycle(emptyList())
+    val context = LocalContext.current
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) tools.scope.launch {
+            val template = templateIn(context, uri)
+            refused = template == null
+            if (template != null) { tools.store.save(template); onOpen(template.id) }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        TopLine(stringResource(R.string.templates_title))
+        TopLine(stringResource(R.string.templates_title)) { IconAction(Icon.Plus, stringResource(R.string.template_open), { pick.launch(arrayOf("*/*")) }) }
+        if (refused) Tag(stringResource(R.string.template_refused), warn = true, icon = Icon.Alert, modifier = Modifier.padding(20.dp, 6.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp, 8.dp)) {
             if (mine.isNotEmpty()) {
                 Heading(stringResource(R.string.templates_mine), first = true)
@@ -93,8 +106,10 @@ fun TemplatePage(id: String, onBack: () -> Unit, onUse: (Template, Boolean) -> U
     var deleting by rememberSaveable { mutableStateOf(false) }
     val steps = template.steps(short)
     val language = language()
+    val context = LocalContext.current
     Page {
         TopLine(template.name.of(language), onBack, stringResource(R.string.back)) {
+            if (template.mine) IconAction(Icon.Share, stringResource(R.string.template_share), { share(context, template, template.name.of(language)) })
             if (template.mine) IconAction(Icon.Trash, stringResource(R.string.template_delete), { deleting = true })
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp, 8.dp)) {

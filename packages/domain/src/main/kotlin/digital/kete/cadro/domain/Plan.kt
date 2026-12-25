@@ -20,6 +20,19 @@ data class Plan(val title: String, val sections: List<Section>, val brief: Brief
     fun start(fallback: String, now: Long) = Project(title = title.ifBlank { fallback }, createdAt = now, sections = sections.sortedBy { it.part }, brief = brief)
 }
 
+/** Something to film one day, as it came to mind. */
+data class Idea(val id: String = newId(), val text: String, val createdAt: Long)
+
+/** An idea always gives a video, even three words long. */
+fun Idea.plan(seconds: Int): Plan {
+    val plan = readPlan(text, seconds)
+    val name = text.lineSequence().first { it.isNotBlank() }.trim().short()
+    return Plan(plan.title.ifEmpty { name }, plan.sections.ifEmpty { listOf(Section(name = name, plannedMs = seconds * SECOND)) })
+}
+
+/** A request says how long it may last, or what must not be there. A plan does not. */
+fun looksLikeRequest(text: String): Boolean = readBrief(text).brief!!.let { it.maxSeconds != null || it.avoid.isNotEmpty() }
+
 private const val MOST_SECTIONS = 60
 private val bullet = Regex("""^\s*(?:[-*•·▪►✅☑–—]\s+|\(?\d{1,2}\s*[.)°/]\s*|(?:plan|section|scene|scène|shot|step|étape|partie|part)\s+\d{1,2}\s*[:.\-–—)]\s*)""", RegexOption.IGNORE_CASE)
 private val range = Regex("""\(?\[?\b(\d{1,2}):(\d{2})\s*(?:-|–|—|à|to|→)\s*(\d{1,2}):(\d{2})\b]?\)?""")

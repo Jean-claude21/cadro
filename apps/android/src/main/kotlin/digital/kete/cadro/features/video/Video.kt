@@ -60,6 +60,7 @@ import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
+import digital.kete.cadro.ui.Rules
 import digital.kete.cadro.ui.TimeStepper
 import digital.kete.cadro.ui.about
 import digital.kete.cadro.ui.edit
@@ -129,7 +130,13 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
                 open = added.id
             }
         }
-        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }) { menu = "delete" }
+        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }, { menu = "brief" }) { menu = "delete" }
+        menu == "brief" && project.brief != null -> Sheet({ menu = "" }) {
+            Text(stringResource(R.string.brief), Modifier.padding(bottom = 10.dp), style = Type.title)
+            Rules(project.brief!!)
+            Heading(stringResource(R.string.brief_whole))
+            Text(project.brief!!.text, Modifier.padding(bottom = 10.dp), style = Type.body)
+        }
         menu == "delete" -> Ask(stringResource(R.string.delete_title, project.title), stringResource(R.string.delete_text), { menu = "" }) {
             Action(stringResource(R.string.keep), { menu = "" }, Modifier.fillMaxWidth())
             Action(stringResource(R.string.delete), { menu = ""; paths.back(); tools.scope.launch { tools.store.delete(id) } }, Modifier.fillMaxWidth(), Look.BAD)
@@ -188,11 +195,12 @@ private fun AddSheet(onClose: () -> Unit, onFilm: () -> Unit, onMedia: () -> Uni
 }
 
 @Composable
-private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
+private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onBrief: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
     val tools = LocalTools.current
     val copy = stringResource(R.string.copy_of, project.title)
     Field(project.title, { if (it.isNotBlank()) tools.edit(project.id, Edit.Rename(it)) }, stringResource(R.string.options_name), Modifier.padding(bottom = 10.dp))
     if (project.sections.isNotEmpty()) Item(stringResource(R.string.options_template), icon = Icon.Layers, onClick = onTemplate, bold = false, chevron = false)
+    if (project.brief != null) { Line(); Item(stringResource(R.string.brief), icon = Icon.List, onClick = onBrief, bold = false, chevron = false) }
     Line()
     Item(stringResource(R.string.options_duplicate), icon = Icon.Copy, onClick = { onClose(); tools.scope.launch { tools.store.duplicate(project.id, copy) } }, bold = false, chevron = false)
     Line()
