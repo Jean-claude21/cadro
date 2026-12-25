@@ -22,3 +22,4 @@
 | D-016 | Versions | Une version est une vidéo ordinaire calculée à la demande : rien n'est copié ni gardé en double | Pris en autonomie |
 | D-017 | Bibliothèque | Les plans sont ceux des vidéos existantes ; un fichier reste tant qu'une vidéo s'en sert | Pris en autonomie |
 | D-018 | Coupe des silences | Proposée avec le temps gagné, jamais appliquée seule ; les moments retirés sont notés, le fichier ne change pas | Pris en autonomie |
+| D-019 | Lecture d'un plan | Des règles sur le téléphone, sans intelligence artificielle ; ce qui n'est pas compris reste dans le conseil | Pris en autonomie |
