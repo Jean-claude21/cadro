@@ -15,3 +15,7 @@
 | D-009 | Galerie | Le sélecteur de photos du système, et une copie dans l'application : aucune permission sur la galerie | Pris en autonomie |
 | D-010 | Export | Un service de premier plan, avec notification : l'export survit quand on quitte l'application | Pris en autonomie |
 | D-011 | Ordre pendant l'ouverture | Un ordre donné avant que la caméra soit prête est gardé, jamais perdu | Pris en autonomie |
+| D-012 | Mesures du guide | La caméra déjà ouverte donne visage et lumière : pas de second flux, donc aucune image de moins dans la vidéo | Pris en autonomie |
+| D-013 | Voix du guide | Seulement une voix installée sur le téléphone ; sans elle, les conseils restent écrits | Pris en autonomie |
+| D-014 | Regard | ML Kit embarqué dans l'application, son envoi de statistiques retiré ; lu après la prise, jamais pendant | Pris en autonomie |
+| D-015 | Réalisateur | Un conseil à la fois, silence dès que ça filme, rien ne bloque jamais | Décidé 25/12/2026 |
