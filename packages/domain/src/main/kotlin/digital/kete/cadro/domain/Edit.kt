@@ -33,7 +33,7 @@ sealed interface Edit {
     data class SetTransition(val transition: Transition) : Edit
     /** Puts the video in a folder, dressed as the brand; null takes it out and leaves it as it is. */
     data class SetBrand(val brand: Brand?) : Edit
-    data class SetLook(val look: Look) : Edit
+    data class SetDress(val dress: Dress) : Edit
     data class SetScene(val id: String, val takeId: String, val scene: Scene?) : Edit
     data class AddAsks(val texts: List<String>) : Edit
     data class CheckAsk(val id: String, val done: Boolean) : Edit
@@ -97,8 +97,8 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     else copy(textStyle = edit.style, sections = sections.map { it.copy(textStyle = null) })
     is Edit.SetFormat -> copy(format = edit.format)
     is Edit.SetTransition -> copy(transition = edit.transition)
-    is Edit.SetBrand -> edit.brand?.let { copy(brandId = it.id, look = it.look, textStyle = it.textStyle ?: textStyle, format = if (filled.isEmpty()) it.format else format) } ?: copy(brandId = null)
-    is Edit.SetLook -> copy(look = edit.look)
+    is Edit.SetBrand -> edit.brand?.let { copy(brandId = it.id, dress = it.dress, textStyle = it.textStyle ?: textStyle, format = if (filled.isEmpty()) it.format else format) } ?: copy(brandId = null)
+    is Edit.SetDress -> copy(dress = edit.dress)
     is Edit.SetScene -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(scene = edit.scene) else it }) }
     is Edit.AddAsks -> copy(asks = asks + edit.texts.map { it.trim() }.filter { it.isNotEmpty() }.map { Ask(text = it.take(400)) })
     is Edit.CheckAsk -> copy(asks = asks.map { if (it.id == edit.id) it.copy(done = edit.done) else it })
@@ -117,7 +117,7 @@ fun Project.apply(edit: Edit): Project = when (edit) {
 }
 
 /** Every file a project still needs. What is not listed anywhere can be erased. */
-fun Project.files(): Set<String> = (sections.flatMap { it.takes }.flatMap { listOfNotNull(it.file, it.scene?.file) } + sounds.map { it.file } + listOfNotNull(look.logo)).toSet()
+fun Project.files(): Set<String> = (sections.flatMap { it.takes }.flatMap { listOfNotNull(it.file, it.scene?.file) } + sounds.map { it.file } + listOfNotNull(dress.logo)).toSet()
 
 private const val MIN_KEPT_MS = 500L
 

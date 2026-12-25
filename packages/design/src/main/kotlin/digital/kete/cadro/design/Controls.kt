@@ -106,6 +106,30 @@ fun <T> Chips(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Unit
         }
     }
 
+/** Choices whose number is not known: they follow each other and slide. */
+@Composable
+fun <T> Slides(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) =
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier.heightIn(min = 44.dp).clip(Small).background(if (on) palette.accent else Color.Transparent).border(1.dp, if (on) palette.accent else palette.line2, Small)
+                    .selectable(on, role = Role.RadioButton) { onChange(value) }.padding(horizontal = 14.dp),
+                Alignment.Center,
+            ) { Text(label, color = if (on) palette.onAccent else palette.text, style = Type.label, maxLines = 1) }
+        }
+    }
+
+/** One choice per line, with what it means. */
+@Composable
+fun Pick(on: Boolean, title: String, detail: String? = null, lead: (@Composable () -> Unit)? = null, onPick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onPick).heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically,
+) {
+    lead?.invoke()
+    Column(Modifier.weight(1f)) { Text(title, style = Type.strong); if (!detail.isNullOrEmpty()) Quiet(detail) }
+    if (on) Glyph(Icon.Check, 22.dp)
+}
+
 @Composable
 fun Tabs(labels: List<String>, selected: Int, onChange: (Int) -> Unit) = Column {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(22.dp)) {

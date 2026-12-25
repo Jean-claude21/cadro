@@ -20,16 +20,22 @@ import androidx.navigation.toRoute
 import digital.kete.cadro.design.BottomTabs
 import digital.kete.cadro.design.Icon
 import digital.kete.cadro.domain.BatchOrder
+import digital.kete.cadro.domain.Brand
+import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.batch
 import digital.kete.cadro.domain.plan
 import digital.kete.cadro.features.batch.BatchPage
+import digital.kete.cadro.features.brands.BrandPage
+import digital.kete.cadro.features.brands.BrandPaths
+import digital.kete.cadro.features.brands.Brands
 import digital.kete.cadro.features.filming.Access
 import digital.kete.cadro.features.filming.Batched
 import digital.kete.cadro.features.filming.Film
 import digital.kete.cadro.features.filming.FilmPaths
 import digital.kete.cadro.features.filming.TryVoice
+import digital.kete.cadro.features.finish.Asks
 import digital.kete.cadro.features.finish.Finish
 import digital.kete.cadro.features.finish.FinishPaths
 import digital.kete.cadro.features.finish.Play
@@ -39,6 +45,7 @@ import digital.kete.cadro.features.home.Welcome
 import digital.kete.cadro.features.media.AddMedia
 import digital.kete.cadro.features.media.Adjust
 import digital.kete.cadro.features.media.AdjustPaths
+import digital.kete.cadro.features.media.Behind
 import digital.kete.cadro.features.media.Compare
 import digital.kete.cadro.features.media.FillSection
 import digital.kete.cadro.features.media.Library
@@ -83,6 +90,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class ImportRoute(val text: String = "")
 @Serializable object IdeasRoute
 @Serializable object BatchRoute
+@Serializable object BrandsRoute
+@Serializable data class BrandRoute(val id: String)
+@Serializable data class AsksRoute(val id: String)
+@Serializable data class BehindRoute(val id: String, val section: String)
 @Serializable data class LibraryRoute(val id: String, val section: String? = null)
 @Serializable data class TryVoiceRoute(val id: String? = null, val section: String? = null, val blank: Boolean = false)
 @Serializable data class AddMediaRoute(val id: String)
@@ -129,11 +140,23 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 onPrivacy = { nav.navigate(LegalRoute(Legal.PRIVACY.name)) },
             )
         }
-        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(ImportRoute()) }, { nav.navigate(IdeasRoute) }, { nav.navigate(BatchRoute) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
+        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(ImportRoute()) }, { nav.navigate(IdeasRoute) }, { nav.navigate(BrandsRoute) }, { nav.navigate(BatchRoute) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
         composable<TemplatesRoute> { Tabbed(nav, 1) { Templates { nav.navigate(TemplateRoute(it)) } } }
         composable<ImportRoute> { entry ->
             Import(entry.toRoute<ImportRoute>().text, { nav.popBackStack() }) { plan -> start(plan.start(blankTitle, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
         }
+        composable<BrandsRoute> { Brands({ nav.popBackStack() }) { nav.navigate(BrandRoute(it)) } }
+        composable<BrandRoute> { entry ->
+            BrandPage(entry.toRoute<BrandRoute>().id, remember {
+                object : BrandPaths {
+                    override fun back() { nav.popBackStack() }
+                    override fun video(id: String) { nav.navigate(VideoRoute(id)) }
+                    override fun film(brand: Brand) { start(Project(title = blankTitle, createdAt = System.currentTimeMillis()).apply(Edit.SetBrand(brand))) { nav.navigate(VideoRoute(it)) } }
+                }
+            })
+        }
+        composable<AsksRoute> { entry -> Asks(entry.toRoute<AsksRoute>().id) { nav.popBackStack() } }
+        composable<BehindRoute> { entry -> entry.toRoute<BehindRoute>().let { Behind(it.id, it.section) { nav.popBackStack() } } }
         composable<IdeasRoute> {
             Ideas({ nav.popBackStack() }) { idea ->
                 tools.scope.launch { start(idea.plan(tools.settings.get().newSection).start(blankTitle, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
@@ -206,6 +229,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                     override fun replace(section: String) { nav.navigate(FillRoute(to.id, section)) { popUpTo<AdjustRoute> { inclusive = true } } }
                     override fun retake(section: String) { nav.popBackStack(); film(to.id, section) }
                     override fun takes(section: String) { if (!nav.popBackStack(TakesRoute(to.id, section), false)) nav.navigate(TakesRoute(to.id, section)) }
+                    override fun behind(section: String) { nav.navigate(BehindRoute(to.id, section)) }
                 }
             })
         }
@@ -238,6 +262,8 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                     override fun adjust(section: String) { nav.navigate(AdjustRoute(id, section)) }
                     override fun film() { nav.toVideo(id, 0) }
                     override fun saveAsTemplate() { nav.navigate(SaveTemplateRoute(id)) }
+                    override fun captions() { nav.navigate(CaptionsRoute(id)) }
+                    override fun asks() { nav.navigate(AsksRoute(id)) }
                 }
             })
         }
@@ -263,6 +289,8 @@ private class Paths(private val nav: NavController, private val id: String, priv
     override fun library(section: String?) = nav.navigate(LibraryRoute(id, section))
     override fun adjust(section: Section) = nav.navigate(AdjustRoute(id, section.id))
     override fun saveAsTemplate() = nav.navigate(SaveTemplateRoute(id))
+    override fun brand(id: String) = nav.navigate(BrandRoute(id))
+    override fun asks() = nav.navigate(AsksRoute(id))
 }
 
 private const val TAB = "tab"

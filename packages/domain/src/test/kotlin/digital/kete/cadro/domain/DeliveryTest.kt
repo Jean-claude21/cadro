@@ -48,12 +48,12 @@ class DeliveryTest {
     }
 
     @Test fun aBrandDressesAVideoAndLeavesItAsItIs() {
-        val brand = Brand(id = "b", name = "Aqua", look = Look("logo", tint = 0x0055AA), textStyle = TextStyle.LARGE, format = Format.HORIZONTAL)
+        val brand = Brand(id = "b", name = "Aqua", dress = Dress("logo", tint = 0x0055AA), textStyle = TextStyle.LARGE, format = Format.HORIZONTAL)
         val dressed = project(null, section("a")).apply(Edit.SetBrand(brand))
-        assertEquals(brand.look, dressed.look); assertEquals(TextStyle.LARGE, dressed.textStyle); assertEquals("already filmed standing", Format.VERTICAL, dressed.format)
+        assertEquals(brand.dress, dressed.dress); assertEquals(TextStyle.LARGE, dressed.textStyle); assertEquals("already filmed standing", Format.VERTICAL, dressed.format)
         assertEquals(Format.HORIZONTAL, project(null).apply(Edit.SetBrand(brand)).format)
         assertTrue("logo" in dressed.files())
-        val out = dressed.apply(Edit.SetBrand(null)); assertNull(out.brandId); assertEquals(brand.look, out.look)
+        val out = dressed.apply(Edit.SetBrand(null)); assertNull(out.brandId); assertEquals(brand.dress, out.dress)
     }
 
     @Test fun transitionsAreBetweenSectionsOnly() {

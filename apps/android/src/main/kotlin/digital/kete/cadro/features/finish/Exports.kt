@@ -24,6 +24,7 @@ import digital.kete.cadro.domain.Export
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Timeline
 import digital.kete.cadro.domain.Version
+import digital.kete.cadro.domain.fileName
 import digital.kete.cadro.domain.varies
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
@@ -63,6 +64,7 @@ class Exports(private val context: Context, private val tools: Tools) {
         job = tools.scope.launch {
             val draft = File(context.cacheDir, "export.mp4")
             val made = mutableListOf<Export>()
+            val brand = tools.store.brand(project.brandId)?.name
             suspend fun keep() = withContext(NonCancellable) { if (made.isNotEmpty()) tools.store.edit(project.id, Edit.Exported(made.first(), made.drop(1))) }
             try {
                 timelines.forEachIndexed { i, timeline ->
@@ -70,7 +72,7 @@ class Exports(private val context: Context, private val tools: Tools) {
                     tell(0)
                     tools.exporter.export(timeline, draft, ::tell)
                     val name = listOfNotNull(versions[i].start?.name, versions[i].end?.name).joinToString(", ")
-                    val title = if (name.isEmpty()) project.title else "${project.title} - ${i + 1} - $name"
+                    val title = project.fileName(brand, if (name.isEmpty()) "" else "${i + 1} - $name")
                     made += Export(tools.gallery.save(draft, title).toString(), System.currentTimeMillis(), timeline.lengthMs, withTexts, name)
                 }
                 keep()

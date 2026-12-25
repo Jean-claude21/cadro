@@ -32,6 +32,7 @@ import digital.kete.cadro.design.Action
 import digital.kete.cadro.design.Ask
 import digital.kete.cadro.design.Band
 import digital.kete.cadro.design.Beside
+import digital.kete.cadro.design.Choice
 import digital.kete.cadro.design.Field
 import digital.kete.cadro.design.Foot
 import digital.kete.cadro.design.Heading
@@ -41,6 +42,7 @@ import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Line
 import digital.kete.cadro.design.Look
 import digital.kete.cadro.design.Medium
+import digital.kete.cadro.design.Pick
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.Sheet
 import digital.kete.cadro.design.SideBySide
@@ -50,11 +52,14 @@ import digital.kete.cadro.design.Thumb
 import digital.kete.cadro.design.Toast
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
+import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.Transition
 import digital.kete.cadro.domain.varies
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
@@ -83,6 +88,8 @@ interface VideoPaths {
     fun library(section: String? = null)
     fun adjust(section: Section)
     fun saveAsTemplate()
+    fun brand(id: String)
+    fun asks()
 }
 
 /** One video on one page: its plan, its progress and its assembly. Texts and sound are given by their own features.
@@ -109,7 +116,7 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
         Tabs(listOf(stringResource(R.string.sections), stringResource(R.string.texts), stringResource(R.string.sound)), tab) { tab = it }
         Box(Modifier.weight(1f)) {
             when (tab) {
-                0 -> Column { Sections(project, Modifier.weight(1f)) { open = it }; SectionsFoot(project, paths) { menu = "add" } }
+                0 -> Column { Sections(project, Modifier.weight(1f), { menu = "transition" }) { open = it }; SectionsFoot(project, paths) { menu = "add" } }
                 1 -> texts(project)
                 else -> sound(project)
             }
@@ -130,7 +137,9 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
                 open = added.id
             }
         }
-        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }, { menu = "brief" }) { menu = "delete" }
+        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }, { menu = "brief" }, { menu = "brand" }, { menu = ""; paths.asks() }) { menu = "delete" }
+        menu == "transition" -> TransitionSheet(project) { menu = "" }
+        menu == "brand" -> BrandSheet(project, { menu = "" }) { menu = ""; paths.brand(it) }
         menu == "brief" && project.brief != null -> Sheet({ menu = "" }) {
             Text(stringResource(R.string.brief), Modifier.padding(bottom = 10.dp), style = Type.title)
             Rules(project.brief!!)
@@ -145,7 +154,7 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
 }
 
 @Composable
-private fun Sections(project: Project, modifier: Modifier, onOpen: (String) -> Unit) = LazyColumn(modifier.padding(horizontal = 20.dp)) {
+private fun Sections(project: Project, modifier: Modifier, onTransition: () -> Unit, onOpen: (String) -> Unit) = LazyColumn(modifier.padding(horizontal = 20.dp)) {
     item("summary") {
         Column(Modifier.padding(top = 14.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
             val count = if (project.filled.isEmpty() || project.isComplete) pluralStringResource(R.plurals.sections_count, project.sections.size, project.sections.size) else filled(project)
@@ -171,6 +180,39 @@ private fun Sections(project: Project, modifier: Modifier, onOpen: (String) -> U
             }
         }
     }
+    if (project.sections.size > 1) item("transition") {
+        Line()
+        Item(stringResource(R.string.transition), detail = transitionName(project.transition), icon = Icon.Film, onClick = onTransition, minHeight = 66.dp)
+    }
+}
+
+@Composable
+private fun transitionName(transition: Transition) = stringResource(when (transition) { Transition.CUT -> R.string.transition_cut; Transition.FADE -> R.string.transition_fade; Transition.FLASH -> R.string.transition_flash; Transition.ZOOM -> R.string.transition_zoom })
+
+@Composable
+private fun TransitionSheet(project: Project, onClose: () -> Unit) = Sheet(onClose) {
+    val tools = LocalTools.current
+    Text(stringResource(R.string.transition), Modifier.padding(bottom = 6.dp), style = Type.title)
+    Transition.entries.forEachIndexed { i, each ->
+        if (i > 0) Line()
+        Pick(project.transition == each, transitionName(each), stringResource(when (each) { Transition.CUT -> R.string.transition_cut_text; Transition.FADE -> R.string.transition_fade_text; Transition.FLASH -> R.string.transition_flash_text; Transition.ZOOM -> R.string.transition_zoom_text })) { tools.edit(project.id, Edit.SetTransition(each)) }
+    }
+}
+
+/** Puts the video in a folder. It takes the look of the brand at once. */
+@Composable
+private fun BrandSheet(project: Project, onClose: () -> Unit, onOpen: (String) -> Unit) = Sheet(onClose) {
+    val tools = LocalTools.current
+    val brands by remember { tools.store.brands }.collectAsStateWithLifecycle(emptyList())
+    var name by rememberSaveable { mutableStateOf("") }
+    Text(stringResource(R.string.brand), Modifier.padding(bottom = 6.dp), style = Type.title)
+    Pick(project.brandId == null, stringResource(R.string.brand_none)) { tools.edit(project.id, Edit.SetBrand(null)) }
+    brands.forEach { brand -> Line(); Pick(project.brandId == brand.id, brand.name) { tools.edit(project.id, Edit.SetBrand(brand)) } }
+    Field(name, { name = it }, stringResource(R.string.brand_new), Modifier.padding(top = 12.dp), stringResource(R.string.brand_name), maxLength = 60)
+    Action(stringResource(R.string.brand_create), {
+        val brand = Brand(name = name.trim(), createdAt = System.currentTimeMillis())
+        tools.scope.launch { tools.store.save(brand); tools.store.edit(project.id, Edit.SetBrand(brand)); onClose(); onOpen(brand.id) }
+    }, Modifier.fillMaxWidth().padding(top = 10.dp), Look.PRIMARY, enabled = name.isNotBlank())
 }
 
 @Composable
@@ -195,10 +237,18 @@ private fun AddSheet(onClose: () -> Unit, onFilm: () -> Unit, onMedia: () -> Uni
 }
 
 @Composable
-private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onBrief: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
+private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onBrief: () -> Unit, onBrand: () -> Unit, onAsks: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
     val tools = LocalTools.current
     val copy = stringResource(R.string.copy_of, project.title)
     Field(project.title, { if (it.isNotBlank()) tools.edit(project.id, Edit.Rename(it)) }, stringResource(R.string.options_name), Modifier.padding(bottom = 10.dp))
+    val brands by remember { tools.store.brands }.collectAsStateWithLifecycle(emptyList())
+    Choice(listOf(Format.VERTICAL to stringResource(R.string.format_vertical), Format.HORIZONTAL to stringResource(R.string.format_horizontal)), project.format, { tools.edit(project.id, Edit.SetFormat(it)) })
+    if (project.format == Format.HORIZONTAL) Quiet(stringResource(R.string.format_text), Modifier.padding(top = 6.dp))
+    Item(stringResource(R.string.brand), detail = brands.find { it.id == project.brandId }?.name ?: stringResource(R.string.brand_none), icon = Icon.Folder, onClick = onBrand, bold = false, chevron = false)
+    Line()
+    val left = project.asks.count { !it.done }
+    Item(stringResource(R.string.asks), detail = if (left > 0) pluralStringResource(R.plurals.control_asks, left, left) else null, icon = Icon.Hist, onClick = onAsks, bold = false, chevron = false)
+    Line()
     if (project.sections.isNotEmpty()) Item(stringResource(R.string.options_template), icon = Icon.Layers, onClick = onTemplate, bold = false, chevron = false)
     if (project.brief != null) { Line(); Item(stringResource(R.string.brief), icon = Icon.List, onClick = onBrief, bold = false, chevron = false) }
     Line()

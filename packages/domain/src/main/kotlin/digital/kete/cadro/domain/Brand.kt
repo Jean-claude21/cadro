@@ -14,11 +14,11 @@ enum class Corner { LEFT, RIGHT }
 
 /** What a brand puts on a video. [tint] colours the ground behind the words, as 0xRRGGBB. */
 @Serializable
-data class Look(val logo: String? = null, val corner: Corner = Corner.RIGHT, val tint: Int? = null)
+data class Dress(val logo: String? = null, val corner: Corner = Corner.RIGHT, val tint: Int? = null)
 
 /** A folder: the videos made for somebody, and how they must look. */
 @Serializable
-data class Brand(val id: String = newId(), val name: String, val look: Look = Look(), val textStyle: TextStyle? = null, val format: Format = Format.VERTICAL, val createdAt: Long = 0)
+data class Brand(val id: String = newId(), val name: String, val dress: Dress = Dress(), val textStyle: TextStyle? = null, val format: Format = Format.VERTICAL, val createdAt: Long = 0)
 
 /** Something the client wants changed. */
 @Serializable

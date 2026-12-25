@@ -3,6 +3,7 @@ package digital.kete.cadro.storage
 import android.content.Context
 import android.util.Log
 import androidx.room.Room
+import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Idea
 import digital.kete.cadro.domain.Project
@@ -34,6 +35,24 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
     val ideas: Flow<List<Idea>> = rows.ideas().map { list -> list.map { Idea(it.id, it.text, it.createdAt) } }
     suspend fun save(idea: Idea) = rows.put(IdeaRow(idea.id, idea.createdAt, idea.text))
     suspend fun deleteIdea(id: String) = rows.dropIdea(id)
+
+    val brands: Flow<List<Brand>> = rows.brands().map { list -> list.mapNotNull { brand(it.document) } }
+    suspend fun brand(id: String?): Brand? = id?.let { rows.brand(it) }?.let { brand(it.document) }
+
+    /** Keeps a brand. When its look changes, its videos follow. */
+    suspend fun save(brand: Brand) {
+        val before = brand(brand.id)
+        rows.put(BrandRow(brand.id, brand.createdAt, json.encodeToString(brand)))
+        if (before != null && (before.dress != brand.dress || before.textStyle != brand.textStyle)) of(brand.id).forEach { edit(it, Edit.SetBrand(brand)) }
+    }
+
+    /** Its videos stay, with the look they have. */
+    suspend fun deleteBrand(id: String) {
+        of(id).forEach { edit(it, Edit.SetBrand(null)) }
+        rows.dropBrand(id)
+    }
+
+    private suspend fun of(brand: String) = rows.allProjects().mapNotNull { read(it.document) }.filter { it.brandId == brand }.map { it.id }
 
     fun project(id: String): Flow<Project?> = rows.project(id).map { row -> row?.let { read(it.document) } }.distinctUntilChanged()
     override suspend fun get(id: String): Project? = rows.read(id)?.let { read(it.document) }
@@ -82,7 +101,8 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
         val documents = all.flatMap { listOfNotNull(it.document, it.previous) }.map(::read)
         // A document that cannot be read may need any file: erase nothing.
         if (documents.any { it == null }) return@withContext 0L
-        media.eraseExcept(documents.flatMap { it!!.files() }.toSet(), now() - minAgeMs)
+        val logos = rows.allBrands().map { brand(it.document) ?: return@withContext 0L }.mapNotNull { it.dress.logo }
+        media.eraseExcept(documents.flatMap { it!!.files() }.toSet() + logos, now() - minAgeMs)
     }
 
     private suspend fun write(project: Project, previous: String?): Project {
@@ -93,10 +113,12 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
 
     private fun read(document: String): Project? = runCatching { json.decodeFromString<Project>(document) }.onFailure { Log.e("Cadro", "unreadable project", it) }.getOrNull()
 
+    private fun brand(document: String): Brand? = runCatching { json.decodeFromString<Brand>(document) }.onFailure { Log.e("Cadro", "unreadable brand", it) }.getOrNull()
+
     fun close() = database.close()
 
     companion object {
-        fun open(context: Context, media: MediaFiles, name: String = "cadro.db") = ProjectStore(Room.databaseBuilder(context, CadroDatabase::class.java, name).addMigrations(IDEAS).build(), media, System::currentTimeMillis)
+        fun open(context: Context, media: MediaFiles, name: String = "cadro.db") = ProjectStore(Room.databaseBuilder(context, CadroDatabase::class.java, name).addMigrations(IDEAS, BRANDS).build(), media, System::currentTimeMillis)
         fun inMemory(context: Context, media: MediaFiles, now: () -> Long = System::currentTimeMillis) =
             ProjectStore(Room.inMemoryDatabaseBuilder(context, CadroDatabase::class.java).build(), media, now)
     }

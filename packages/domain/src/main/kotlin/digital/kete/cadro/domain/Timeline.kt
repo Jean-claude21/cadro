@@ -32,7 +32,7 @@ data class Layer(val sound: Sound, val atMs: Long, val lengthMs: Long)
  * The exact sequence that is played and exported. Playback and export both read this list, so what is
  * seen in the app is what comes out.
  */
-data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: List<Span>, val lowerFilmed: Boolean, val format: Format = Format.VERTICAL, val look: Look = Look()) {
+data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: List<Span>, val lowerFilmed: Boolean, val format: Format = Format.VERTICAL, val dress: Dress = Dress()) {
     val lengthMs: Long get() = shots.lastOrNull()?.endMs ?: 0
 
     /** Where captions go in a shot: never on its text. */
@@ -97,7 +97,7 @@ data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: 
                 else (shot.atMs - voice.atMs + voice.sound.fromMs).let { from -> shot.copy(captions = told.within(from, from + shot.lengthMs)) }
             }
             val speech = voice?.sound?.speech.orEmpty().map { Span(it.fromMs - voice!!.sound.fromMs + voice.atMs, it.toMs - voice.sound.fromMs + voice.atMs) }
-            return Timeline(shots, layers, speech, project.lowerUnderVoice, project.format, project.look)
+            return Timeline(shots, layers, speech, project.lowerUnderVoice, project.format, project.dress)
         }
     }
 }

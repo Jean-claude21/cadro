@@ -2,6 +2,7 @@ package digital.kete.cadro.features.media
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +50,7 @@ import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.SideBySide
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
+import digital.kete.cadro.design.framed
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.design.thumbOf
 import digital.kete.cadro.domain.Edit
@@ -90,7 +91,7 @@ fun Takes(id: String, sectionId: String, paths: TakesPaths) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             key(take.id) {
                 Preview(project, section.copy(takeId = take.id), take, 380, Modifier.align(Alignment.CenterHorizontally)) { height ->
-                    Picture(still(take), Modifier.size((height * 9 / 16).dp, height.dp).clip(Medium), large = true)
+                    Picture(still(take), Modifier.framed(project.format, height.dp).clip(Medium), large = true)
                 }
             }
             Quiet(stringResource(if (inVideo) R.string.takes_in_video else R.string.takes_aside), Modifier.align(Alignment.CenterHorizontally).padding(vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -112,7 +113,8 @@ fun Takes(id: String, sectionId: String, paths: TakesPaths) {
 @Composable
 fun Compare(id: String, sectionId: String, first: String, onBack: () -> Unit) {
     val tools = LocalTools.current
-    val section = project(id).value?.let { it.section(sectionId) ?: return LaunchedEffect(Unit) { onBack() } } ?: return
+    val project = project(id).value ?: return
+    val section = project.section(sectionId) ?: return LaunchedEffect(Unit) { onBack() }
     val kept = section.take
     if (kept == null || section.takes.size < 2) return LaunchedEffect(Unit) { onBack() }
     var looked by rememberSaveable { mutableStateOf(first) }
@@ -131,9 +133,9 @@ fun Compare(id: String, sectionId: String, first: String, onBack: () -> Unit) {
                 pair.mapNotNull { one -> section.takes.firstOrNull { it.id == one } }.forEach { take ->
                     val inVideo = take.id == kept.id
                     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(9 / 16f).clip(Medium).background(palette.soft)) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(project.format.width / project.format.height.toFloat()).clip(Medium).background(palette.soft)) {
                             Picture(still(take), Modifier.fillMaxSize())
-                            if (take.kind != TakeKind.PICTURE) key(take.id, again) { LoopingVideo(Uri.fromFile(File(take.file)), Modifier.fillMaxSize(), fromMs = take.startMs, lengthMs = take.keptMs) }
+                            if (take.kind != TakeKind.PICTURE) key(take.id, again) { LoopingVideo(Uri.fromFile(File(take.shownFile)), Modifier.fillMaxSize(), fromMs = take.startMs, lengthMs = take.keptMs) }
                         }
                         Text(stringResource(R.string.take_n, section.takes.indexOf(take) + 1), style = Type.strong)
                         Quiet(stringResource(if (inVideo) R.string.compare_in_video else R.string.compare_aside))
@@ -161,4 +163,4 @@ internal fun TakeRow(section: Section, shown: String?, onPick: (String) -> Unit)
     }
 }
 
-private fun still(take: Take) = if (take.kind == TakeKind.PICTURE) File(take.file) else thumbOf(take.file)
+private fun still(take: Take) = if (take.kind == TakeKind.PICTURE) File(take.file) else thumbOf(take.shownFile)

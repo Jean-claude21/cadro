@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import digital.kete.cadro.design.SideBySide
 import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
+import digital.kete.cadro.design.framed
 import digital.kete.cadro.design.thumbOf
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Project
@@ -71,6 +71,7 @@ interface AdjustPaths {
     fun replace(section: String)
     fun retake(section: String)
     fun takes(section: String)
+    fun behind(section: String)
 }
 
 /** What fills a section: its framing, its part, its length. Every change is kept at once and can be undone by another. */
@@ -90,7 +91,7 @@ fun Adjust(id: String, sectionId: String, paths: AdjustPaths) {
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             Preview(project, section, take, if (picture || take.kind == TakeKind.IMPORTED) 320 else 280, Modifier.align(Alignment.CenterHorizontally)) {
-                Crop(if (picture) File(take.file) else thumbOf(take.file), framing, { framing = it }, ::frame, stringResource(R.string.crop_hint), it.dp)
+                Crop(if (picture) File(take.file) else thumbOf(take.shownFile), framing, { framing = it }, ::frame, stringResource(R.string.crop_hint), it.dp, format = project.format)
             }
             Quiet(stringResource(R.string.crop_hint), Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
             if (take.kind != TakeKind.FILMED) {
@@ -101,7 +102,7 @@ fun Adjust(id: String, sectionId: String, paths: AdjustPaths) {
                 Item(stringResource(R.string.section_time), trail = { TimeStepper(id, section) })
                 Line()
                 Item(stringResource(R.string.crop_drift), detail = stringResource(R.string.crop_drift_text), trail = { Toggle(take.drift, stringResource(R.string.crop_drift), { tools.edit(id, Edit.SetDrift(sectionId, it)) }) })
-            } else Trimming(id, section, take) { paths.takes(sectionId) }
+            } else Trimming(id, section, take, { paths.takes(sectionId) }) { paths.behind(sectionId) }
         }
         Foot {
             SideBySide({
@@ -120,7 +121,7 @@ internal fun Preview(project: Project, section: Section, take: Take, height: Int
     val alone = remember(section, project.textStyle, project.showTexts) { Timeline.of(project.copy(sections = listOf(section), sounds = emptyList())) }
     LaunchedEffect(alone) { player.show(alone, 0) }
     LaunchedEffect(player.ended) { if (player.ended) watching = false }
-    if (watching) Box(Modifier.size((height * 9 / 16).dp, height.dp)) { Playing(player, alone, inPage = true) } else still(height)
+    if (watching) Box(Modifier.framed(project.format, height.dp)) { Playing(player, alone, inPage = true) } else still(height)
     if (take.kind != TakeKind.PICTURE || take.drift) IconAction(
         if (watching) Icon.Pause else Icon.Play, stringResource(if (watching) R.string.pause else R.string.video_play),
         { if (watching) { player.pause(); watching = false } else { watching = true; player.seek(0); player.play() } },
@@ -129,7 +130,7 @@ internal fun Preview(project: Project, section: Section, take: Take, height: Int
 }
 
 @Composable
-private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Unit) {
+private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Unit, onBehind: () -> Unit) {
     val tools = LocalTools.current
     var from by remember(take.id, take.startMs) { mutableLongStateOf(take.startMs) }
     // What was kept when the page opened, so that a cut can be taken back.
@@ -157,6 +158,7 @@ private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Un
         Item(stringResource(R.string.section_time), trail = { TimeStepper(id, section) })
         Text(stringResource(R.string.take_slide), style = Type.strong)
         PartPicker(take.lengthMs, from, take.keptMs, { from = it }, { tools.edit(id, Edit.Trim(section.id, from, take.keptMs)) }, stringResource(R.string.take_start), long(from)) { Filmstrip(take.file, take.lengthMs) }
+        Item(stringResource(R.string.behind), detail = behindName(take.scene?.backdrop), icon = Icon.Person, onClick = onBehind)
         // The end signal is short; the spoken words last longer than a second.
         if (take.silences.any { it.toMs - it.fromMs >= SECOND }) Item(
             stringResource(R.string.take_word), detail = stringResource(R.string.take_word_text),

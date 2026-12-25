@@ -2,6 +2,8 @@ package digital.kete.cadro.features.filming
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.hardware.display.DisplayManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -40,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -51,12 +55,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import digital.kete.cadro.R
-import digital.kete.cadro.ui.DarkScreen
 import digital.kete.cadro.camera.CameraPicture
 import digital.kete.cadro.design.Action
 import digital.kete.cadro.design.Ask
@@ -77,10 +81,12 @@ import digital.kete.cadro.design.Tag
 import digital.kete.cadro.design.Thumb
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.palette
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.filming.Advice
 import digital.kete.cadro.domain.voice.Order
 import digital.kete.cadro.domain.voice.Phrases
+import digital.kete.cadro.ui.DarkScreen
 import digital.kete.cadro.ui.GuideSheet
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.language
@@ -124,6 +130,7 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
     if (session == null) return@DarkScreen Box(Modifier.fillMaxSize().background(Color.Black))
     val state by session.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.stage) { if (state.stage == Stage.Finished) paths.finished(director?.chained == true) }
+    Turning(activity, state.project?.format == Format.HORIZONTAL, state.live) { model.camera.turned = it }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var guiding by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -147,7 +154,9 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
             ),
         )
         val view = View(state, around, session, model, paths, batch, guide, directing, { director?.hold() }) { choosing = true }
-        val large = LocalDensity.current.fontScale > 1.3f
+        val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+        val large = LocalDensity.current.fontScale > 1.3f || wide
+        view.wide = wide
         if (large) view.helps = { Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, compact = true) }
         when (val stage = state.stage) {
             Stage.Ready -> if (asked == false) AskGuide(paths::leave, model::answer)
@@ -182,6 +191,29 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
 /** White text must be readable over any picture, even a white wall: the veil is thick from where the text begins. */
 private fun veil(from: Float) = Brush.verticalGradient(0f to Color(0xB8000000), from * .5f to Color(0x33000000), from * .75f to Color(0x33000000), from to Color(0x94000000), .74f to Color(0xD9000000))
 
+/** A lying video is filmed with the phone lying, on either side. Nothing turns while the camera records. */
+@Composable
+private fun Turning(activity: Activity?, lying: Boolean, live: Boolean, onTurned: (Int) -> Unit) {
+    val context = LocalContext.current
+    if (activity == null) return
+    DisposableEffect(activity, lying, live) {
+        activity.requestedOrientation = if (!lying) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else if (live) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        onDispose { }
+    }
+    DisposableEffect(activity) {
+        val screens = context.getSystemService(DisplayManager::class.java)
+        fun read() = onTurned(ContextCompat.getDisplayOrDefault(context).rotation)
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(id: Int) = Unit
+            override fun onDisplayRemoved(id: Int) = Unit
+            override fun onDisplayChanged(id: Int) = read()
+        }
+        read()
+        screens.registerDisplayListener(listener, null)
+        onDispose { screens.unregisterDisplayListener(listener); activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    }
+}
+
 /** The screen stays on while filming, and goes nearly dark while waiting. */
 @Composable
 private fun Awake(activity: Activity?, asleep: Boolean) {
@@ -202,6 +234,8 @@ data class Batched(val title: String, val at: Int, val of: Int, val chained: Boo
 private class View(val state: Filming, val around: Around, val session: Session, val model: FilmingModel, val paths: FilmPaths, val batch: Batched?, val guide: Guide, val directing: Directing, val onHold: () -> Unit, val onChoose: () -> Unit) {
     /** With large letters, there is no room beside the words: the helps go to the top. */
     var helps: (@Composable () -> Unit)? = null
+    /** The phone lies: words on one side, what is touched on the other. */
+    var wide = false
     private val project get() = state.project
     private val section get() = state.section
 
@@ -223,12 +257,18 @@ private class View(val state: Filming, val around: Around, val session: Session,
         }
     }
 
-    @Composable private fun Screen(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding(), content = content)
+    /** [hands]: what is touched, under the words, or beside them when the phone lies. */
+    @Composable private fun Screen(hands: @Composable () -> Unit, words: @Composable ColumnScope.() -> Unit) =
+        if (wide) Row(Modifier.fillMaxSize().safeDrawingPadding(), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 14.dp), content = words)
+            Column(Modifier.width(300.dp)) { hands() }
+        } else Column(Modifier.fillMaxSize().safeDrawingPadding()) { Column(Modifier.weight(1f), content = words); hands() }
+    @Composable private fun big() = if (wide) Modifier.heightIn(max = 130.dp) else Modifier
     @Composable private fun ColumnScope.Space() = Spacer(Modifier.weight(1f))
     @Composable private fun Text1(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) = Text(text, modifier.padding(top = 6.dp), style = Type.info, textAlign = align)
 
     @Composable
-    fun Ready() = Screen {
+    fun Ready() = Screen({ Controls() }) {
         Top(); Space()
         val advice = directing.advice
         val line = directing.line
@@ -252,7 +292,6 @@ private class View(val state: Filming, val around: Around, val session: Session,
             if (planned == null) { Text1(stringResource(R.string.film_or_touch)); Times() }
             else if (planned.pictureFits) Action(stringResource(R.string.film_picture_instead), { paths.fill(planned.id) }, Modifier.padding(top = 14.dp), icon = Icon.Photo, fill = palette.soft)
         }
-        Controls()
     }
 
     @Composable
@@ -285,20 +324,27 @@ private class View(val state: Filming, val around: Around, val session: Session,
 
     /** The next section starts by itself, unless somebody says stop. */
     @Composable
-    fun Between(left: Int) = Screen {
+    fun Between(left: Int) = Screen({
+        Foot(line = false) { SideBySide({ Action(stringResource(R.string.between_wait), onHold, it, icon = Icon.Pause, fill = palette.soft) }) { Action(stringResource(R.string.video_film), { session.film() }, it, Look.PRIMARY) } }
+    }) {
         Top()
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             Text1(stringResource(R.string.between_next))
             Text(name(), style = Type.name, textAlign = TextAlign.Center)
-            Huge("$left", modifier = Modifier.padding(vertical = 12.dp))
+            Huge("$left", modifier = big().padding(vertical = if (wide) 2.dp else 12.dp))
             directing.advice?.let { Tell(model.phrase(Line.Fix(it)), true, guide.on) } ?: section?.tip?.takeIf { it.isNotEmpty() }?.let { Text1(it, align = TextAlign.Center) }
         }
-        Foot(line = false) { SideBySide({ Action(stringResource(R.string.between_wait), onHold, it, icon = Icon.Pause, fill = palette.soft) }) { Action(stringResource(R.string.video_film), { session.film() }, it, Look.PRIMARY) } }
     }
 
     /** The voice cannot be used: the button takes the place, to be hit with an elbow, without looking. */
     @Composable
-    fun ByTouch() = Screen {
+    fun ByTouch() = Screen({
+        Foot(Modifier.padding(top = 8.dp), line = false) {
+            val label = stringResource(R.string.film_touch_here)
+            Box(Modifier.fillMaxWidth().heightIn(min = 170.dp).clip(Small).background(palette.red).clickable(role = Role.Button) { session.film() }, Alignment.Center) { Text(label, color = Color.White, style = Type.page, textAlign = TextAlign.Center) }
+            Action(stringResource(R.string.film_choose), onChoose, Modifier.fillMaxWidth(), Look.GHOST, Icon.List)
+        }
+    }) {
         Top(); Space()
         Column(Modifier.padding(horizontal = 20.dp)) {
             directing.advice?.let { Tell(model.phrase(Line.Fix(it)), true, guide.on, Modifier.padding(bottom = 14.dp)) }
@@ -310,22 +356,16 @@ private class View(val state: Filming, val around: Around, val session: Session,
             section?.let { planned -> Text1(long(planned.plannedMs)); if (planned.tip.isNotEmpty()) Text(planned.tip, style = Type.info) } ?: Times()
             section?.takeIf { it.pictureFits }?.let { Action(stringResource(R.string.film_picture_instead), { paths.fill(it.id) }, Modifier.padding(top = 14.dp), icon = Icon.Photo, fill = palette.soft) }
         }
-        Foot(Modifier.padding(top = 8.dp), line = false) {
-            val label = stringResource(R.string.film_touch_here)
-            Box(Modifier.fillMaxWidth().heightIn(min = 170.dp).clip(Small).background(palette.red).clickable(role = Role.Button) { session.film() }, Alignment.Center) { Text(label, color = Color.White, style = Type.page, textAlign = TextAlign.Center) }
-            Action(stringResource(R.string.film_choose), onChoose, Modifier.fillMaxWidth(), Look.GHOST, Icon.List)
-        }
     }
 
     @Composable
-    fun Counting(left: Int) = Screen {
+    fun Counting(left: Int) = Screen({ Foot(line = false) { Action(stringResource(R.string.cancel), session::cancel, Modifier.fillMaxWidth(), fill = palette.soft) } }) {
         Top()
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-            Huge("$left", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-            Text(name(), Modifier.padding(top = 24.dp), style = Type.name, textAlign = TextAlign.Center)
+            Huge("$left", modifier = big().semantics { liveRegion = LiveRegionMode.Assertive })
+            Text(name(), Modifier.padding(top = if (wide) 6.dp else 24.dp), style = Type.name, textAlign = TextAlign.Center)
             section?.let { Text1(long(it.plannedMs)) }
         }
-        Foot(line = false) { Action(stringResource(R.string.cancel), session::cancel, Modifier.fillMaxWidth(), fill = palette.soft) }
     }
 
     @Composable
@@ -336,21 +376,25 @@ private class View(val state: Filming, val around: Around, val session: Session,
 
     @Composable
     private fun Running(color: Color, ink: Color, title: String, figure: String, info: String, stop: String, figureColor: Color) = Box(Modifier.fillMaxSize().border(8.dp, color)) {
-        Screen {
+        Screen({ Foot(Modifier.padding(horizontal = 4.dp), line = false) { Action(stop, session::stop, Modifier.fillMaxWidth(), if (figureColor == Color.White) Look.PLAIN else Look.PRIMARY, fill = if (figureColor == Color.White) palette.soft else null) } }) {
             Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).clip(Small).background(color).padding(14.dp, 7.dp).semantics(true) { liveRegion = LiveRegionMode.Assertive }, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                 Box(Modifier.size(12.dp).clip(CircleShape).background(ink))
                 Text(title, color = ink, style = Type.title)
             }
             Space()
-            Huge(figure, figureColor, Modifier.fillMaxWidth())
+            Huge(figure, figureColor, big().fillMaxWidth())
             Text(info, Modifier.fillMaxWidth().padding(20.dp, 10.dp), style = Type.info.copy(fontWeight = Type.strong.fontWeight), textAlign = TextAlign.Center)
-            Foot(Modifier.padding(horizontal = 4.dp), line = false) { Action(stop, session::stop, Modifier.fillMaxWidth(), if (figureColor == Color.White) Look.PLAIN else Look.PRIMARY, fill = if (figureColor == Color.White) palette.soft else null) }
         }
     }
 
     @Composable
-    fun Kept(canContinue: Boolean) = Screen {
-        Top(); Space()
+    fun Kept(canContinue: Boolean) = Screen({
+        Foot(line = false) {
+            SideBySide({ Action(stringResource(R.string.film_retake), session::again, it, icon = Icon.Undo, fill = palette.soft) }) { Action(stringResource(R.string.film_next), { session.next() }, it, Look.PRIMARY) }
+        }
+    }) {
+        if (!wide) Top()
+        Space()
         val voice = around.hearing == Hearing.ON
         val words = words()
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -374,9 +418,6 @@ private class View(val state: Filming, val around: Around, val session: Session,
                 if (canContinue) { Line(); Choice(voice, words.word(Order.CONTINUE), stringResource(R.string.film_continue), stringResource(R.string.try_continue), session::carryOn) }
             }
         }
-        Foot(line = false) {
-            SideBySide({ Action(stringResource(R.string.film_retake), session::again, it, icon = Icon.Undo, fill = palette.soft) }) { Action(stringResource(R.string.film_next), { session.next() }, it, Look.PRIMARY) }
-        }
     }
 
     @Composable
@@ -388,16 +429,17 @@ private class View(val state: Filming, val around: Around, val session: Session,
         }
 
     @Composable
-    fun Interrupted() = Screen {
+    fun Interrupted() = Screen({
+        Foot(Modifier.padding(top = 14.dp), line = false) {
+            Action(stringResource(R.string.film_cut_again), session::again, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Undo)
+            Action(stringResource(R.string.film_later), paths::leave, Modifier.fillMaxWidth(), Look.GHOST)
+        }
+    }) {
         Space()
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(stringResource(R.string.film_cut_title), style = Type.big)
             Text1(stringResource(R.string.film_cut_text, name()), Modifier.padding(bottom = 18.dp))
             project?.let { Band(it, height = 40.dp, now = state.sectionId) }
-        }
-        Foot(Modifier.padding(top = 14.dp), line = false) {
-            Action(stringResource(R.string.film_cut_again), session::again, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Undo)
-            Action(stringResource(R.string.film_later), paths::leave, Modifier.fillMaxWidth(), Look.GHOST)
         }
     }
 
@@ -420,9 +462,9 @@ private class View(val state: Filming, val around: Around, val session: Session,
     fun Asleep() = Column(Modifier.fillMaxSize().background(Color.Black).clickable(role = Role.Button) { model.touch() }.safeDrawingPadding().padding(18.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Glyph(Icon.Mic, 40.dp)
         Text1(stringResource(R.string.try_listening))
-        Text(name(), Modifier.padding(top = 34.dp, bottom = 8.dp), style = Type.name, textAlign = TextAlign.Center)
+        Text(name(), Modifier.padding(top = if (wide) 12.dp else 34.dp, bottom = 8.dp), style = Type.name, textAlign = TextAlign.Center)
         Text(stringResource(R.string.say, if (section != null) words().film else words().film(5).let { it.replace(it.split(" ")[1], "5") }), style = Type.info)
-        Text(stringResource(R.string.film_asleep), Modifier.padding(top = 56.dp), color = palette.text2)
+        Text(stringResource(R.string.film_asleep), Modifier.padding(top = if (wide) 12.dp else 56.dp), color = palette.text2)
     }
 }
 

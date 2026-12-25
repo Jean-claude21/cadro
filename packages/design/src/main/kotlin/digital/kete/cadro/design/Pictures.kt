@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,12 +32,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.TakeKind
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** The small picture that stands for a media file. The media package writes it next to the file. */
 fun thumbOf(file: String) = File("$file.thumb.jpg")
@@ -67,7 +70,7 @@ fun Thumb(section: Section, number: Int, modifier: Modifier = Modifier.size(52.d
     val take = section.take
     if (take == null) return Box(modifier.dashed(palette.dash, 8.dp), Alignment.Center) { Figure("$number", color = palette.text2) }
     Box(modifier.clip(Medium)) {
-        Picture(thumbOf(take.file), Modifier.fillMaxSize())
+        Picture(thumbOf(take.shownFile), Modifier.fillMaxSize())
         if (badge) Box(Modifier.align(Alignment.BottomStart).padding(4.dp).size(21.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xD6121212)), Alignment.Center) {
             Glyph(if (take.kind == TakeKind.PICTURE) Icon.Photo else Icon.Camera, 13.dp, Color.White)
         }
@@ -95,7 +98,7 @@ private fun BandBlock(section: Section, modifier: Modifier, now: Boolean, onPick
             else -> Modifier
         },
     )) {
-        if (take != null) Picture(thumbOf(take.file), Modifier.fillMaxSize().padding(if (now) 2.dp else 0.dp))
+        if (take != null) Picture(thumbOf(take.shownFile), Modifier.fillMaxSize().padding(if (now) 2.dp else 0.dp))
         if (section.overMs > 0) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(palette.orange))
     }
 }
@@ -109,9 +112,13 @@ fun Rhythm(seconds: List<Int>, modifier: Modifier = Modifier, height: Dp = 20.dp
     seconds.forEach { Box(Modifier.weight(it.toFloat()).fillMaxHeight().dashed(palette.dash, 3.dp)) }
 }
 
-/** A vertical picture of the video, with whatever is drawn over it. */
+/** The shape of the video: [long] is its longest side, less when there is no room. */
+fun Modifier.framed(format: Format, long: Dp): Modifier =
+    if (format == Format.VERTICAL) size(long * 9 / 16, long) else widthIn(max = long).fillMaxWidth().aspectRatio(16 / 9f)
+
+/** A picture of the video, with whatever is drawn over it. */
 @Composable
-fun Frame(file: File?, height: Dp, modifier: Modifier = Modifier, inner: @Composable BoxScope.() -> Unit = {}) = Box(modifier.size(height * 9 / 16, height).clip(Medium).background(Color(0xFF111111))) {
+fun Frame(file: File?, height: Dp, modifier: Modifier = Modifier, format: Format = Format.VERTICAL, inner: @Composable BoxScope.() -> Unit = {}) = Box(modifier.framed(format, height).clip(Medium).background(Color(0xFF111111))) {
     Picture(file, Modifier.fillMaxSize(), large = true)
     inner()
 }

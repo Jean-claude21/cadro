@@ -25,7 +25,7 @@ data class Project(
     val format: Format = Format.VERTICAL,
     val transition: Transition = Transition.CUT,
     val brandId: String? = null,
-    val look: Look = Look(),
+    val dress: Dress = Dress(),
     /** Changes the client asked for. */
     val asks: List<Ask> = emptyList(),
     /** Everything that was ever exported, latest first. */
