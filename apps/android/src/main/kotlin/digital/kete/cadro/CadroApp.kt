@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import digital.kete.cadro.camera.PhoneCamera
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.filming.Projects
+import digital.kete.cadro.media.Importer
 import digital.kete.cadro.media.Thumbs
 import digital.kete.cadro.storage.MediaFiles
 import digital.kete.cadro.storage.ProjectStore
@@ -27,6 +28,7 @@ class Tools(private val app: Application) {
     val store = ProjectStore.open(app, media)
     val settings = SettingsStore(app)
     val voice = Voice(app)
+    val importer = Importer(app, media::create)
 
     /** The store, plus the small picture of each new take. */
     val projects = object : Projects {

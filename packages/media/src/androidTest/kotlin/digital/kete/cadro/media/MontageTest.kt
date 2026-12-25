@@ -1,0 +1,220 @@
+package digital.kete.cadro.media
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import androidx.test.platform.app.InstrumentationRegistry
+import digital.kete.cadro.domain.Framing
+import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.Sound
+import digital.kete.cadro.domain.SoundRole
+import digital.kete.cadro.domain.Span
+import digital.kete.cadro.domain.Take
+import digital.kete.cadro.domain.TakeKind
+import digital.kete.cadro.domain.TextPosition
+import digital.kete.cadro.domain.TextStyle
+import digital.kete.cadro.domain.Timeline
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Exports for real, then looks at and listens to the file that comes out. */
+class MontageTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val folder = File(context.cacheDir, "montage").apply { deleteRecursively(); mkdirs() }
+    private var number = 0
+    private fun file(extension: String) = File(folder, "${number++}.$extension")
+
+    @After fun clean() { folder.deleteRecursively() }
+
+    /** Red on the left, blue on the right; a green band on top. */
+    private fun picture(w: Int, h: Int, extension: String = "jpg"): File = file(extension).also { file ->
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val paint = Paint()
+        Canvas(bitmap).apply {
+            drawColor(Color.BLUE)
+            drawRect(0f, 0f, w / 2f, h.toFloat(), paint.apply { color = Color.RED })
+            drawRect(0f, 0f, w.toFloat(), h / 8f, paint.apply { color = Color.GREEN })
+        }
+        file.outputStream().use { bitmap.compress(if (extension == "png") Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 95, it) }
+    }
+
+    private fun tone(seconds: Int, loud: Float = .5f, rate: Int = 44_100): File = file("wav").also { file ->
+        val samples = seconds * rate
+        val data = ByteBuffer.allocate(44 + samples * 2).order(ByteOrder.LITTLE_ENDIAN)
+        data.put("RIFF".toByteArray()).putInt(36 + samples * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(samples * 2)
+        repeat(samples) { data.putShort((sin(2 * PI * 440 * it / rate) * loud * 32767).toInt().toShort()) }
+        file.writeBytes(data.array())
+    }
+
+    private fun shown(file: File, ms: Long, framing: Framing = Framing(), text: String = "", drift: Boolean = false) = Take(kind = TakeKind.PICTURE, file = file.path, lengthMs = 0, keptMs = ms, framing = framing, drift = drift).let {
+        Section(name = "a", plannedMs = ms, takes = listOf(it), takeId = it.id, text = text)
+    }
+
+    private fun filmed(file: File, length: Long, start: Long, kept: Long, silences: List<Span> = emptyList(), muted: Boolean = false) =
+        Take(kind = TakeKind.FILMED, file = file.path, lengthMs = length, startMs = start, keptMs = kept, silences = silences).let { Section(name = "v", plannedMs = kept, takes = listOf(it), takeId = it.id, muted = muted) }
+
+    private fun project(vararg sections: Section, sounds: List<Sound> = emptyList(), style: TextStyle = TextStyle.LABEL) = Project(title = "t", createdAt = 0, sections = sections.toList(), sounds = sounds, textStyle = style)
+
+    private fun export(project: Project, withTexts: Boolean = true): File = file("mp4").also { runBlocking { Exporter(context).export(Timeline.of(project, withTexts), it) { } } }
+
+    private fun info(file: File, key: Int) = MediaMetadataRetriever().run { try { setDataSource(file.path); extractMetadata(key) } finally { release() } }
+    private fun length(file: File) = info(file, MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+    private fun frame(file: File, ms: Long): Bitmap = MediaMetadataRetriever().run { try { setDataSource(file.path); getFrameAtTime(ms * 1_000, MediaMetadataRetriever.OPTION_CLOSEST)!! } finally { release() } }
+    private fun Bitmap.at(x: Float, y: Float) = getPixel((x * (width - 1)).toInt(), (y * (height - 1)).toInt())
+    private fun like(expected: Int, found: Int) = assertTrue("wanted ${Integer.toHexString(expected)}, found ${Integer.toHexString(found)}", abs(Color.red(expected) - Color.red(found)) < 70 && abs(Color.green(expected) - Color.green(found)) < 70 && abs(Color.blue(expected) - Color.blue(found)) < 70)
+    private fun loudness(file: File, from: Long, to: Long): Float = runBlocking { Levels.of(file.path) }.let { all -> all.subList((from / Levels.STEP_MS).toInt(), (to / Levels.STEP_MS).toInt().coerceAtMost(all.size)) }.average().toFloat()
+
+    /** Two clips cut from longer files, then a picture: the player must reach the end by itself. */
+    @Test fun playingGoesFromOneClipToTheNext() {
+        val clip = export(project(shown(picture(1080, 1920), 6_000, drift = true)))
+        frame(export(project(filmed(clip, 6_000, 1_000, 2_000))), 500).let { like(Color.RED, it.at(.1f, .6f)); like(Color.BLUE, it.at(.85f, .6f)); like(Color.GREEN, it.at(.2f, .03f)) }
+        val video = project(filmed(clip, 6_000, 1_800, 3_000), filmed(clip, 6_000, 1_500, 3_000), shown(picture(1080, 1920), 1_000))
+        val reader = android.media.ImageReader.newInstance(720, 1280, android.graphics.PixelFormat.RGBA_8888, 3)
+        var seen: Bitmap? = null
+        val screen = reader.surface
+        val main = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val player = ProjectPlayer(context, true)
+        main.runOnMainSync { player.open(); player.player!!.setVideoSurface(screen, androidx.media3.common.util.Size(720, 1280)); player.show(Timeline.of(video), 0); player.play() }
+        val limit = System.currentTimeMillis() + 40_000
+        var ended = false
+        while (!ended && System.currentTimeMillis() < limit) { Thread.sleep(60)
+            reader.acquireLatestImage()?.use { image ->
+                val plane = image.planes[0]
+                if (seen == null) seen = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(plane.buffer) }
+            }
+            main.runOnMainSync { player.follow(); ended = player.ended } }
+        val at = player.positionMs
+        main.runOnMainSync { player.close() }
+        assertTrue("stopped at $at ms, failed: ${player.failed}", ended)
+        seen!!.let {
+            it.compress(Bitmap.CompressFormat.PNG, 90, File(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: folder.path, "playing.png").apply { parentFile!!.mkdirs() }.outputStream())
+            like(Color.RED, it.at(.1f, .6f)); like(Color.BLUE, it.at(.85f, .6f)); like(Color.GREEN, it.at(.2f, .03f))
+        }
+    }
+
+    @Test fun theShapeOfASoundIsRead() {
+        val all = runBlocking { Levels.of(tone(2).path) }
+        assertTrue("$all", all.size in 38..41 && all.drop(2).dropLast(2).all { it > .1f })
+    }
+
+    @Test fun picturesFillTheVerticalFrameAsTheyWereCropped() {
+        val wide = picture(1600, 900)
+        val tall = picture(400, 1600)
+        val out = export(project(shown(wide, 1_000, Framing(1f, -1f, 0f)), shown(wide, 1_000, Framing(1f, 1f, 0f)), shown(wide, 1_000), shown(tall, 1_000, Framing(1f, 0f, -1f)), shown(tall, 1_000, Framing(1f, 0f, 1f)), shown(tall, 1_000, Framing(2f, 0f, -1f))))
+        assertEquals("1080x1920", frame(out, 100).run { "${width}x$height" })
+        assertTrue("length ${length(out)}", abs(length(out) - 6_000) < 200)
+        frame(out, 500).let { like(Color.RED, it.at(.1f, .6f)); like(Color.RED, it.at(.9f, .6f)) }
+        frame(out, 1_500).let { like(Color.BLUE, it.at(.1f, .6f)); like(Color.BLUE, it.at(.9f, .6f)) }
+        frame(out, 2_500).let { like(Color.RED, it.at(.1f, .6f)); like(Color.BLUE, it.at(.9f, .6f)); like(Color.GREEN, it.at(.5f, .03f)) }
+        // Moved up: the top of the picture shows. Moved down: it does not.
+        frame(out, 3_500).let { like(Color.GREEN, it.at(.5f, .1f)); like(Color.RED, it.at(.1f, .5f)) }
+        frame(out, 4_500).let { like(Color.RED, it.at(.1f, .05f)); like(Color.BLUE, it.at(.9f, .05f)) }
+        frame(out, 5_500).let { like(Color.GREEN, it.at(.5f, .5f)); like(Color.RED, it.at(.1f, .95f)) }
+    }
+
+    @Test fun aPictureMovesGentlyOnlyWhenAsked() {
+        val picture = picture(1080, 1920)
+        // The green band ends at 12.5 % of the height, and at 9.9 % once the picture has come closer.
+        val moving = export(project(shown(picture, 3_000, drift = true)))
+        like(Color.GREEN, frame(moving, 100).at(.2f, .112f)); like(Color.RED, frame(moving, 2_900).at(.2f, .112f))
+        val still = export(project(shown(picture, 3_000)))
+        like(Color.GREEN, frame(still, 100).at(.2f, .112f)); like(Color.GREEN, frame(still, 2_900).at(.2f, .112f))
+    }
+
+    @Test fun textsAreBurnedOnlyWhenAsked() {
+        val project = project(shown(picture(1080, 1920), 1_000, text = "Hello there"), shown(picture(1080, 1920), 1_000))
+        val with = export(project)
+        fun white(bitmap: Bitmap, from: Float, to: Float) = (0..60).sumOf { y -> (0..60).count { x -> bitmap.at(x / 60f, from + (to - from) * y / 60f).let { Color.red(it) > 200 && Color.green(it) > 200 && Color.blue(it) > 200 } } }
+        assertTrue(white(frame(with, 500), .7f, .85f) > 100)
+        assertEquals(0, white(frame(with, 1_500), .7f, .85f))
+        assertEquals(0, white(frame(export(project, false), 500), .7f, .85f))
+        val top = project.copy(sections = project.sections.map { it.copy(textPosition = TextPosition.TOP) })
+        frame(export(top), 500).let { assertTrue(white(it, .08f, .2f) > 100); assertEquals(0, white(it, .7f, .85f)) }
+    }
+
+    @Test fun soundsAreHeardWhereTheyShouldBe() {
+        // A video with a steady tone, as if it had been filmed.
+        val source = export(project(shown(picture(1080, 1920), 6_000), sounds = listOf(Sound(role = SoundRole.MUSIC, file = tone(6).path, lengthMs = 6_000))))
+        assertTrue("source is silent", loudness(source, 500, 5_500) > .2f)
+        val quiet = file("wav").also { q -> tone(6, .0001f).copyTo(q) }
+        val project = project(
+            filmed(source, 6_000, 1_000, 3_000, listOf(Span(2_000, 3_000))), filmed(source, 6_000, 0, 1_000, muted = true), shown(picture(500, 500), 1_000), filmed(source, 6_000, 0, 3_000),
+            // Speaks (silently here) from 6 to 7 s.
+            sounds = listOf(Sound(role = SoundRole.VOICE, file = quiet.path, lengthMs = 6_000, atMs = 5_000, speech = listOf(Span(1_000, 2_000)))),
+        )
+        val out = export(project)
+        assertTrue("length ${length(out)}", abs(length(out) - 8_000) < 200)
+        val full = loudness(out, 200, 800)
+        assertTrue("start $full", full > .2f)
+        assertTrue("the silenced word", loudness(out, 1_150, 1_850) < .02f)
+        assertTrue("sound is back", loudness(out, 2_150, 2_850) > .2f)
+        assertTrue("muted section", loudness(out, 3_150, 3_850) < .02f)
+        assertTrue("picture", loudness(out, 4_150, 4_850) < .02f)
+        assertEquals("under the voice", full * Timeline.LOW, loudness(out, 6_150, 6_850), full * .1f)
+        assertTrue("after the voice", loudness(out, 7_350, 7_850) > full * .8f)
+    }
+
+    @Test fun musicTakesTheChosenPartAndFadesOut() {
+        val out = export(project(shown(picture(300, 900), 5_000), sounds = listOf(Sound(role = SoundRole.MUSIC, file = tone(12, rate = 48_000).path, lengthMs = 12_000, fromMs = 3_000, volume = 50, fadeOut = true))))
+        assertTrue("length ${length(out)}", abs(length(out) - 5_000) < 200)
+        val full = loudness(out, 500, 3_000)
+        assertEquals(.5f * .5f / 1.414f, full, .04f)
+        assertTrue(loudness(out, 4_600, 4_900) < full * .35f)
+    }
+
+    @Test fun whatIsImportedIsCopiedAndReadable() = runBlocking {
+        val importer = Importer(context) { file(it) }
+        val png = picture(3_000, 2_000, "png")
+        val picture = importer.take(Uri.fromFile(png), 2_000)!!
+        assertTrue(png.delete() && File(picture.file).exists() && File("${picture.file}.thumb.jpg").exists())
+        assertEquals(2_000L, picture.keptMs)
+        val broken = file("jpg").apply { writeText("not a picture") }
+        assertNull(importer.take(Uri.fromFile(broken), 2_000))
+        val music = importer.music(Uri.fromFile(tone(3)))
+        assertNotNull(music)
+        assertEquals(3_000.0, music!!.lengthMs.toDouble(), 100.0)
+        assertNull(importer.music(Uri.fromFile(broken)))
+        assertNull(importer.music(Uri.fromFile(File(picture.file))))
+    }
+
+    @Test fun usualMusicFilesAreHeard() = runBlocking {
+        val importer = Importer(context) { file(it) }
+        val given = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
+        listOf("mp3", "m4a", "ogg").forEach { kind ->
+            val copy = file(kind).also { to -> given.open("tone.$kind").use { from -> to.outputStream().use(from::copyTo) } }
+            val music = importer.music(Uri.fromFile(copy))
+            assertNotNull(kind, music)
+            assertEquals(kind, 3_000.0, music!!.lengthMs.toDouble(), 150.0)
+            val out = export(project(shown(picture(300, 900), 2_000), sounds = listOf(music.copy(volume = 100, fadeOut = false))))
+            assertTrue("$kind is silent", loudness(out, 300, 1_700) > .03f)
+        }
+    }
+
+    @Test fun aPictureTakenSidewaysStandsUp() = runBlocking {
+        val sideways = picture(1_600, 900).also { file -> android.media.ExifInterface(file.path).apply { setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "6"); saveAttributes() } }
+        val take = Importer(context) { file(it) }.take(Uri.fromFile(sideways), 1_000)!!
+        // Turned a quarter to the right: what was on the left is now on top, what was on top is now on the right.
+        val out = export(project(Section(name = "a", plannedMs = 1_000, takes = listOf(take.copy(drift = false)), takeId = take.id)))
+        frame(out, 500).let { like(Color.RED, it.at(.3f, .2f)); like(Color.BLUE, it.at(.3f, .8f)); like(Color.GREEN, it.at(.96f, .5f)) }
+    }
+
+    @Test fun aVideoThatCannotBeReadFailsClearly() {
+        val broken = file("mp4").apply { writeText("not a video") }
+        assertTrue(runCatching { export(project(filmed(broken, 3_000, 0, 2_000))) }.isFailure)
+    }
+}
