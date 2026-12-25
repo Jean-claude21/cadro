@@ -22,6 +22,7 @@ import digital.kete.cadro.design.Icon
 import digital.kete.cadro.domain.BatchOrder
 import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.apply
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.batch
