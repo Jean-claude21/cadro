@@ -1,6 +1,6 @@
 package digital.kete.cadro.domain.voice
 
-enum class Order { FILM, NEXT, AGAIN, CONTINUE, STOP }
+enum class Order { FILM, NEXT, AGAIN, CONTINUE, STOP, REPEAT }
 
 /** What the person asked for. [seconds] is set only for "film N seconds". */
 data class Command(val order: Order, val seconds: Int? = null)
@@ -28,7 +28,7 @@ class Phrases private constructor(val language: String, words: Map<Order, String
         const val MAX_SECONDS = 60
         private val french by lazy {
             Phrases(
-                "fr", mapOf(Order.FILM to "filme", Order.NEXT to "suivant", Order.AGAIN to "refais", Order.CONTINUE to "continue", Order.STOP to "stop"),
+                "fr", mapOf(Order.FILM to "filme", Order.NEXT to "suivant", Order.AGAIN to "refais", Order.CONTINUE to "continue", Order.STOP to "stop", Order.REPEAT to "répète"),
                 { if (it == 1) "une" else frenchNumber(it) }, { if (it == 1) "seconde" else "secondes" },
                 // "vingt et une secondes" is as common as "vingt et un secondes".
                 { if (it > 20 && it % 10 == 1) "${frenchNumber(it)}e" else null },
@@ -36,7 +36,7 @@ class Phrases private constructor(val language: String, words: Map<Order, String
         }
         private val english by lazy {
             Phrases(
-                "en", mapOf(Order.FILM to "record", Order.NEXT to "next", Order.AGAIN to "again", Order.CONTINUE to "keep going", Order.STOP to "stop"),
+                "en", mapOf(Order.FILM to "record", Order.NEXT to "next", Order.AGAIN to "again", Order.CONTINUE to "keep going", Order.STOP to "stop", Order.REPEAT to "repeat"),
                 ::englishNumber, { if (it == 1) "second" else "seconds" }, { null },
             )
         }

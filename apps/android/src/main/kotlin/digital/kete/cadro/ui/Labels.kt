@@ -45,7 +45,7 @@ fun day(at: Long): String = SimpleDateFormat(if (language() == "fr") "d MMMM" el
 fun date(at: Long): String = DateFormat.getDateInstance(DateFormat.SHORT, locale()).format(Date(at))
 
 @Composable
-fun kind(section: Section): String = stringResource(
+fun kind(section: Section): String = if (section.takes.size > 1) stringResource(R.string.take_of, section.takes.indexOfFirst { it.id == section.takeId } + 1, section.takes.size) else stringResource(
     when (section.take?.kind) {
         TakeKind.FILMED -> R.string.section_filmed
         TakeKind.IMPORTED -> R.string.section_imported

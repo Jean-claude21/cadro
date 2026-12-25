@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "cadro"
-include(":apps:android", ":packages:domain", ":packages:design", ":packages:storage", ":packages:media", ":packages:camera", ":packages:voice")
+include(":apps:android", ":packages:domain", ":packages:design", ":packages:storage", ":packages:media", ":packages:camera", ":packages:voice", ":packages:vision")

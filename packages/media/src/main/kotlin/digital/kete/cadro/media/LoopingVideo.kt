@@ -24,12 +24,15 @@ import kotlinx.coroutines.delay
 /** Plays a video in a loop, without sound, filling its place. It releases its player whenever it is not visible. */
 @OptIn(UnstableApi::class)
 @Composable
-fun LoopingVideo(uri: Uri, modifier: Modifier = Modifier, onPosition: ((Long) -> Unit)? = null) {
+fun LoopingVideo(uri: Uri, modifier: Modifier = Modifier, fromMs: Long = 0, lengthMs: Long = 0, onPosition: ((Long) -> Unit)? = null) {
     val context = LocalContext.current
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     LifecycleStartEffect(uri) {
         val own = ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(uri))
+            setMediaItem(
+                if (lengthMs <= 0) MediaItem.fromUri(uri)
+                else MediaItem.Builder().setUri(uri).setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(fromMs).setEndPositionMs(fromMs + lengthMs).build()).build(),
+            )
             volume = 0f
             repeatMode = Player.REPEAT_MODE_ONE
             playWhenReady = true

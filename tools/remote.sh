@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 A="python ../prise/voice-trial/tools/a37.py"
 $A exec "sh /root/w/up.sh" >/dev/null
-tar --force-local -czf "${TEMP:-/tmp}/cadro.tgz" --exclude=./.git --exclude=./docs --exclude=build --exclude=./.gradle --exclude=./models --exclude=./specs .
+tar --force-local -czf "${TEMP:-/tmp}/cadro.tgz" --exclude=./.git --exclude=./docs --exclude=build --exclude=./.gradle --exclude=./models --exclude=./specs --exclude=./dist .
 $A put "${TEMP:-/tmp}/cadro.tgz" cadro.tgz >/dev/null
 cat > "${TEMP:-/tmp}/cadro-build.sh" <<END
 cd /root/cadro

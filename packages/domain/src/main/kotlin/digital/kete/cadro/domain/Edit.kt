@@ -15,7 +15,8 @@ sealed interface Edit {
     data class PlanSection(val id: String, val ms: Long) : Edit
     data class AddTake(val id: String, val take: Take, val plannedMs: Long? = null) : Edit
     data class ChooseTake(val id: String, val takeId: String) : Edit
-    data class RemoveTake(val id: String) : Edit
+    /** Without [takeId], the chosen one. */
+    data class RemoveTake(val id: String, val takeId: String? = null) : Edit
     data class Trim(val id: String, val startMs: Long, val keptMs: Long) : Edit
     data class Frame(val id: String, val framing: Framing) : Edit
     data class SetDrift(val id: String, val on: Boolean) : Edit
@@ -56,8 +57,8 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     }
     is Edit.ChooseTake -> change(edit.id) { if (it.takes.any { take -> take.id == edit.takeId }) it.copy(takeId = edit.takeId) else it }
     is Edit.RemoveTake -> change(edit.id) {
-        val rest = it.takes.filter { take -> take.id != it.takeId }
-        it.copy(takes = rest, takeId = rest.lastOrNull()?.id)
+        val rest = it.takes.filter { take -> take.id != (edit.takeId ?: it.takeId) }
+        it.copy(takes = rest, takeId = it.takeId?.takeIf { kept -> rest.any { take -> take.id == kept } } ?: rest.lastOrNull()?.id)
     }
     is Edit.Trim -> changeTake(edit.id) {
         if (it.kind == TakeKind.PICTURE) return@changeTake it

@@ -22,6 +22,15 @@ data class Settings(
     val newSection: Int = 5,
     /** The section being filmed, as "project/section": still there at the next start if the app was closed meanwhile. */
     val filming: String = "",
+    /** The spoken guide. Off until the person has been asked. */
+    val guide: Boolean = false,
+    val guideAsked: Boolean = false,
+    val hints: Boolean = true,
+    val check: Boolean = true,
+    val gaze: Boolean = false,
+    val chain: Boolean = false,
+    /** Seconds between two chained sections. */
+    val gap: Int = 5,
 )
 
 class SettingsStore(context: Context) {
@@ -40,11 +49,19 @@ class SettingsStore(context: Context) {
             stored[COUNTDOWN] = s.countdown
             stored[SECTION] = s.newSection
             stored[FILMING] = s.filming
+            stored[GUIDE] = s.guide
+            stored[ASKED] = s.guideAsked
+            stored[HINTS] = s.hints
+            stored[CHECK] = s.check
+            stored[GAZE] = s.gaze
+            stored[CHAIN] = s.chain
+            stored[GAP] = s.gap
         }
     }
 
     private fun read(p: Preferences) = Settings(
         p[WELCOMED] ?: false, p[VOICE] ?: true, p[TRIED] ?: false, p[SIGNAL] ?: true, p[COUNTDOWN] ?: 3, p[SECTION] ?: 5, p[FILMING].orEmpty(),
+        p[GUIDE] ?: false, p[ASKED] ?: false, p[HINTS] ?: true, p[CHECK] ?: true, p[GAZE] ?: false, p[CHAIN] ?: false, p[GAP] ?: 5,
     )
 
     private companion object {
@@ -55,5 +72,12 @@ class SettingsStore(context: Context) {
         val COUNTDOWN = intPreferencesKey("countdown")
         val SECTION = intPreferencesKey("new_section")
         val FILMING = stringPreferencesKey("filming")
+        val GUIDE = booleanPreferencesKey("guide")
+        val ASKED = booleanPreferencesKey("guide_asked")
+        val HINTS = booleanPreferencesKey("hints")
+        val CHECK = booleanPreferencesKey("check")
+        val GAZE = booleanPreferencesKey("gaze")
+        val CHAIN = booleanPreferencesKey("chain")
+        val GAP = intPreferencesKey("gap")
     }
 }

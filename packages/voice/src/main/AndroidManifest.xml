@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- To find the phone's own voice. -->
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
     <application>
         <!-- A process of its own: if recognition crashes, filming goes on. -->
         <service android:name=".VoiceService" android:exported="false" android:process=":voice" />

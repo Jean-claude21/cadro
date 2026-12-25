@@ -23,6 +23,7 @@ import digital.kete.cadro.domain.Sound
 import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.TextStyle
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -111,5 +112,14 @@ class ScreensTest {
         app.compose.onAllNodes(hasText(app.text(R.string.sections)) and hasClickAction()).onFirst().performClick()
         app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
         app.tap(R.string.section_crop); app.see(R.string.crop_drift); app.shot("17-crop"); back()
+        back()
+        // Every screen of the guide, in the same three looks.
+        app.app.tools.let { tools -> runBlocking { tools.settings.change { it.copy(guideAsked = false, check = true, chain = true, guide = false) } } }
+        app.tap(R.string.video_film); app.see(R.string.guide_ask_title, 20); app.shot("18-ask"); app.tap(R.string.guide_no)
+        app.see(R.string.check_now, 20); app.shot("19-check")
+        app.tap(R.string.check_skip); app.see(R.string.film_touch_here, 20); app.shot("20-ready")
+        app.tap(R.string.guide_silent); app.see(R.string.guide_gap); app.shot("21-guide"); app.device.pressBack()
+        app.tap(R.string.ghost); app.see(R.string.ghost_before); app.shot("22-overlay-pick")
+        app.tap(R.string.ghost_before); app.see(R.string.ghost_place); app.shot("23-overlay")
     }
 }

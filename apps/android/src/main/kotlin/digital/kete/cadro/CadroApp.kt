@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import digital.kete.cadro.camera.PhoneCamera
+import digital.kete.cadro.camera.leaning
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.filming.Projects
 import digital.kete.cadro.features.finish.Exports
@@ -16,6 +17,8 @@ import digital.kete.cadro.media.Thumbs
 import digital.kete.cadro.storage.MediaFiles
 import digital.kete.cadro.storage.ProjectStore
 import digital.kete.cadro.storage.SettingsStore
+import digital.kete.cadro.vision.Vision
+import digital.kete.cadro.voice.Speaker
 import digital.kete.cadro.voice.Voice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +34,8 @@ class Tools(private val app: Application) {
     val store = ProjectStore.open(app, media)
     val settings = SettingsStore(app)
     val voice = Voice(app)
+    val speaker = Speaker(app)
+    val vision = Vision()
     val importer = Importer(app, media::create)
     val exporter = Exporter(app)
     val gallery = Gallery(app)
@@ -42,6 +47,8 @@ class Tools(private val app: Application) {
         override suspend fun edit(id: String, vararg edits: Edit) = edits.forEach { if (it is Edit.AddTake) Thumbs.write(it.take) }.let { store.edit(id, *edits) }
     }
 
+    /** How much the phone leans, while somebody collects it. */
+    fun leaning() = leaning(app)
     fun camera() = PhoneCamera(app) { media.create("mp4") }.apply { withSound = canListen() }
     fun canFilm() = allowed(Manifest.permission.CAMERA)
     fun canListen() = allowed(Manifest.permission.RECORD_AUDIO)
