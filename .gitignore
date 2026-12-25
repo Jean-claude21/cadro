@@ -11,3 +11,4 @@ local.properties
 /models/
 .DS_Store
 packages/voice/src/main/assets/
+dist/
