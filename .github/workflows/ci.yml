@@ -50,8 +50,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest supported phone, and a recent one.
-        api: [26, 34]
+        # The oldest supported phone, and every recent version: their rules differ.
+        api: [26, 34, 35, 36]
         part: [packages, app, screens]
         include:
           - { part: packages, tasks: "connectedDebugAndroidTest -x :apps:android:connectedDebugAndroidTest" }

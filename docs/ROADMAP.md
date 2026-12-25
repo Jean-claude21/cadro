@@ -15,6 +15,7 @@
 | 007 sound | son par section, voix après, musique, baisse automatique | ✅ |
 | 008 export | export vertical, notification, partage, échecs, garder comme modèle | ✅ |
 | 009 trial | essai de bout en bout, APK signé | ✅ |
+| 010 recent-android | export corrigé sur Android 15 et 16 | 🔨 |
 
 ## Ensuite
 

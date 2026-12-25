@@ -10,8 +10,8 @@ android {
         applicationId = "digital.kete.cadro"
         minSdk = 26
         targetSdk = 36
-        versionCode = (System.getenv("CADRO_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.0"
+        versionCode = (System.getenv("CADRO_VERSION_CODE") ?: "2").toInt()
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }

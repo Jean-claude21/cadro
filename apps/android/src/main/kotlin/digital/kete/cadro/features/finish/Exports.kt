@@ -14,7 +14,6 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import digital.kete.cadro.CadroApp
 import digital.kete.cadro.MainActivity
@@ -81,8 +80,11 @@ class ExportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         notices.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notice_channel), NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null) })
-        val type = if (Build.VERSION.SDK_INT >= 35) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING else if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
-        ServiceCompat.startForeground(this, WORKING, notice(getString(R.string.exporting_title), 0), type)
+        val notice = notice(getString(R.string.exporting_title), 0)
+        // Asked directly: ServiceCompat drops the media processing type, and Android 15 then stops the app.
+        if (Build.VERSION.SDK_INT >= 35) startForeground(WORKING, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+        else if (Build.VERSION.SDK_INT >= 29) startForeground(WORKING, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else startForeground(WORKING, notice)
         if (!watching) { watching = true; (application as CadroApp).tools.scope.launch { watch() } }
         return START_NOT_STICKY
     }
