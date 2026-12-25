@@ -1,0 +1,188 @@
+package digital.kete.cadro.features.video
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import digital.kete.cadro.R
+import digital.kete.cadro.design.Action
+import digital.kete.cadro.design.Ask
+import digital.kete.cadro.design.Band
+import digital.kete.cadro.design.Beside
+import digital.kete.cadro.design.Field
+import digital.kete.cadro.design.Foot
+import digital.kete.cadro.design.Icon
+import digital.kete.cadro.design.IconAction
+import digital.kete.cadro.design.Item
+import digital.kete.cadro.design.Line
+import digital.kete.cadro.design.Look
+import digital.kete.cadro.design.Medium
+import digital.kete.cadro.design.Quiet
+import digital.kete.cadro.design.Sheet
+import digital.kete.cadro.design.SideBySide
+import digital.kete.cadro.design.Tabs
+import digital.kete.cadro.design.Tag
+import digital.kete.cadro.design.Thumb
+import digital.kete.cadro.design.Toast
+import digital.kete.cadro.design.TopLine
+import digital.kete.cadro.design.Type
+import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.SECOND
+import digital.kete.cadro.domain.Section
+import digital.kete.cadro.ui.LocalTools
+import digital.kete.cadro.ui.Page
+import digital.kete.cadro.ui.TimeStepper
+import digital.kete.cadro.ui.about
+import digital.kete.cadro.ui.edit
+import digital.kete.cadro.ui.filled
+import digital.kete.cadro.ui.long
+import digital.kete.cadro.ui.number
+import digital.kete.cadro.ui.locale
+import digital.kete.cadro.ui.project
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Where the video page can lead. */
+interface VideoPaths {
+    fun back()
+    fun play()
+    fun export()
+    fun film(section: String? = null, blank: Boolean = false)
+    fun addMedia()
+    fun fill(section: String)
+    fun adjust(section: Section)
+    fun saveAsTemplate()
+}
+
+/** One video on one page: its plan, its progress and its assembly. Texts and sound are given by their own features.
+ * [asked]: the tab another screen wants, -1 for none. */
+@Composable
+fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts: @Composable (Project) -> Unit, sound: @Composable (Project) -> Unit) {
+    val tools = LocalTools.current
+    val project = project(id).value ?: return
+    var tab by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(asked) { if (asked >= 0) { tab = asked; onAsked() } }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var menu by rememberSaveable { mutableStateOf("") }
+    var deleted by rememberSaveable { mutableStateOf(false) }
+    val some = project.filled.isNotEmpty()
+    Page {
+        TopLine("", { paths.back() }, stringResource(R.string.back)) {
+            if (some) {
+                IconAction(Icon.Play, stringResource(R.string.video_play), paths::play)
+                IconAction(Icon.Upload, stringResource(R.string.video_export), paths::export)
+            }
+            IconAction(Icon.More, stringResource(R.string.video_options), { menu = "options" })
+        }
+        Text(project.title, Modifier.padding(horizontal = 20.dp).semantics { heading() }, style = Type.page, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Tabs(listOf(stringResource(R.string.sections), stringResource(R.string.texts), stringResource(R.string.sound)), tab) { tab = it }
+        Box(Modifier.weight(1f)) {
+            when (tab) {
+                0 -> Column { Sections(project, Modifier.weight(1f)) { open = it }; SectionsFoot(project, paths) { menu = "add" } }
+                1 -> texts(project)
+                else -> sound(project)
+            }
+            if (deleted) {
+                LaunchedEffect(project.sections.size) { delay(6_000); deleted = false }
+                Toast(stringResource(R.string.section_deleted), stringResource(R.string.cancel), { deleted = false; tools.scope.launch { tools.store.undo(id) } }, Modifier.align(Alignment.BottomCenter).padding(20.dp, 88.dp))
+            }
+        }
+    }
+    val section = open?.let(project::section)
+    when {
+        section != null -> SectionSheet(project, section, paths, { open = null }) { open = null; tools.scope.launch { tools.store.edit(id, Edit.RemoveSection(section.id)); deleted = true } }
+        menu == "add" -> AddSheet({ menu = "" }, { menu = ""; paths.film(blank = true) }, { menu = ""; paths.addMedia() }) { name ->
+            menu = ""
+            tools.scope.launch {
+                val added = Section(name = name, plannedMs = tools.settings.get().newSection * SECOND)
+                tools.store.edit(id, Edit.AddSection(added))
+                open = added.id
+            }
+        }
+        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }) { menu = "delete" }
+        menu == "delete" -> Ask(stringResource(R.string.delete_title, project.title), stringResource(R.string.delete_text), { menu = "" }) {
+            Action(stringResource(R.string.keep), { menu = "" }, Modifier.fillMaxWidth())
+            Action(stringResource(R.string.delete), { menu = ""; paths.back(); tools.scope.launch { tools.store.delete(id) } }, Modifier.fillMaxWidth(), Look.BAD)
+        }
+    }
+}
+
+@Composable
+private fun Sections(project: Project, modifier: Modifier, onOpen: (String) -> Unit) = LazyColumn(modifier.padding(horizontal = 20.dp)) {
+    item("summary") {
+        Column(Modifier.padding(top = 14.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+            val count = if (project.filled.isEmpty() || project.isComplete) pluralStringResource(R.plurals.sections_count, project.sections.size, project.sections.size) else filled(project)
+            Quiet(stringResource(R.string.summary, count, long(project.totalMs)))
+            Band(project, height = 24.dp, now = project.nextToFill()?.id)
+        }
+    }
+    itemsIndexed(project.sections, { _, s -> s.id }) { i, section ->
+        Column(Modifier.animateItem()) {
+            if (i > 0) Line()
+            Beside(act = { TimeStepper(project.id, section) }) { place ->
+                Row(place.clip(Medium).clickable(role = Role.Button) { onOpen(section.id) }.heightIn(min = 66.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
+                    Thumb(section, i + 1)
+                    Column(Modifier.weight(1f)) {
+                        Text(section.name, style = Type.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (section.overMs >= SECOND / 2) Tag(stringResource(R.string.section_over, number(section.overMs, locale())), warn = true) else Quiet(about(section))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionsFoot(project: Project, paths: VideoPaths, onAdd: () -> Unit) = Foot {
+    SideBySide({ Action(stringResource(R.string.video_add), onAdd, it, icon = Icon.Plus) }) {
+        if (project.isComplete) Action(stringResource(R.string.video_export), paths::export, it, Look.PRIMARY)
+        else Action(stringResource(if (project.filled.isEmpty()) R.string.video_film else R.string.home_continue), { paths.film() }, it, Look.PRIMARY, Icon.Camera)
+    }
+}
+
+@Composable
+private fun AddSheet(onClose: () -> Unit, onFilm: () -> Unit, onMedia: () -> Unit, onEmpty: (String) -> Unit) = Sheet(onClose) {
+    Text(stringResource(R.string.add_title), Modifier.padding(bottom = 6.dp), style = Type.title)
+    val name = stringResource(R.string.section)
+    Item(stringResource(R.string.add_film), detail = stringResource(R.string.add_film_text), icon = Icon.Camera, onClick = onFilm, minHeight = 70.dp)
+    Line()
+    Item(stringResource(R.string.add_media), detail = stringResource(R.string.add_media_text), icon = Icon.Photo, onClick = onMedia, minHeight = 70.dp)
+    Line()
+    Item(stringResource(R.string.add_empty), detail = stringResource(R.string.add_empty_text), icon = Icon.Plus, onClick = { onEmpty(name) }, minHeight = 70.dp)
+}
+
+@Composable
+private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
+    val tools = LocalTools.current
+    val copy = stringResource(R.string.copy_of, project.title)
+    Field(project.title, { if (it.isNotBlank()) tools.edit(project.id, Edit.Rename(it)) }, stringResource(R.string.options_name), Modifier.padding(bottom = 10.dp))
+    if (project.sections.isNotEmpty()) Item(stringResource(R.string.options_template), icon = Icon.Layers, onClick = onTemplate, bold = false, chevron = false)
+    Line()
+    Item(stringResource(R.string.options_duplicate), icon = Icon.Copy, onClick = { onClose(); tools.scope.launch { tools.store.duplicate(project.id, copy) } }, bold = false, chevron = false)
+    Line()
+    Item(stringResource(R.string.options_delete), icon = Icon.Trash, onClick = onDelete, bold = false, chevron = false)
+}

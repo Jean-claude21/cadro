@@ -6,15 +6,16 @@
 
 | Spec | Contenu | État |
 |---|---|---|
-| 001 foundation | dépôt, CI, domaine pur, seul tuyau, stockage, composants de la maquette | 🔨 |
-| 002 library | ouverture en vidéo, mes vidéos, la page d'une vidéo, régler les sections, modèles, réglages | ⏳ |
-| 003 filming | caméra, décompte, arrêt automatique, dépassement, reprise, interruption, place | ⏳ |
-| 004 voice | commandes à la voix en français et en anglais, sans réseau, processus à part | ⏳ |
-| 005 media | images et vidéos du téléphone, passage gardé, recadrage, léger zoom | ⏳ |
-| 006 texts-playback | textes, quatre styles, lecture de la vidéo entière | ⏳ |
-| 007 sound | son par section, voix après, musique, baisse automatique | ⏳ |
-| 008 export | export vertical, notification, partage, échecs, garder comme modèle | ⏳ |
-| 009 trial | essai de bout en bout, publication de l'APK signé | ⏳ |
+| 001 foundation | dépôt, CI, domaine pur, seul tuyau, stockage, composants de la maquette | ✅ |
+| 002 library | ouverture en vidéo, mes vidéos, la page d'une vidéo, régler les sections, modèles, réglages | ✅ |
+| 003 filming | caméra, décompte, arrêt automatique, dépassement, reprise, interruption, place | ✅ |
+| 004 voice | commandes à la voix en français et en anglais, sans réseau, processus à part | ✅ |
+| 005 media | images et vidéos du téléphone, passage gardé, recadrage, léger zoom | ✅ |
+| 006 texts-playback | textes, quatre styles, lecture de la vidéo entière | ✅ |
+| 007 sound | son par section, voix après, musique, baisse automatique | ✅ |
+| 008 export | export vertical, notification, partage, échecs, garder comme modèle | ✅ |
+| 009 trial | essai de bout en bout, APK signé | ✅ |
+| 010 recent-android | export corrigé sur Android 15 et 16 | 🔨 |
 
 ## Ensuite
 

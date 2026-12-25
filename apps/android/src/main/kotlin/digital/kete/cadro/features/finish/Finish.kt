@@ -1,0 +1,267 @@
+package digital.kete.cadro.features.finish
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import digital.kete.cadro.R
+import digital.kete.cadro.design.Action
+import digital.kete.cadro.design.Band
+import digital.kete.cadro.design.Field
+import digital.kete.cadro.design.Figure
+import digital.kete.cadro.design.Foot
+import digital.kete.cadro.design.Frame
+import digital.kete.cadro.design.Glyph
+import digital.kete.cadro.design.Heading
+import digital.kete.cadro.design.Icon
+import digital.kete.cadro.design.IconAction
+import digital.kete.cadro.design.Item
+import digital.kete.cadro.design.Line
+import digital.kete.cadro.design.Look
+import digital.kete.cadro.design.Medium
+import digital.kete.cadro.design.Message
+import digital.kete.cadro.design.Quiet
+import digital.kete.cadro.design.Rhythm
+import digital.kete.cadro.design.SideBySide
+import digital.kete.cadro.design.Toggle
+import digital.kete.cadro.design.TopLine
+import digital.kete.cadro.design.Type
+import digital.kete.cadro.design.palette
+import digital.kete.cadro.design.thumbOf
+import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.SECOND
+import digital.kete.cadro.domain.SoundRole
+import digital.kete.cadro.domain.Template
+import digital.kete.cadro.domain.TextIssue
+import digital.kete.cadro.domain.shownText
+import digital.kete.cadro.domain.textIssue
+import digital.kete.cadro.media.TextOnVideo
+import digital.kete.cadro.ui.LocalTools
+import digital.kete.cadro.ui.Page
+import digital.kete.cadro.ui.long
+import digital.kete.cadro.ui.locale
+import digital.kete.cadro.ui.number
+import digital.kete.cadro.ui.project
+import digital.kete.cadro.ui.short
+import kotlinx.coroutines.launch
+
+/** Where finishing can lead. */
+interface FinishPaths {
+    fun back()
+    fun home()
+    fun sound()
+    fun text(section: String)
+    fun adjust(section: String)
+    fun film()
+    fun saveAsTemplate()
+}
+
+/** Export, from the choice to the share. The page follows the export, wherever it was started from. */
+@Composable
+fun Finish(id: String, paths: FinishPaths) {
+    val tools = LocalTools.current
+    val project = project(id).value ?: return
+    val state by tools.exports.state.collectAsStateWithLifecycle()
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val start = { withTexts: Boolean -> asked = true; tools.exports.start(project, withTexts) }
+    when (val now = state) {
+        is ExportState.Running -> if (now.projectId == id) return Working(project, now.percent)
+        is ExportState.Done -> if (now.projectId == id && now.export == project.export) return Ready(project, paths)
+        is ExportState.Failed -> if (now.projectId == id && asked) return Stopped(project, now, paths) { start(now.withTexts) }
+        ExportState.Idle -> Unit
+    }
+    Choose(project, state is ExportState.Running, paths, start)
+}
+
+@Composable
+private fun Choose(project: Project, busy: Boolean, paths: FinishPaths, onStart: (Boolean) -> Unit) {
+    val tools = LocalTools.current
+    var texts by rememberSaveable { mutableStateOf(project.showTexts) }
+    val first = project.filled.firstOrNull { it.shownText.isNotEmpty() } ?: project.filled.firstOrNull() ?: return LaunchedEffect(Unit) { paths.back() }
+    // Old phones need a right to write in the gallery; recent ones, to show a notification. Only the first one is needed.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted || !tools.gallery.needsPermission) onStart(texts) }
+    val context = LocalContext.current
+    Page {
+        TopLine(stringResource(R.string.video_export), paths::back, stringResource(R.string.back))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+            SideBySide({ Option(texts, stringResource(R.string.export_with), it, { texts = true }) { Preview(project, first.shownText.ifEmpty { stringResource(R.string.style_word) }) } }, always = true) {
+                Option(!texts, stringResource(R.string.export_without), it, { texts = false }) { Preview(project, "") }
+            }
+            Column(Modifier.padding(top = 14.dp)) {
+                Item(stringResource(R.string.export_length), bold = false, minHeight = 48.dp, trail = { Figure(short(project.filledMs)) })
+                Line()
+                Item(stringResource(R.string.export_format), bold = false, minHeight = 48.dp, trail = { Figure(stringResource(R.string.export_size)) })
+                Line()
+                val heard = listOfNotNull(
+                    stringResource(R.string.export_recorded).takeIf { project.filled.any { it.take!!.hasSound && !it.muted } },
+                    stringResource(R.string.export_voice).takeIf { project.sound(SoundRole.VOICE) != null },
+                    stringResource(R.string.export_music).takeIf { project.sound(SoundRole.MUSIC) != null },
+                )
+                Item(stringResource(R.string.sound), bold = false, minHeight = 48.dp, onClick = paths::sound, trail = { Quiet(heard.joinToString(", ").ifEmpty { stringResource(R.string.sound_off) }) })
+            }
+            Review(project, texts, paths)
+        }
+        Foot {
+            if (busy) Quiet(stringResource(R.string.export_busy))
+            Action(stringResource(R.string.export_start), {
+                when {
+                    tools.gallery.needsPermission -> ask.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled() -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else -> onStart(texts)
+                }
+            }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = !busy)
+        }
+    }
+}
+
+@Composable
+private fun Option(on: Boolean, label: String, modifier: Modifier, onPick: () -> Unit, picture: @Composable () -> Unit) = Column(
+    modifier.clip(Medium).border(if (on) 2.5.dp else 1.dp, if (on) palette.accent else palette.line2, Medium).selectable(on, role = Role.RadioButton, onClick = onPick).padding(12.dp),
+    Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally,
+) { picture(); Text(label, style = Type.label, textAlign = TextAlign.Center) }
+
+@Composable
+private fun Preview(project: Project, text: String, height: Int = 170) {
+    val section = project.filled.firstOrNull { it.shownText.isNotEmpty() } ?: project.filled.first()
+    Frame(section.take?.let { thumbOf(it.file) }, height.dp) { if (text.isNotEmpty()) TextOnVideo(text, section.textStyle ?: project.textStyle, section.textPosition) }
+}
+
+/** What deserves a look. It never blocks. */
+@Composable
+private fun Review(project: Project, texts: Boolean, paths: FinishPaths) {
+    val empty = project.sections.size - project.filled.size
+    val list = buildList<Pair<String, () -> Unit>> {
+        if (empty > 0) add(pluralStringResource(R.plurals.export_to_fill, empty, empty) to paths::film)
+        project.filled.forEach { section ->
+            if (section.overMs >= SECOND / 2) add(stringResource(R.string.export_over, section.name, number(section.overMs, locale())) to { paths.adjust(section.id) })
+            if (texts && section.textIssue == TextIssue.TO_COMPLETE) add(stringResource(R.string.export_todo, section.name) to { paths.text(section.id) })
+            if (texts && section.textIssue == TextIssue.TOO_LONG) add(stringResource(R.string.export_long, section.name, number(section.lengthMs, locale())) to { paths.text(section.id) })
+        }
+    }
+    if (list.isEmpty()) return
+    Heading(stringResource(R.string.export_review))
+    list.forEachIndexed { i, (text, open) -> if (i > 0) Line(); Item(text, icon = Icon.Alert, bold = false, minHeight = 52.dp, onClick = open) }
+}
+
+@Composable
+private fun Working(project: Project, percent: Int) {
+    val tools = LocalTools.current
+    val told = NotificationManagerCompat.from(LocalContext.current).areNotificationsEnabled()
+    Page {
+        Column(Modifier.weight(1f).padding(horizontal = 20.dp), Arrangement.Center) {
+            Message(stringResource(R.string.exporting_title))
+            Band(project.filled, Modifier.padding(top = 22.dp, bottom = 10.dp), 80.dp)
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(palette.softer)) { Box(Modifier.fillMaxWidth(percent / 100f).fillMaxHeight().background(palette.accent)) }
+            Figure(stringResource(R.string.percent, percent), Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            Quiet(stringResource(if (told) R.string.exporting_text else R.string.exporting_text_quiet), Modifier.padding(top = 14.dp))
+        }
+        Foot { Action(stringResource(R.string.exporting_cancel), tools.exports::cancel, Modifier.fillMaxWidth(), Look.GHOST) }
+    }
+}
+
+@Composable
+private fun Ready(project: Project, paths: FinishPaths) {
+    val context = LocalContext.current
+    val export = project.export ?: return
+    Page {
+        TopLine("", right = { IconAction(Icon.Close, stringResource(R.string.close), paths::home) })
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val section = project.filled.firstOrNull { it.shownText.isNotEmpty() }
+            Box(contentAlignment = Alignment.Center) {
+                Preview(project, if (export.withTexts) section?.shownText.orEmpty() else "", 380)
+                IconAction(Icon.Play, stringResource(R.string.export_open), { context.open(export.uri) }, dark = true)
+            }
+            Text(stringResource(R.string.export_done_title), Modifier.fillMaxWidth().padding(top = 18.dp), style = Type.big.copy(textAlign = TextAlign.Center))
+            Quiet(stringResource(R.string.export_done_text, long(export.lengthMs)), Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), align = TextAlign.Center)
+        }
+        Foot {
+            Action(stringResource(R.string.share), { context.share(export.uri) }, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Share)
+            Action(stringResource(R.string.options_template), paths::saveAsTemplate, Modifier.fillMaxWidth(), icon = Icon.Layers)
+        }
+    }
+}
+
+private fun Context.open(uri: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri.toUri(), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }
+
+private fun Context.share(uri: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri.toUri()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = android.content.ClipData.newRawUri("", uri.toUri())
+    startActivity(Intent.createChooser(send, null))
+}
+
+@Composable
+private fun Stopped(project: Project, state: ExportState.Failed, paths: FinishPaths, onRetry: () -> Unit) {
+    val tools = LocalTools.current
+    Page {
+        TopLine("", paths::back, stringResource(R.string.back))
+        Column(Modifier.weight(1f).padding(horizontal = 20.dp), Arrangement.Center) {
+            Message(stringResource(R.string.export_failed_title), stringResource(if (state.space) R.string.export_failed_space else R.string.export_failed_text))
+            Band(project.filled, Modifier.padding(top = 20.dp), 80.dp)
+        }
+        Foot {
+            if (state.space) Action(stringResource(R.string.film_erase_old), { tools.scope.launch { tools.store.dropOldTakes(); onRetry() } }, Modifier.fillMaxWidth(), Look.PRIMARY)
+            else Action(stringResource(R.string.film_try_again), onRetry, Modifier.fillMaxWidth(), Look.PRIMARY)
+            Action(stringResource(R.string.denied_back), paths::back, Modifier.fillMaxWidth(), Look.GHOST)
+        }
+    }
+}
+
+/** Keeps the structure for next time. */
+@Composable
+fun SaveTemplate(id: String, onBack: () -> Unit, onSaved: () -> Unit) {
+    val tools = LocalTools.current
+    val project = project(id).value ?: return
+    var name by rememberSaveable { mutableStateOf(project.title) }
+    var tips by rememberSaveable { mutableStateOf(true) }
+    var texts by rememberSaveable { mutableStateOf(true) }
+    val template = Template.from(project, name.trim(), tips, texts)
+    Page {
+        TopLine(stringResource(R.string.options_template), onBack, stringResource(R.string.back))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Field(name, { name = it }, stringResource(R.string.template_name))
+            Rhythm(template.steps.map { it.seconds }, Modifier.padding(top = 16.dp, bottom = 8.dp), 40.dp)
+            Quiet(stringResource(R.string.summary, pluralStringResource(R.plurals.sections_count, template.steps.size, template.steps.size), short(template.seconds(false) * SECOND)))
+            Item(stringResource(R.string.template_keep_tips), Modifier.padding(top = 12.dp), detail = stringResource(R.string.template_keep_tips_text), trail = { Toggle(tips, stringResource(R.string.template_keep_tips), { tips = it }) })
+            Line()
+            Item(stringResource(R.string.template_keep_texts), detail = stringResource(R.string.template_keep_texts_text), trail = { Toggle(texts, stringResource(R.string.template_keep_texts), { texts = it }) })
+        }
+        Foot { Action(stringResource(R.string.template_save), { tools.scope.launch { tools.store.save(template); onSaved() } }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = name.isNotBlank()) }
+    }
+}

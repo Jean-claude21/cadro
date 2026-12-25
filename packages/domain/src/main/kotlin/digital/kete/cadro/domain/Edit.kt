@@ -1,0 +1,99 @@
+package digital.kete.cadro.domain
+
+/** The only way to change a project. Each edit is small, pure and can be undone by keeping the previous project. */
+sealed interface Edit {
+    data class Rename(val title: String) : Edit
+    data class AddSection(val section: Section, val at: Int? = null) : Edit
+    data class RemoveSection(val id: String) : Edit
+    data class MoveSection(val id: String, val to: Int) : Edit
+    data class DuplicateSection(val id: String, val newId: String = newId()) : Edit
+    data class NameSection(val id: String, val name: String) : Edit
+    data class SetTip(val id: String, val tip: String) : Edit
+    data class SetFilmLast(val id: String, val on: Boolean) : Edit
+    data class SetLength(val id: String, val ms: Long) : Edit
+    /** The planned time only: what already fills the section does not change. */
+    data class PlanSection(val id: String, val ms: Long) : Edit
+    data class AddTake(val id: String, val take: Take, val plannedMs: Long? = null) : Edit
+    data class ChooseTake(val id: String, val takeId: String) : Edit
+    data class RemoveTake(val id: String) : Edit
+    data class Trim(val id: String, val startMs: Long, val keptMs: Long) : Edit
+    data class Frame(val id: String, val framing: Framing) : Edit
+    data class SetDrift(val id: String, val on: Boolean) : Edit
+    data class SetSilenced(val id: String, val on: Boolean) : Edit
+    data class Mute(val id: String, val on: Boolean) : Edit
+    data class SetText(val id: String, val text: String) : Edit
+    data class PlaceText(val id: String, val position: TextPosition) : Edit
+    /** Without [id], the whole video takes the style and the exceptions disappear. */
+    data class StyleTexts(val style: TextStyle, val id: String? = null) : Edit
+    data class ShowTexts(val on: Boolean) : Edit
+    data class PutSound(val sound: Sound) : Edit
+    data class RemoveSound(val role: SoundRole) : Edit
+    data class LowerUnderVoice(val on: Boolean) : Edit
+    data class Exported(val export: Export) : Edit
+    /** Forgets the takes that are not chosen, to free space. */
+    data object DropOldTakes : Edit
+}
+
+fun Project.apply(edit: Edit): Project = when (edit) {
+    is Edit.Rename -> copy(title = edit.title)
+    is Edit.AddSection -> copy(sections = sections.toMutableList().apply { add((edit.at ?: size).coerceIn(0, size), edit.section) })
+    is Edit.RemoveSection -> copy(sections = sections.filter { it.id != edit.id })
+    is Edit.MoveSection -> section(edit.id)?.let { moved ->
+        val rest = sections.filter { it.id != edit.id }
+        copy(sections = rest.toMutableList().apply { add(edit.to.coerceIn(0, rest.size), moved) })
+    } ?: this
+    is Edit.DuplicateSection -> section(edit.id)?.let { source ->
+        val copy = source.copy(id = edit.newId, takes = emptyList(), takeId = null)
+        apply(Edit.AddSection(copy, sections.indexOf(source) + 1))
+    } ?: this
+    is Edit.NameSection -> change(edit.id) { it.copy(name = edit.name) }
+    is Edit.SetTip -> change(edit.id) { it.copy(tip = edit.tip) }
+    is Edit.SetFilmLast -> change(edit.id) { it.copy(filmLast = edit.on) }
+    is Edit.SetLength -> change(edit.id) { it.withLength(edit.ms) }
+    is Edit.PlanSection -> change(edit.id) { it.copy(plannedMs = edit.ms.coerceIn(SECOND, MAX_SECTION_MS)) }
+    is Edit.AddTake -> change(edit.id) {
+        it.copy(takes = it.takes + edit.take, takeId = edit.take.id, plannedMs = edit.plannedMs ?: it.plannedMs)
+    }
+    is Edit.ChooseTake -> change(edit.id) { if (it.takes.any { take -> take.id == edit.takeId }) it.copy(takeId = edit.takeId) else it }
+    is Edit.RemoveTake -> change(edit.id) {
+        val rest = it.takes.filter { take -> take.id != it.takeId }
+        it.copy(takes = rest, takeId = rest.lastOrNull()?.id)
+    }
+    is Edit.Trim -> changeTake(edit.id) {
+        if (it.kind == TakeKind.PICTURE) return@changeTake it
+        val kept = edit.keptMs.coerceIn(minOf(MIN_KEPT_MS, it.lengthMs), it.lengthMs)
+        it.copy(keptMs = kept, startMs = edit.startMs.coerceIn(0, it.lengthMs - kept))
+    }
+    is Edit.Frame -> changeTake(edit.id) { it.copy(framing = edit.framing.safe()) }
+    is Edit.SetDrift -> changeTake(edit.id) { it.copy(drift = edit.on) }
+    is Edit.SetSilenced -> changeTake(edit.id) { it.copy(silenced = edit.on) }
+    is Edit.Mute -> change(edit.id) { it.copy(muted = edit.on) }
+    is Edit.SetText -> change(edit.id) { it.copy(text = edit.text) }
+    is Edit.PlaceText -> change(edit.id) { it.copy(textPosition = edit.position) }
+    is Edit.StyleTexts -> if (edit.id != null) change(edit.id) { it.copy(textStyle = edit.style) }
+    else copy(textStyle = edit.style, sections = sections.map { it.copy(textStyle = null) })
+    is Edit.ShowTexts -> copy(showTexts = edit.on)
+    is Edit.PutSound -> copy(sounds = sounds.filter { it.role != edit.sound.role } + edit.sound.copy(volume = edit.sound.volume.coerceIn(0, 100)))
+    is Edit.RemoveSound -> copy(sounds = sounds.filter { it.role != edit.role })
+    is Edit.LowerUnderVoice -> copy(lowerUnderVoice = edit.on)
+    is Edit.Exported -> copy(export = edit.export)
+    Edit.DropOldTakes -> copy(sections = sections.map { it.copy(takes = listOfNotNull(it.take)) })
+}
+
+/** Every file a project still needs. What is not listed anywhere can be erased. */
+fun Project.files(): Set<String> = (sections.flatMap { it.takes }.map { it.file } + sounds.map { it.file }).toSet()
+
+private const val MIN_KEPT_MS = 500L
+
+private fun Section.withLength(ms: Long): Section {
+    val wanted = ms.coerceIn(SECOND, MAX_SECTION_MS)
+    val take = take ?: return copy(plannedMs = wanted)
+    val kept = if (take.kind == TakeKind.PICTURE) wanted else wanted.coerceAtMost(maxMs)
+    val changed = copy(takes = takes.map { if (it.id == take.id) it.copy(keptMs = kept) else it })
+    return if (take.kind == TakeKind.PICTURE) changed.copy(plannedMs = kept) else changed
+}
+
+private inline fun Project.change(id: String, how: (Section) -> Section) = copy(sections = sections.map { if (it.id == id) how(it) else it })
+
+private inline fun Project.changeTake(id: String, how: (Take) -> Take) =
+    change(id) { section -> section.copy(takes = section.takes.map { if (it.id == section.takeId) how(it) else it }) }
