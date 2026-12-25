@@ -36,8 +36,8 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
     suspend fun save(idea: Idea) = rows.put(IdeaRow(idea.id, idea.createdAt, idea.text))
     suspend fun deleteIdea(id: String) = rows.dropIdea(id)
 
-    val brands: Flow<List<Brand>> = rows.brands().map { list -> list.mapNotNull { brand(it.document) } }
-    suspend fun brand(id: String?): Brand? = id?.let { rows.brand(it) }?.let { brand(it.document) }
+    val brands: Flow<List<Brand>> = rows.brands().map { list -> list.mapNotNull { readBrand(it.document) } }
+    suspend fun brand(id: String?): Brand? = id?.let { rows.brand(it) }?.let { readBrand(it.document) }
 
     /** Keeps a brand. When its look changes, its videos follow. */
     suspend fun save(brand: Brand) {
@@ -113,7 +113,7 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
 
     private fun read(document: String): Project? = runCatching { json.decodeFromString<Project>(document) }.onFailure { Log.e("Cadro", "unreadable project", it) }.getOrNull()
 
-    private fun brand(document: String): Brand? = runCatching { json.decodeFromString<Brand>(document) }.onFailure { Log.e("Cadro", "unreadable brand", it) }.getOrNull()
+    private fun readBrand(document: String): Brand? = runCatching { json.decodeFromString<Brand>(document) }.onFailure { Log.e("Cadro", "unreadable brand", it) }.getOrNull()
 
     fun close() = database.close()
 

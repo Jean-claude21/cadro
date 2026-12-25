@@ -42,6 +42,8 @@ class AppRule : TestRule {
             override fun evaluate() {
                 name = "${description.testClass.simpleName}.${description.methodName}"
                 // The keyboard of the phone would hide the screens and move them while they are touched.
+                // A slow machine makes the system complain over the app, and take what is touched.
+                device.executeShellCommand("settings put global hide_error_dialogs 1")
                 val keyboards = device.executeShellCommand("ime list -s").lines().filter { it.isNotBlank() }
                 keyboards.forEach { device.executeShellCommand("ime disable $it") }
                 try { base.evaluate() } catch (e: Throwable) { shot("failed"); throw e } finally {

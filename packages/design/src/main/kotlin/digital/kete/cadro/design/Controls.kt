@@ -26,9 +26,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -65,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
 @Composable
@@ -88,7 +91,13 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Uni
                     .then(if (on) Modifier.background(if (palette.dark) palette.softer else palette.panel).border(1.dp, palette.line2, RoundedCornerShape(4.dp)) else Modifier)
                     .selectable(on, role = Role.RadioButton) { onChange(value) }.padding(horizontal = 6.dp),
                 Alignment.Center,
-            ) { Text(label, color = if (on) palette.text else palette.text2, style = Type.label, textAlign = TextAlign.Center) }
+            ) {
+                // One word is never cut in two: it gets smaller when the letters are large.
+                BasicText(
+                    label, style = Type.label.copy(color = if (on) palette.text else palette.text2, textAlign = TextAlign.Center),
+                    maxLines = if (' ' in label) 2 else 1, autoSize = TextAutoSize.StepBased(10.sp, Type.label.fontSize),
+                )
+            }
         }
     }
 

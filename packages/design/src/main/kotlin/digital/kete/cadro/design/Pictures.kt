@@ -51,7 +51,8 @@ fun Picture(file: File?, modifier: Modifier = Modifier, large: Boolean = false, 
     val target = if (large) 1080 else 360
     val key = file?.let { "${it.path}:${it.lastModified()}:$target" }
     val bitmap by produceState(key?.let(cache::get), key) {
-        if (file != null && key != null && value == null) value = withContext(Dispatchers.IO) { decode(file, target)?.also { cache.put(key, it) } }
+        // The one before stays on screen until the new one is ready, never longer.
+        value = if (file == null || key == null) null else cache.get(key) ?: withContext(Dispatchers.IO) { decode(file, target)?.also { cache.put(key, it) } }
     }
     bitmap?.let { Image(it.asImageBitmap(), null, modifier, contentScale = scale) } ?: Box(modifier.background(palette.soft))
 }
