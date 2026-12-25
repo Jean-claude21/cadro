@@ -77,7 +77,7 @@ class GuideTest {
         app.start(settings = { it.copy(countdown = 3) }) { add(plan.copy(sections = plan.sections.take(1))) }
         app.tap("Plan"); app.tap(R.string.video_film)
         repeat(3) { n ->
-            film()
+            if (n == 0) film() // filming again starts by itself
             if (n == 0) app.see(R.string.film_kept, 30) else app.see(app.text(R.string.film_kept_n, n + 1), 30)
             if (n == 2) app.shot("kept") else ui.onAllNodesWithText(app.text(R.string.film_retake)).onFirst().performClick()
         }
