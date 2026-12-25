@@ -9,6 +9,9 @@
 | D-003 | V1 | Images et vidéos mélangées, voix pendant et après, musique importée | Décidé 25/12/2026 |
 | D-004 | Réseau | Aucune permission Internet, aucun compte | Décidé 24/12/2026 |
 | D-005 | Données | Un projet est un document JSON dans Room : un nouvel élément ne demande pas de migration | Pris en autonomie |
-| D-006 | Lecture | La lecture dans l'application utilise ExoPlayer et des textes dessinés par le même code que l'export | Pris en autonomie |
+| D-006 | Lecture | La lecture joue la composition de l'export (`CompositionPlayer`), en plus petit : ce qu'on voit est ce qui sort | Pris en autonomie |
 | D-007 | Voix | Vosk dans un processus séparé : un plantage de la voix ne perd pas une prise | Pris en autonomie |
 | D-008 | Reprise sans coupure | La caméra continue en réserve après le temps prévu ; « continue » garde cette réserve | Pris en autonomie |
+| D-009 | Galerie | Le sélecteur de photos du système, et une copie dans l'application : aucune permission sur la galerie | Pris en autonomie |
+| D-010 | Export | Un service de premier plan, avec notification : l'export survit quand on quitte l'application | Pris en autonomie |
+| D-011 | Ordre pendant l'ouverture | Un ordre donné avant que la caméra soit prête est gardé, jamais perdu | Pris en autonomie |

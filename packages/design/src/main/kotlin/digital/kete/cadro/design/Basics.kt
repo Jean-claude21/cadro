@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -64,12 +65,12 @@ fun Glyph(icon: Icon, size: Dp = 20.dp, tint: Color = LocalContentColor.current,
 }
 
 @Composable
-fun IconAction(icon: Icon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, bordered: Boolean = false) {
+fun IconAction(icon: Icon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, bordered: Boolean = false, dark: Boolean = false) {
     Box(
-        modifier.size(48.dp).clip(Small).then(if (bordered) Modifier.border(1.dp, palette.line2, Small) else Modifier)
+        modifier.size(48.dp).clip(Small).then(if (dark) Modifier.background(Color(0xD6121212)) else if (bordered) Modifier.border(1.dp, palette.line2, Small) else Modifier)
             .clickable(enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label }.alpha(if (enabled) 1f else .35f),
         Alignment.Center,
-    ) { Glyph(icon) }
+    ) { if (dark) Glyph(icon, tint = Color.White) else Glyph(icon) }
 }
 
 enum class Look { PRIMARY, PLAIN, GHOST, BAD, SMALL }
@@ -121,6 +122,12 @@ fun Huge(text: String, color: Color = LocalContentColor.current, modifier: Modif
 
 @Composable
 fun Line(inset: Dp = 0.dp) = Spacer(Modifier.padding(start = inset).fillMaxWidth().heightIn(min = 1.dp, max = 1.dp).background(palette.line))
+
+/** Something to read and what acts on it, side by side; with large text the action goes below, so that words stay whole. */
+@Composable
+fun Beside(modifier: Modifier = Modifier, act: (@Composable () -> Unit)?, read: @Composable (Modifier) -> Unit) =
+    if (LocalDensity.current.fontScale > 1.3f) Column(modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.End) { read(Modifier.fillMaxWidth()); act?.invoke() }
+    else Row(modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { read(Modifier.weight(1f)); act?.invoke() }
 
 /** One line of a list: optional picture, a name, something quieter, then what it does. */
 @Composable
@@ -174,9 +181,11 @@ fun Foot(modifier: Modifier = Modifier, line: Boolean = true, content: @Composab
     Column(Modifier.fillMaxWidth().padding(20.dp, 12.dp, 20.dp, 8.dp), Arrangement.spacedBy(10.dp), content = content)
 }
 
+/** Two choices of the same weight; with large text one goes below the other, unless they [always] fit. */
 @Composable
-fun SideBySide(left: @Composable (Modifier) -> Unit, right: @Composable (Modifier) -> Unit) =
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { left(Modifier.weight(1f)); right(Modifier.weight(1f)) }
+fun SideBySide(left: @Composable (Modifier) -> Unit, always: Boolean = false, right: @Composable (Modifier) -> Unit) =
+    if (!always && LocalDensity.current.fontScale > 1.3f) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { left(Modifier.fillMaxWidth()); right(Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { left(Modifier.weight(1f)); right(Modifier.weight(1f)) }
 
 @Composable
 fun Message(title: String, text: String? = null) = Column(Modifier.widthIn(max = 480.dp)) {

@@ -8,6 +8,7 @@ import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.apply
 import digital.kete.cadro.domain.files
+import digital.kete.cadro.domain.filming.Projects
 import digital.kete.cadro.domain.newId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +21,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /** Keeps projects and templates. [edit] is the only way to change a project. */
-class ProjectStore private constructor(private val database: CadroDatabase, private val media: MediaFiles, private val now: () -> Long) {
+class ProjectStore private constructor(private val database: CadroDatabase, private val media: MediaFiles, private val now: () -> Long) : Projects {
     private val rows = database.documents()
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     /** One write at a time: two quick edits never overwrite each other. */
@@ -30,12 +31,12 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
     val templates: Flow<List<Template>> = rows.templates().map { list -> list.mapNotNull { row -> runCatching { json.decodeFromString<Template>(row.document) }.getOrNull() } }
 
     fun project(id: String): Flow<Project?> = rows.project(id).map { row -> row?.let { read(it.document) } }.distinctUntilChanged()
-    suspend fun get(id: String): Project? = rows.read(id)?.let { read(it.document) }
+    override suspend fun get(id: String): Project? = rows.read(id)?.let { read(it.document) }
 
     suspend fun add(project: Project): Project = writing.withLock { write(project, null) }
 
     /** Applies edits together: they are undone together. Returns the project after them, or null if it is gone. */
-    suspend fun edit(id: String, vararg edits: Edit): Project? = writing.withLock {
+    override suspend fun edit(id: String, vararg edits: Edit): Project? = writing.withLock {
         val row = rows.read(id) ?: return@withLock null
         val before = read(row.document) ?: return@withLock null
         val after = edits.fold(before) { project, edit -> project.apply(edit) }

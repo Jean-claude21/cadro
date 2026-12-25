@@ -35,12 +35,13 @@ android {
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    lint { warningsAsErrors = false; abortOnError = true; checkDependencies = true; error += "HardcodedText"; error += "MissingTranslation"; error += "ExtraTranslation" }
+    lint { textReport = true; warningsAsErrors = false; abortOnError = true; checkDependencies = true; error += "HardcodedText"; error += "MissingTranslation"; error += "ExtraTranslation" }
 }
 dependencies {
     implementation(project(":packages:domain"))
     implementation(project(":packages:design"))
     implementation(project(":packages:storage"))
+    implementation(project(":packages:media"))
     implementation(libs.activity.compose)
     implementation(libs.appcompat)
     implementation(libs.splashscreen)
@@ -48,6 +49,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.navigation)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.test)
     androidTestImplementation(libs.test.runner)
