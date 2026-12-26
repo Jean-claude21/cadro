@@ -33,7 +33,7 @@ Adresse : https://cadro-staging.kete.digital
 | L8 | réussi | 200, puis 404 une fois retiré |
 | L9 | réussi | introuvable avant la confirmation de l'adresse et pour un autre compte |
 | L10 | réussi | un second compte ne voit rien |
-| L11 | à mesurer | calcul à 0,25 ; sommeil à lire après quelques minutes sans visite |
+| L11 | réussi | calcul à 0,25 ; base endormie 5 à 6 minutes après la dernière visite, et toujours endormie après trois appels à `/health` |
 | L12 | réussi | connexion et échange refusés, comptes absents de l'administration |
 
 Le premier passage a échoué sur L3, L4 et L9 : la boîte d'essai ne garde aucun message. Le message et son état sont maintenant lus chez le service d'envoi.
