@@ -116,6 +116,9 @@ class AppRule : TestRule {
         // One screen fades into the next.
         runCatching { compose.waitForIdle() }
         Thread.sleep(400)
+        // In a test the screen is only drawn again when asked: a picture read meanwhile would not show.
+        runCatching { compose.waitForIdle() }
+        Thread.sleep(150)
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: app.externalCacheDir ?: return
         instrumentation.uiAutomation.takeScreenshot()?.let { picture -> File(folder.apply { mkdirs() }, "$name.$label.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 90, it) } }
     }
