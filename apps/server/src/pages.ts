@@ -11,6 +11,7 @@ export interface Sight { locale: Locale; path: string; account: Account | null; 
 
 const day = (at: Date | string, locale: Locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(at));
 const words = (sight: Sight) => WORDS[sight.locale];
+const colon = (sight: Sight) => (sight.locale === 'fr' ? '\u00a0: ' : ': ');
 const other = (locale: Locale): Locale => (locale === 'fr' ? 'en' : 'fr');
 
 const languages = ({ locale, path }: Sight) => html`<nav class="langs" aria-label="${WORDS[locale].language}">${(['fr', 'en'] as const).map((one) =>
@@ -89,7 +90,7 @@ export const videos = (sight: Sight, sheets: (Sheet & { waiting: boolean })[]) =
   const t = words(sight);
   return own(sight, t.videos, html`<p>${t.videosText}</p>${sheets.length ? html`<ul class="list">${sheets.map((sheet) => html`<li><details><summary><b>${sheet.title}</b><span>${t.filmed(sheet.sections.filter((one) => one.filmed).length, sheet.sections.length)}, ${t.seconds(total(sheet))}</span>${sheet.waiting ? html`<em>${t.waiting}</em>` : ''}</summary>
     ${sheet.post ? html`<div class="post"><h3>${t.postTitle}</h3><p id="t-${sheet.id}">${sheet.post.title}</p><button type="button" class="btn small" data-copy="t-${sheet.id}" data-done="${t.copied}">${t.copy}</button><h3>${t.postText}</h3><p id="d-${sheet.id}">${sheet.post.description}</p><button type="button" class="btn small" data-copy="d-${sheet.id}" data-done="${t.copied}">${t.copy}</button></div>` : ''}
-    <ol class="shots">${sheet.sections.map((one) => html`<li><b>${one.name}</b> <span class="mono">${t.seconds(Math.round(one.seconds))}</span>${one.script ? html`<p>${t.say} : ${one.script}</p>` : ''}${one.tip ? html`<p>${t.tip} : ${one.tip}</p>` : ''}${one.text ? html`<p>${t.onScreen} : ${one.text}</p>` : ''}</li>`)}</ol></details></li>`)}</ul>` : html`<p class="empty">${t.videosNone}</p>`}`);
+    <ol class="shots">${sheet.sections.map((one) => html`<li><b>${one.name}</b> <span class="mono">${t.seconds(Math.round(one.seconds))}</span>${one.script ? html`<p>${t.say}${colon(sight)}${one.script}</p>` : ''}${one.tip ? html`<p>${t.tip}${colon(sight)}${one.tip}</p>` : ''}${one.text ? html`<p>${t.onScreen}${colon(sight)}${one.text}</p>` : ''}</li>`)}</ol></details></li>`)}</ul>` : html`<p class="empty">${t.videosNone}</p>`}`);
 };
 export const assistant = (sight: Sight, url: string, all: { id: string; name: string; app: boolean; used_at: Date }[]) => {
   const t = words(sight);
@@ -115,7 +116,7 @@ export const template = (sight: Sight, file: TemplateFile, to: string) => {
   const say = (one?: { fr: string; en: string }) => (one ? one[sight.locale] || one[other(sight.locale)] : '');
   const { steps } = file.template;
   return open(sight, nameOf(file, sight.locale), html`<p class="hint">${t.template}</p><h1>${nameOf(file, sight.locale)}</h1><p>${t.templateSteps(steps.length, steps.reduce((sum, one) => sum + one.seconds, 0))}</p><p><a class="btn main" href="${to}">${t.templateOpen}</a></p><p class="hint">${t.templateText}</p>
-    <ol class="shots">${steps.map((one) => html`<li><b>${say(one.name)}</b> <span class="mono">${t.seconds(one.seconds)}</span>${say(one.tip) ? html`<p>${say(one.tip)}</p>` : ''}${say(one.script) ? html`<p>${t.say} : ${say(one.script)}</p>` : ''}</li>`)}</ol>`);
+    <ol class="shots">${steps.map((one) => html`<li><b>${say(one.name)}</b> <span class="mono">${t.seconds(one.seconds)}</span>${say(one.tip) ? html`<p>${say(one.tip)}</p>` : ''}${say(one.script) ? html`<p>${t.say}${colon(sight)}${say(one.script)}</p>` : ''}</li>`)}</ol>`);
 };
 export const legal = (sight: Sight, name: LegalName) => {
   const page = LEGAL[sight.locale][name];
@@ -129,7 +130,7 @@ export const overview = (sight: Sight, counts: Record<string, number>) => {
 const act = (action: string, name: string, value: string, label: string, extra: unknown = '') => html`<form method="post" action="${action}"><input type="hidden" name="${name}" value="${value}">${extra}<button class="btn">${label}</button></form>`;
 export const accounts = (sight: Sight, all: { id: string; email: string; created_at: Date; seen_at: Date; suspended_at: Date | null; videos: number; links: number }[], search: string) => {
   const t = words(sight);
-  return run(sight, t.accounts, html`<form method="get" class="search"><label for="q">${t.search}</label><input id="q" name="q" type="search" value="${search}"></form>${all.length ? html`<ul class="rows">${all.map((one) => html`<li><div><b>${one.email}</b><span>${t.since} ${day(one.created_at, sight.locale)}. ${t.seen} ${day(one.seen_at, sight.locale)}. ${t.videos} : ${one.videos}. ${t.links} : ${one.links}.</span>${one.suspended_at ? html`<em>${t.suspended}</em>` : ''}</div>${one.id === sight.account!.id ? '' : act('/admin/accounts', 'id', one.id, one.suspended_at ? t.resume : t.suspend, html`<input type="hidden" name="on" value="${one.suspended_at ? '' : '1'}">`)}</li>`)}</ul>` : html`<p class="empty">${t.none}</p>`}`);
+  return run(sight, t.accounts, html`<form method="get" class="search"><label for="q">${t.search}</label><input id="q" name="q" type="search" value="${search}"></form>${all.length ? html`<ul class="rows">${all.map((one) => html`<li><div><b>${one.email}</b><span>${t.since} ${day(one.created_at, sight.locale)}. ${t.seen} ${day(one.seen_at, sight.locale)}. ${t.videos}${colon(sight)}${one.videos}. ${t.links}${colon(sight)}${one.links}.</span>${one.suspended_at ? html`<em>${t.suspended}</em>` : ''}</div>${one.id === sight.account!.id ? '' : act('/admin/accounts', 'id', one.id, one.suspended_at ? t.resume : t.suspend, html`<input type="hidden" name="on" value="${one.suspended_at ? '' : '1'}">`)}</li>`)}</ul>` : html`<p class="empty">${t.none}</p>`}`);
 };
 export const allLinks = (sight: Sight, all: any[]) => {
   const t = words(sight);

@@ -95,6 +95,8 @@ test('an account asks for the terms, the password twice, and says why it refuses
 });
 
 test('a form sent from elsewhere does nothing', async () => {
+  // With no-referrer a real browser sends "Origin: null" from our own pages too.
+  assert.equal((await browser().go('/sign-up')).headers.get('referrer-policy'), 'same-origin');
   const b = await person('csrf@example.com');
   assert.equal((await b.go('/account/erase', { mine: PASSWORD }, { origin: 'https://evil.example' })).status, 403);
   assert.equal((await b.go('/sign-in?next=//evil.example')).to, '/account');

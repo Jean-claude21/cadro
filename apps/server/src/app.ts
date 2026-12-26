@@ -38,7 +38,8 @@ export function build({ db, url, post, admins, version, scheme, log = console.er
   app.use('*', async (c, next) => {
     await next();
     c.header('x-content-type-options', 'nosniff');
-    c.header('referrer-policy', 'no-referrer');
+    // Never 'no-referrer': a browser then hides where a form comes from, and every form is refused.
+    c.header('referrer-policy', 'same-origin');
     if (secure) c.header('strict-transport-security', 'max-age=31536000');
     // Going back to an app or an assistant is the only way out of a form.
     const out = c.req.path === '/connect' ? ` https: http://localhost:* http://127.0.0.1:* ${scheme}:` : '';
