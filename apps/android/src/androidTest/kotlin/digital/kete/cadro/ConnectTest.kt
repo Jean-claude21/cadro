@@ -203,7 +203,7 @@ class ConnectTest {
         exchange(); assertEquals("[]", helper.use("list_videos"))
         // Its words are erased with the account, the phone keeps its own.
         runBlocking { tools.store.add(Project(title = "Kept", createdAt = 1)) }
-        assertTrue(me.go("/account/erase", mapOf("password" to PASSWORD)).status in 200..303)
+        assertTrue(me.go("/account/erase", mapOf("mine" to PASSWORD)).status in 200..303)
         exchange(); assertNull(tools.link.linked.value); assertEquals("Kept", app.projects().single().title)
     }
 
