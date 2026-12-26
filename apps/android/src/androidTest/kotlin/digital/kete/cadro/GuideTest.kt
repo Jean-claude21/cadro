@@ -79,14 +79,14 @@ class GuideTest {
         repeat(3) { n ->
             if (n == 0) film() // filming again starts by itself
             if (n == 0) app.see(R.string.film_kept, 30) else app.see(app.text(R.string.film_kept_n, n + 1), 30)
-            if (n == 2) app.shot("kept") else ui.onAllNodesWithText(app.text(R.string.film_retake)).onFirst().performClick()
+            if (n == 2) app.shot("kept") else app.tapFirst(hasText(app.text(R.string.film_retake)))
         }
         app.tapIcon(R.string.film_leave)
         ui.waitUntil(15_000) { only().sections[0].takes.size == 3 }
         val takes = only().sections[0].takes.map { it.id }
         assertEquals(takes[2], only().sections[0].takeId)
         app.see(app.text(R.string.take_of, 3, 3)); app.shot("video")
-        ui.onAllNodes(hasText("One") and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText("One") and hasClickAction())
         app.tap(R.string.section_adjust); app.tap(app.text(R.string.take_of, 3, 3))
         app.see(R.string.takes_in_video); app.shot("takes")
         app.tap(app.text(R.string.take_n, 1)); app.see(R.string.takes_aside)

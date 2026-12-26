@@ -93,7 +93,7 @@ class FinishTest {
         app.tapIcon(R.string.asks_mark, "Shorter start"); app.see(R.string.asks_done); app.shot("list")
         assertEquals(listOf(true, false), only().asks.map { it.done })
         app.tapIcon(R.string.back); app.tapIcon(R.string.video_export); app.see(R.string.control)
-        ui.onAllNodesWithText("1 correction to do").onFirst().performClick(); app.see("Logo larger")
+        app.tapFirst(hasText("1 correction to do")); app.see("Logo larger")
     }
 
     @Test fun theVideoIsComparedWithTheRequest() {
@@ -170,7 +170,7 @@ class FinishTest {
 
     private fun open() {
         app.tap("Film")
-        ui.onAllNodes(hasText("One") and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText("One") and hasClickAction())
         app.tap(R.string.section_adjust); app.tap(R.string.behind); app.see(R.string.behind_text)
     }
 

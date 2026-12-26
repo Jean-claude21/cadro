@@ -138,7 +138,7 @@ class ConnectTest {
         assertEquals("My small garden", changed.title); assertEquals(listOf("Open", "Water"), changed.sections.map { it.name }); assertEquals("Hello", changed.sections[0].text)
         assertEquals("the take is untouched", take, changed.sections[0].take); assertEquals(News("Helper", lost = 1), changed.news)
         app.tap("My small garden"); app.see(app.text(R.string.news_changed, "Helper")); app.shot("changed")
-        app.compose.onAllNodes(hasText(app.text(R.string.cancel)) and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText(app.text(R.string.cancel)) and hasClickAction())
         app.until { app.projects().first { it.id == id }.title == "My garden" }
         app.projects().first { it.id == id }.let { assertEquals(listOf("Open"), it.sections.map { s -> s.name }); assertNull(it.news) }
         // Taken once: asking again brings nothing back.

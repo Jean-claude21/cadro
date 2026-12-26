@@ -61,7 +61,7 @@ class PrepareTest {
         app.see("First the door, then the garden")
         app.scenario!!.recreate()
         app.see("First the door, then the garden"); app.shot("list")
-        app.compose.onAllNodes(hasText("First the door, then the garden") and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText("First the door, then the garden") and hasClickAction())
         field(R.string.ideas_one).performTextReplacement("First the door, then the garden, finally the sea")
         app.compose.waitUntil(5_000) { runBlocking { app.app.tools.store.ideas.first() }.single().text.endsWith("sea") }
         app.shot("one"); app.device.pressBack()

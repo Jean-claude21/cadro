@@ -121,9 +121,9 @@ class ScreensTest {
         app.compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(app.text(R.string.transition)))
         app.tap(R.string.transition); app.see(R.string.transition_flash_text); app.shot("31-transition"); app.device.pressBack(); back()
         app.see("Moss"); app.shot("32-home-brands"); icon(R.string.brands); app.see("Aqua"); app.shot("33-brands")
-        app.compose.onAllNodes(hasText("Aqua") and hasClickAction()).onFirst().performClick(); app.see(R.string.brand_look); app.shot("34-brand"); back(); back()
+        app.tapFirst(hasText("Aqua") and hasClickAction()); app.see(R.string.brand_look); app.shot("34-brand"); back(); back()
         app.tap(name); app.see(R.string.sections)
-        app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText(project.sections[0].name) and hasClickAction())
         app.see(R.string.section_name); app.shot("07-section")
         app.device.pressBack()
         app.tap(R.string.video_add); app.see(R.string.add_empty); app.shot("08-add"); app.device.pressBack()
@@ -137,8 +137,8 @@ class ScreensTest {
         app.tap(R.string.sound_your_music); app.see(R.string.music_part); Thread.sleep(1_500); app.shot("14-music"); back()
         icon(R.string.video_play); Thread.sleep(2_500); app.shot("15-play"); icon(R.string.close)
         icon(R.string.video_export); app.see(R.string.export_start); app.shot("16-export"); back()
-        app.compose.onAllNodes(hasText(app.text(R.string.sections)) and hasClickAction()).onFirst().performClick()
-        app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText(app.text(R.string.sections)) and hasClickAction())
+        app.tapFirst(hasText(project.sections[0].name) and hasClickAction())
         app.tap(R.string.section_crop); app.see(R.string.crop_drift); app.shot("17-crop"); back()
         // Every screen of the guide, in the same three looks.
         app.app.tools.let { tools -> runBlocking { tools.settings.change { it.copy(guideAsked = false, check = true, chain = true, guide = false) } } }

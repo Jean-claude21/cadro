@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -93,6 +95,8 @@ class AppRule : TestRule {
     fun until(seconds: Int = 10, ready: ComposeTestRule.() -> Boolean) = compose.waitUntil(seconds * 1_000L) { compose.ready() }
     fun see(text: String, seconds: Int = 10) = until(seconds) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     fun see(id: Int, seconds: Int = 10) = see(text(id), seconds)
+    /** The first of several, once there is one. */
+    fun tapFirst(which: SemanticsMatcher) { until { onAllNodes(which).fetchSemanticsNodes().isNotEmpty() }; compose.onAllNodes(which).onFirst().performClick() }
     fun tap(text: String) { see(text); compose.onNodeWithText(text).touch() }
     fun tap(id: Int) = tap(text(id))
     fun tapIcon(id: Int, vararg args: Any) {
