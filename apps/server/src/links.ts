@@ -5,7 +5,7 @@ import { secret } from './secrets.ts';
 const said = (most: number) => z.object({ fr: z.string().max(most).default(''), en: z.string().max(most).default('') });
 const Step = z.object({
   name: said(60), seconds: z.number().int().min(1).max(60), shortSeconds: z.number().int().min(1).max(60).nullish(), tip: said(600).optional(),
-  text: said(160).optional(), script: said(600).optional(), place: said(40).optional(), part: z.enum(['START', 'CORE', 'END']).optional(), filmLast: z.boolean().optional(), picture: z.boolean().optional(),
+  text: said(160).optional(), script: said(600).optional(), place: said(40).optional(), part: z.enum(['START', 'CORE', 'END']).optional(), filmLast: z.boolean().optional(), pictureFits: z.boolean().optional(), textPosition: z.enum(['TOP', 'BOTTOM']).optional(),
 });
 /** The file of a template, as one phone writes it and another reads it. */
 export const TemplateFile = z.object({ cadro: z.literal(1), template: z.object({ id: z.string().max(80), name: said(80), steps: z.array(Step).min(1).max(60), textStyle: z.enum(['BAND', 'CLEAN', 'LABEL', 'LARGE']).optional() }) });

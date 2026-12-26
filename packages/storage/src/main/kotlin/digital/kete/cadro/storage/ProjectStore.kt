@@ -63,7 +63,9 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
     override suspend fun edit(id: String, vararg edits: Edit): Project? = writing.withLock {
         val row = rows.read(id) ?: return@withLock null
         val before = read(row.document) ?: return@withLock null
-        val after = edits.fold(before) { project, edit -> project.apply(edit) }
+        // Once the person changes something else, taking back would no longer take back what was announced.
+        val seen = if (before.news != null && edits.none { it is Edit.Announce } && edits.fold(before) { project, edit -> project.apply(edit) } != before) before.copy(news = null) else before
+        val after = edits.fold(seen) { project, edit -> project.apply(edit) }
         if (after == before) before else write(after, row.document)
     }
 
@@ -75,7 +77,7 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
 
     /** A copy with its own identity. Media files are shared: they are never changed, and kept while one project needs them. */
     suspend fun duplicate(id: String, title: String): Project? = get(id)?.let { source ->
-        add(source.copy(id = newId(), title = title, createdAt = now(), export = null, exports = emptyList(), history = emptyList()))
+        add(source.copy(id = newId(), title = title, createdAt = now(), export = null, exports = emptyList(), history = emptyList(), news = null))
     }
 
     suspend fun delete(id: String) {

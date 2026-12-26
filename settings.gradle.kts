@@ -5,4 +5,4 @@ dependencyResolutionManagement {
     repositories { google(); maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral() }
 }
 rootProject.name = "cadro"
-include(":apps:android", ":packages:domain", ":packages:design", ":packages:storage", ":packages:media", ":packages:camera", ":packages:voice", ":packages:vision")
+include(":apps:android", ":packages:domain", ":packages:design", ":packages:storage", ":packages:media", ":packages:camera", ":packages:voice", ":packages:vision", ":packages:link")

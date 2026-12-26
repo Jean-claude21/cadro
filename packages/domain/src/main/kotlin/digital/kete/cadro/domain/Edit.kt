@@ -51,6 +51,9 @@ sealed interface Edit {
     data class LowerUnderVoice(val on: Boolean) : Edit
     /** The first one, then the other versions made with it. */
     data class Exported(val export: Export, val others: List<Export> = emptyList()) : Edit
+    data class SetPost(val post: Post?) : Edit
+    /** Says what somebody else did. Any later change of the person puts it away; null does it alone. */
+    data class Announce(val news: News?) : Edit
     /** Forgets the takes that are not chosen, to free space. */
     data object DropOldTakes : Edit
 }
@@ -113,6 +116,8 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.RemoveSound -> copy(sounds = sounds.filter { it.role != edit.role })
     is Edit.LowerUnderVoice -> copy(lowerUnderVoice = edit.on)
     is Edit.Exported -> nextDelivery.let { n -> (listOf(edit.export) + edit.others).map { it.copy(delivery = n) }.let { all -> copy(export = all.first(), exports = all.drop(1), history = all + history) } }
+    is Edit.SetPost -> copy(post = edit.post?.takeIf { !it.isBlank })
+    is Edit.Announce -> copy(news = edit.news)
     Edit.DropOldTakes -> copy(sections = sections.map { it.copy(takes = listOfNotNull(it.take)) })
 }
 
