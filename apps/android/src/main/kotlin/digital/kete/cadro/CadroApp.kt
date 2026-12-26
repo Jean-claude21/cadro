@@ -9,7 +9,9 @@ import digital.kete.cadro.camera.PhoneCamera
 import digital.kete.cadro.camera.leaning
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.filming.Projects
+import digital.kete.cadro.features.connect.Exchanges
 import digital.kete.cadro.features.finish.Exports
+import digital.kete.cadro.link.Link
 import digital.kete.cadro.media.Exporter
 import digital.kete.cadro.media.Gallery
 import digital.kete.cadro.media.Importer
@@ -21,11 +23,11 @@ import digital.kete.cadro.vision.Vision
 import digital.kete.cadro.voice.Speaker
 import digital.kete.cadro.voice.Transcriber
 import digital.kete.cadro.voice.Voice
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** The only place where tools are plugged in. */
 class Tools(private val app: Application) {
@@ -42,6 +44,8 @@ class Tools(private val app: Application) {
     val exporter = Exporter(app)
     val gallery = Gallery(app)
     val exports by lazy { Exports(app, this) }
+    val link = Link(app, app.getString(R.string.server))
+    val exchanges by lazy { Exchanges(app, this) }
 
     /** The store, plus the small picture of each new take. */
     val projects = object : Projects {

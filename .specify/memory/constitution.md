@@ -30,7 +30,8 @@ un manque de place ne détruit aucune section. Couper est un réglage : le fichi
 
 ### IV. Sur le téléphone, sans compte ni réseau
 
-L'application n'a pas la permission Internet. Aucune donnée ne sort du téléphone sans que la personne partage.
+Tout ce qui sert à filmer, monter et exporter marche sans compte et sans réseau. Images et sons ne partent jamais.
+Le compte est facultatif ; lui seul envoie des textes, à l'ouverture et à la sortie, et tout passe par `packages/link`.
 
 ### V. Le domaine est pur, les outils sont derrière des ports
 

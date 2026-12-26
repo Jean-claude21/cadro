@@ -106,6 +106,7 @@ interface FinishPaths {
     fun saveAsTemplate()
     fun captions()
     fun asks()
+    fun post()
 }
 
 /** Export, from the choice to the share. The page follows the export, wherever it was started from. */
@@ -276,6 +277,7 @@ private fun Ready(project: Project, paths: FinishPaths) {
         }
         Foot {
             Action(stringResource(R.string.share), { context.share((listOf(export) + project.exports).map { it.uri }) }, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Share)
+            Action(stringResource(R.string.post), paths::post, Modifier.fillMaxWidth(), icon = Icon.Text)
             Action(stringResource(R.string.options_template), paths::saveAsTemplate, Modifier.fillMaxWidth(), icon = Icon.Layers)
         }
     }

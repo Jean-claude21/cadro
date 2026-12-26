@@ -82,6 +82,6 @@ class LibraryTest {
         app.tap(R.string.tab_settings)
         ui.onNodeWithContentDescription(app.text(R.string.settings_voice)).assertIsOff()
         ui.onNodeWithText(app.text(R.string.settings_privacy)).performScrollTo().performClick()
-        ui.onNodeWithText("no permission to use the Internet", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("Without an account, Cadro sends nothing", substring = true).assertIsDisplayed()
     }
 }

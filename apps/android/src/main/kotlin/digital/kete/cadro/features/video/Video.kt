@@ -57,6 +57,7 @@ import digital.kete.cadro.design.Type
 import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Format
+import digital.kete.cadro.domain.News
 import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
@@ -92,6 +93,7 @@ interface VideoPaths {
     fun saveAsTemplate()
     fun brand(id: String)
     fun asks()
+    fun post()
 }
 
 /** One video on one page: its plan, its progress and its assembly. Texts and sound are given by their own features.
@@ -115,6 +117,7 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
             IconAction(Icon.More, stringResource(R.string.video_options), { menu = "options" })
         }
         Text(project.title, Modifier.padding(horizontal = 20.dp).semantics { heading() }, style = Type.page, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        project.news?.let { Prepared(it, { tools.scope.launch { tools.store.undo(id) } }) { tools.edit(id, Edit.Announce(null)) } }
         Tabs(listOf(stringResource(R.string.sections), stringResource(R.string.texts), stringResource(R.string.sound)), tab) { tab = it }
         Box(Modifier.weight(1f)) {
             when (tab) {
@@ -139,7 +142,7 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
                 open = added.id
             }
         }
-        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }, { menu = "brief" }, { menu = "brand" }, { menu = ""; paths.asks() }) { menu = "delete" }
+        menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }, { menu = "brief" }, { menu = "brand" }, { menu = ""; paths.asks() }, { menu = ""; paths.post() }) { menu = "delete" }
         menu == "transition" -> TransitionSheet(project) { menu = "" }
         menu == "brand" -> BrandSheet(project, { menu = "" }) { menu = ""; paths.brand(it) }
         menu == "brief" && project.brief != null -> Sheet({ menu = "" }) {
@@ -153,6 +156,17 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
             Action(stringResource(R.string.delete), { menu = ""; paths.back(); tools.scope.launch { tools.store.delete(id) } }, Modifier.fillMaxWidth(), Look.BAD)
         }
     }
+}
+
+/** Somebody else changed this video: who, and how to take it back. */
+@Composable
+private fun Prepared(news: News, onUndo: () -> Unit, onSeen: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(if (news.made) R.string.news_made else R.string.news_changed, news.author), style = Type.label)
+        if (news.lost > 0) Quiet(pluralStringResource(R.plurals.news_lost, news.lost, news.lost))
+    }
+    if (!news.made) Action(stringResource(R.string.cancel), onUndo, look = Look.SMALL)
+    IconAction(Icon.Close, stringResource(R.string.news_seen), onSeen)
 }
 
 @Composable
@@ -239,7 +253,7 @@ private fun AddSheet(onClose: () -> Unit, onFilm: () -> Unit, onMedia: () -> Uni
 }
 
 @Composable
-private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onBrief: () -> Unit, onBrand: () -> Unit, onAsks: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
+private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -> Unit, onBrief: () -> Unit, onBrand: () -> Unit, onAsks: () -> Unit, onPost: () -> Unit, onDelete: () -> Unit) = Sheet(onClose) {
     val tools = LocalTools.current
     val copy = stringResource(R.string.copy_of, project.title)
     Field(project.title, { if (it.isNotBlank()) tools.edit(project.id, Edit.Rename(it)) }, stringResource(R.string.options_name), Modifier.padding(bottom = 10.dp))
@@ -250,6 +264,8 @@ private fun OptionsSheet(project: Project, onClose: () -> Unit, onTemplate: () -
     Line()
     val left = project.asks.count { !it.done }
     Item(stringResource(R.string.asks), detail = if (left > 0) pluralStringResource(R.plurals.control_asks, left, left) else null, icon = Icon.Hist, onClick = onAsks, bold = false, chevron = false)
+    Line()
+    Item(stringResource(R.string.post), detail = project.post?.title?.ifEmpty { null }, icon = Icon.Text, onClick = onPost, bold = false, chevron = false)
     Line()
     if (project.sections.isNotEmpty()) Item(stringResource(R.string.options_template), icon = Icon.Layers, onClick = onTemplate, bold = false, chevron = false)
     if (project.brief != null) { Line(); Item(stringResource(R.string.brief), icon = Icon.List, onClick = onBrief, bold = false, chevron = false) }
