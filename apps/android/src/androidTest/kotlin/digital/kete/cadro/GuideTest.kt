@@ -40,8 +40,7 @@ class GuideTest {
         // The emulator's light and position are its own: whatever is found, filming goes on.
         app.until(15) { shown(R.string.check_anyway) || shown(R.string.film_touch_here) }
         app.shot("checked")
-        if (shown(R.string.check_anyway)) app.tap(R.string.check_anyway)
-        app.see(R.string.film_touch_here, 10); Thread.sleep(1_500); app.shot("ready")
+        app.passCheck(); Thread.sleep(1_500); app.shot("ready")
         app.tap(R.string.guide_silent); app.see(R.string.guide_chain); app.shot("guide-sheet")
         app.tap(R.string.done)
         app.tapIcon(R.string.film_leave)
