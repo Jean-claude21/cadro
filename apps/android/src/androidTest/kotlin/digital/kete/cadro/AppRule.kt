@@ -98,10 +98,13 @@ class AppRule : TestRule {
         compose.onNodeWithContentDescription(label).touch()
     }
 
-    /** A button whose words change with what the phone sees, even while it is being touched. */
-    fun tapAny(vararg ids: Int) {
-        val labels = ids.map { text(it) }
-        until { labels.any { label -> runCatching { onNodeWithText(label).performClick() }.isSuccess } }
+    /** The check before filming goes on by itself when all is well; otherwise one of its two buttons does. */
+    fun passCheck() {
+        val ready = text(R.string.film_touch_here)
+        val ways = listOf(text(R.string.check_skip), text(R.string.check_anyway))
+        until(30) {
+            onAllNodesWithText(ready).fetchSemanticsNodes().isNotEmpty().also { there -> if (!there) ways.any { way -> runCatching { onNodeWithText(way).performClick() }.isSuccess } }
+        }
     }
 
     /** A button that keeps only its picture when letters are large. */
