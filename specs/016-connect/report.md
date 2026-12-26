@@ -1,6 +1,6 @@
 # Rapport
 
-Serveur essayé sur PGlite et sur un vrai Postgres 17. Téléphone, serveur et assistant essayés ensemble sur un Android simulé. Aucun essai encore sur un vrai téléphone ni avec un vrai assistant ; le serveur n'est pas en ligne.
+Serveur essayé sur PGlite et sur un vrai Postgres 17. Téléphone, serveur et assistant essayés ensemble sur un Android simulé. Aucun essai encore sur un vrai téléphone ni avec un vrai assistant ; le serveur est en ligne en staging (voir `online.md`).
 
 ## Trouvé et corrigé en testant
 

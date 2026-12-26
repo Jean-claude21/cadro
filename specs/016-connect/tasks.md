@@ -7,5 +7,6 @@
 - [x] Écrans : compte et assistant, titre et description, ce qui a été changé, lien d'un modèle
 - [x] Essai du téléphone, du serveur et d'un assistant ensemble
 - [x] Image du serveur
-- [ ] Mise en ligne du serveur
+- [x] Mise en ligne du serveur en staging
+- [ ] Mise en ligne du serveur en production
 - [ ] Essai avec un vrai assistant
