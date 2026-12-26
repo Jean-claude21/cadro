@@ -168,6 +168,10 @@ fun Film(id: String, section: String?, blank: Boolean, interrupted: Boolean, pat
             if (directing.advice != null) Marks(directing.advice, model.tilt.collectAsStateWithLifecycle().value)
             if (directing.gap == null && !large) Helps(guide.on, ghost != null, { guiding = true }, { picking = true }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 62.dp, end = 12.dp))
         }
+        // Between the lens and the face, and only on the screen.
+        val script = state.section?.script.orEmpty()
+        if (guide.prompter && script.isNotBlank() && !placing && directing.check == null && directing.gap == null && asked == true && (state.stage == Stage.Ready || state.stage is Stage.Counting || state.stage is Stage.Recording))
+            Prompter(script, state.stage is Stage.Recording, state.section!!.plannedMs, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 60.dp, start = 16.dp, end = if (state.stage == Stage.Ready) 88.dp else 16.dp))
         if (around.asleep) view.Asleep()
     }
     if (guiding) GuideSheet { guiding = false; model.touch() }

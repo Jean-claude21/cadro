@@ -14,11 +14,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import digital.kete.cadro.R
@@ -42,18 +44,22 @@ import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.Span
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Timeline
+import digital.kete.cadro.domain.playedMs
+import digital.kete.cadro.domain.silentParts
 import digital.kete.cadro.media.Filmstrip
+import digital.kete.cadro.media.Levels
 import digital.kete.cadro.media.rememberProjectPlayer
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.Playing
 import digital.kete.cadro.ui.TimeStepper
 import digital.kete.cadro.ui.edit
-import digital.kete.cadro.ui.long
 import digital.kete.cadro.ui.locale
+import digital.kete.cadro.ui.long
 import digital.kete.cadro.ui.number
 import digital.kete.cadro.ui.project
 import digital.kete.cadro.ui.short
@@ -138,6 +144,16 @@ private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Un
                 Action(stringResource(if (cut) R.string.take_cut else R.string.take_keep_all, short(if (cut) section.plannedMs else whole)), { tools.edit(id, Edit.Trim(section.id, take.startMs, if (cut) section.plannedMs else whole)) }, look = Look.SMALL)
             },
         )
+        if (take.hasSound && !section.muted) {
+            val found by produceState<List<Span>?>(null, take.file, take.startMs, take.keptMs) { value = silentParts(Levels.of(take.file), Levels.STEP_MS, take.startMs, take.startMs + take.keptMs) }
+            val gain = found.orEmpty().sumOf { it.toMs - it.fromMs }
+            stringResource(R.string.silence).let { label ->
+                if (take.cut || gain > 0) Item(
+                    label, detail = if (take.cut) stringResource(R.string.silence_done, long(take.keptMs - take.playedMs)) else pluralStringResource(R.plurals.silence_found, found!!.size, found!!.size, long(gain)),
+                    trail = { Toggle(take.cut, label, { on -> tools.edit(id, Edit.CutSilences(section.id, if (on) found.orEmpty() else emptyList())) }) },
+                )
+            }
+        }
         Item(stringResource(R.string.section_time), trail = { TimeStepper(id, section) })
         Text(stringResource(R.string.take_slide), style = Type.strong)
         PartPicker(take.lengthMs, from, take.keptMs, { from = it }, { tools.edit(id, Edit.Trim(section.id, from, take.keptMs)) }, stringResource(R.string.take_start), long(from)) { Filmstrip(take.file, take.lengthMs) }

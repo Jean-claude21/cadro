@@ -491,4 +491,34 @@
         <item quantity="one">%1$d section attend une image ou une vidéo</item>
         <item quantity="other">%1$d sections attendent une image ou une vidéo</item>
     </plurals>
+    <string name="captions">Sous-titres</string>
+    <string name="captions_from">Tirés de ta voix</string>
+    <string name="captions_title">Ce que tu dis, écrit</string>
+    <string name="captions_text">Cadro écoute tes prises sur le téléphone et écrit les lignes. Tu corriges ensuite ce qu’il a mal compris.</string>
+    <string name="captions_none">Pas encore de voix</string>
+    <string name="captions_none_text">Filme en parlant, ou raconte ta vidéo dans l’onglet Son.</string>
+    <string name="captions_show">Afficher les sous-titres</string>
+    <string name="captions_show_text">Dans la vidéo et à l’export</string>
+    <string name="captions_silent">Aucune parole entendue</string>
+    <string name="captions_line">Ligne à %1$s</string>
+    <string name="captions_empty">Ligne retirée</string>
+    <string name="captions_failed">L’écoute s’est arrêtée. Réessaie.</string>
+    <string name="captions_writing">J’écoute et j’écris, %1$d %%</string>
+    <string name="captions_french">Je parle français</string>
+    <string name="captions_english">Je parle anglais</string>
+    <string name="captions_write">Écrire les sous-titres</string>
+    <string name="captions_rest">Écrire ce qui manque</string>
+    <string name="section_script">Ce que tu dis</string>
+    <string name="section_script_hint">S’affiche près de l’objectif</string>
+    <string name="script_long">Il faut environ %1$s s pour le dire</string>
+    <string name="script_fit">Passer à %1$s</string>
+    <string name="script_time">Environ %1$s s à dire</string>
+    <string name="guide_prompter">Montrer ce que je dis</string>
+    <string name="guide_prompter_text">Près de l’objectif, jamais dans la vidéo</string>
+    <string name="silence">Couper les silences</string>
+    <string name="silence_done">%1$s en moins</string>
+    <plurals name="silence_found">
+        <item quantity="one">%1$d silence, %2$s à gagner</item>
+        <item quantity="other">%1$d silences, %2$s à gagner</item>
+    </plurals>
 </resources>

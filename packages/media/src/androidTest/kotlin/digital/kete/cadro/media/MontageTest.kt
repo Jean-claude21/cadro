@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
+import digital.kete.cadro.domain.Caption
 import digital.kete.cadro.domain.Framing
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
@@ -145,6 +146,39 @@ class MontageTest {
         assertEquals(0, white(frame(export(project, false), 500), .7f, .85f))
         val top = project.copy(sections = project.sections.map { it.copy(textPosition = TextPosition.TOP) })
         frame(export(top), 500).let { assertTrue(white(it, .08f, .2f) > 100); assertEquals(0, white(it, .7f, .85f)) }
+    }
+
+    private fun white(bitmap: Bitmap, from: Float, to: Float) = (0..60).sumOf { y -> (0..60).count { x -> bitmap.at(x / 60f, from + (to - from) * y / 60f).let { Color.red(it) > 200 && Color.green(it) > 200 && Color.blue(it) > 200 } } }
+
+    /** What the player draws once it stands at [ms]. */
+    private fun still(project: Project, ms: Long): Bitmap {
+        val reader = android.media.ImageReader.newInstance(720, 1280, android.graphics.PixelFormat.RGBA_8888, 3)
+        val main = InstrumentationRegistry.getInstrumentation()
+        val player = ProjectPlayer(context, true)
+        main.runOnMainSync { player.open(); player.player!!.setVideoSurface(reader.surface, androidx.media3.common.util.Size(720, 1280)); player.show(Timeline.of(project), 0); player.seek(ms) }
+        var seen: Bitmap? = null
+        val limit = System.currentTimeMillis() + 6_000
+        while (System.currentTimeMillis() < limit) { Thread.sleep(60); reader.acquireLatestImage()?.use { image ->
+            val plane = image.planes[0]
+            seen = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(plane.buffer) }
+        } }
+        main.runOnMainSync { player.close() }
+        return seen!!
+    }
+
+    @Test fun captionsComeAtTheirMomentInTheFileAndInThePlayer() {
+        val clip = export(project(shown(picture(1080, 1920), 5_000)))
+        val said = filmed(clip, 5_000, 1_000, 3_000).let { s -> s.copy(takes = s.takes.map { it.copy(captions = listOf(Caption(2_000, 2_800, "Hello there"))) }) }
+        // The second time, half a second is skipped before the line.
+        val cut = said.copy(id = "cut", takes = said.takes.map { it.copy(cuts = listOf(Span(1_200, 1_700)), cut = true) })
+        val project = project(said, cut)
+        val out = export(project)
+        assertTrue("length ${length(out)}", abs(length(out) - 5_500) < 200)
+        listOf(500L to false, 1_400L to true, 2_400L to false, 3_200L to false, 3_900L to true, 5_000L to false).forEach { (ms, there) ->
+            val count = white(frame(out, ms), .72f, .83f)
+            assertEquals("file at $ms: $count", there, count > 60)
+        }
+        listOf(1_400L to true, 2_400L to false, 3_900L to true).forEach { (ms, there) -> val count = white(still(project, ms), .72f, .83f); assertEquals("player at $ms: $count", there, count > 60) }
     }
 
     @Test fun soundsAreHeardWhereTheyShouldBe() {

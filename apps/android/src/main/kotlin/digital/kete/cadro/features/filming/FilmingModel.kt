@@ -102,7 +102,7 @@ class FilmingModel(private val tools: Tools, val projectId: String, section: Str
     /** Where to turn the phone: -1 left, 1 right. Aloud, 0 with the back camera: nobody knows on which side the person stands. */
     private fun side(written: Boolean) = if (!written && !camera.front) 0 else if ((tilt.value ?: 0f) > 0) -1 else 1
 
-    private fun guideOf(s: digital.kete.cadro.storage.Settings) = Guide(s.guide, s.hints, s.check, s.gaze, s.chain, s.gap)
+    private fun guideOf(s: digital.kete.cadro.storage.Settings) = Guide(s.guide, s.hints, s.check, s.gaze, s.chain, s.gap, s.prompter)
 
     private fun surroundings() = object : Surroundings {
         override val now get() = android.os.SystemClock.elapsedRealtime()

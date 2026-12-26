@@ -21,6 +21,7 @@ data class Project(
     val showTexts: Boolean = true,
     /** Lowers the recorded sound while the narration speaks. */
     val lowerUnderVoice: Boolean = true,
+    val showCaptions: Boolean = true,
     val export: Export? = null,
     /** The other versions that came out at the same time. */
     val exports: List<Export> = emptyList(),
@@ -57,6 +58,8 @@ data class Section(
     /** Null follows the project style. */
     val textStyle: TextStyle? = null,
     val muted: Boolean = false,
+    /** What the person says, for the prompter. Never shown on the video. */
+    val script: String = "",
     /** Several starts and ends make several versions of the video. */
     val part: Part = Part.CORE,
     /** Where it is filmed, to group what shares a set. */
@@ -66,8 +69,8 @@ data class Section(
     val takeId: String? = null,
 ) {
     val take: Take? get() = takes.find { it.id == takeId }
-    val lengthMs: Long get() = take?.keptMs ?: plannedMs
-    val overMs: Long get() = take?.takeIf { it.kind == TakeKind.FILMED }?.let { (it.keptMs - plannedMs).coerceAtLeast(0) } ?: 0
+    val lengthMs: Long get() = take?.playedMs ?: plannedMs
+    val overMs: Long get() = take?.takeIf { it.kind == TakeKind.FILMED }?.let { (it.playedMs - plannedMs).coerceAtLeast(0) } ?: 0
 
     /** The longest this section can be: a picture can last, a video cannot exceed what was filmed. */
     val maxMs: Long get() = take?.takeIf { it.kind != TakeKind.PICTURE }?.let { (it.lengthMs - it.startMs).coerceAtMost(MAX_SECTION_MS) } ?: MAX_SECTION_MS
@@ -96,6 +99,11 @@ data class Take(
     /** Moments of the file to silence: the spoken "keep going", the end signal. */
     val silences: List<Span> = emptyList(),
     val silenced: Boolean = true,
+    /** What is said, once it was listened to. Null before. */
+    val captions: List<Caption>? = null,
+    /** Moments of the file that can be skipped, and whether they are. */
+    val cuts: List<Span> = emptyList(),
+    val cut: Boolean = false,
 )
 
 /** A moment inside a file or a video. */
@@ -134,6 +142,7 @@ data class Sound(
     val fadeOut: Boolean = false,
     /** For a narration: when somebody speaks, in file time. */
     val speech: List<Span> = emptyList(),
+    val captions: List<Caption>? = null,
 )
 
 @Serializable
