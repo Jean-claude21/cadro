@@ -14,7 +14,7 @@ import { Limits } from './limits.ts';
 import * as links from './links.ts';
 import { write, type Post } from './mail.ts';
 import * as pages from './pages.ts';
-import { Exchange, sheets, trade } from './videos.ts';
+import { Exchange, sheets, trade, forget } from './videos.ts';
 import { WORDS } from './words.ts';
 
 export interface Options { db: Db; url: string; post: Post; admins: string[]; version: string; scheme: string; log?: (line: string, error?: unknown) => void }
@@ -228,6 +228,7 @@ export function build({ db, url, post, admins, version, scheme, log = console.er
 
   const mine = (c: Context<Env>) => c.get('sight').account!;
   app.get('/account', async (c) => c.html(pages.videos(c.get('sight'), await sheets(db, mine(c).id))));
+  app.post('/account/videos', async (c) => { await forget(db, mine(c).id, (await form(c)).id ?? ''); return c.redirect('/account', 303); });
   app.get('/account/assistant', async (c) => c.html(pages.assistant(c.get('sight'), `${url}/mcp`, await door.connected(db, mine(c).id))));
   app.post('/account/disconnect', async (c) => { await door.disconnect(db, mine(c).id, (await form(c)).id ?? ''); return c.redirect('/account/assistant', 303); });
   app.get('/account/links', async (c) => c.html(pages.links(c.get('sight'), await links.mine(db, mine(c).id))));

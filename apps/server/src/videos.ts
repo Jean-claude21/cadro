@@ -106,6 +106,12 @@ export async function publish(db: Db, account: string, author: string, { id, ...
 
 export const suggest = (db: Db, account: string, author: string, text: string) => keep(db, account, author, null, { kind: 'idea', text });
 
+/** Forgets a video here: one of a phone that is no longer used, for example. The phone keeps its own. */
+export const forget = (db: Db, account: string, id: string) => db.run(account, async (query) => {
+  await query('delete from videos where id = $1', [id]);
+  await query(`delete from changes where video_id = $1`, [id]);
+});
+
 /** What the phone says when it is opened or left: its sheets that changed, what is gone, and what it took. */
 export const Exchange = z.object({
   videos: z.array(Sheet).max(200).default([]), gone: z.array(line(80)).max(1000).default([]), taken: z.array(z.number().int()).max(1000).default([]),

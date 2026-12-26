@@ -213,6 +213,7 @@ test('nobody reads or changes what belongs to somebody else', async () => {
   await post('/api/exchange', { videos: [sheet('same', 'Of B')], gone: ['same'] }, phoneB.access_token);
   await post('/api/exchange', { gone: ['same'] }, phoneB.access_token);
   await b.go('/account/links', { id: link });
+  await b.go('/account/videos', { id: 'same' });
   assert.match((await a.go('/account')).text, /Of A/);
   assert.equal((await app.request(`${URL_}/api/links/${link}`)).status, 200);
   // The base itself refuses, even if a query forgot to ask.
@@ -220,6 +221,9 @@ test('nobody reads or changes what belongs to somebody else', async () => {
   assert.equal((await db.run(ids[1]!.id, (query) => query('select * from videos'))).length, 0);
   await assert.rejects(db.run(ids[1]!.id, (query) => query("insert into videos (account_id, id, sheet) values ($1, 'x', '{}')", [ids[0]!.id])));
   await assert.rejects(db.run(ids[1]!.id, (query) => query('select * from accounts')));
+  // Its owner forgets a video from the account: the assistant no longer sees it.
+  await a.go('/account/videos', { id: 'same' });
+  assert.doesNotMatch((await a.go('/account')).text, /Of A/);
 });
 
 test('a template goes by a link, without an account, until it is withdrawn', async () => {

@@ -8,7 +8,7 @@ des textes, raconter après coup et ajouter sa musique, puis exporter en vertica
 
 **Pour qui** : toute personne qui filme seule, les mains prises ou loin du téléphone.
 
-**Promesses** : aucun compte, aucun réseau, aucun sujet imposé, rien ne se perd.
+**Promesses** : filmer, monter et exporter sans compte ni réseau, images et sons jamais envoyés, aucun sujet imposé, rien ne se perd.
 
 **Voix** : tutoiement, phrases courtes, français et anglais.
 
