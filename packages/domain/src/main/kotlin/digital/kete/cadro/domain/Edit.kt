@@ -9,6 +9,9 @@ sealed interface Edit {
     data class DuplicateSection(val id: String, val newId: String = newId()) : Edit
     data class NameSection(val id: String, val name: String) : Edit
     data class SetTip(val id: String, val tip: String) : Edit
+    data class SetPlace(val id: String, val place: String) : Edit
+    /** Starts stay before the core and ends after it. */
+    data class SetPart(val id: String, val part: Part) : Edit
     data class SetFilmLast(val id: String, val on: Boolean) : Edit
     data class SetLength(val id: String, val ms: Long) : Edit
     /** The planned time only: what already fills the section does not change. */
@@ -30,18 +33,19 @@ sealed interface Edit {
     data class PutSound(val sound: Sound) : Edit
     data class RemoveSound(val role: SoundRole) : Edit
     data class LowerUnderVoice(val on: Boolean) : Edit
-    data class Exported(val export: Export) : Edit
+    /** The first one, then the other versions made with it. */
+    data class Exported(val export: Export, val others: List<Export> = emptyList()) : Edit
     /** Forgets the takes that are not chosen, to free space. */
     data object DropOldTakes : Edit
 }
 
 fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.Rename -> copy(title = edit.title)
-    is Edit.AddSection -> copy(sections = sections.toMutableList().apply { add((edit.at ?: size).coerceIn(0, size), edit.section) })
+    is Edit.AddSection -> copy(sections = sections.toMutableList().apply { add((edit.at ?: size).coerceIn(0, size), edit.section) }.sortedBy { it.part })
     is Edit.RemoveSection -> copy(sections = sections.filter { it.id != edit.id })
     is Edit.MoveSection -> section(edit.id)?.let { moved ->
         val rest = sections.filter { it.id != edit.id }
-        copy(sections = rest.toMutableList().apply { add(edit.to.coerceIn(0, rest.size), moved) })
+        copy(sections = rest.toMutableList().apply { add(edit.to.coerceIn(0, rest.size), moved) }.sortedBy { it.part })
     } ?: this
     is Edit.DuplicateSection -> section(edit.id)?.let { source ->
         val copy = source.copy(id = edit.newId, takes = emptyList(), takeId = null)
@@ -49,6 +53,8 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     } ?: this
     is Edit.NameSection -> change(edit.id) { it.copy(name = edit.name) }
     is Edit.SetTip -> change(edit.id) { it.copy(tip = edit.tip) }
+    is Edit.SetPlace -> change(edit.id) { it.copy(place = edit.place) }
+    is Edit.SetPart -> change(edit.id) { it.copy(part = edit.part) }.let { it.copy(sections = it.sections.sortedBy { section -> section.part }) }
     is Edit.SetFilmLast -> change(edit.id) { it.copy(filmLast = edit.on) }
     is Edit.SetLength -> change(edit.id) { it.withLength(edit.ms) }
     is Edit.PlanSection -> change(edit.id) { it.copy(plannedMs = edit.ms.coerceIn(SECOND, MAX_SECTION_MS)) }
@@ -77,7 +83,7 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.PutSound -> copy(sounds = sounds.filter { it.role != edit.sound.role } + edit.sound.copy(volume = edit.sound.volume.coerceIn(0, 100)))
     is Edit.RemoveSound -> copy(sounds = sounds.filter { it.role != edit.role })
     is Edit.LowerUnderVoice -> copy(lowerUnderVoice = edit.on)
-    is Edit.Exported -> copy(export = edit.export)
+    is Edit.Exported -> copy(export = edit.export, exports = edit.others)
     Edit.DropOldTakes -> copy(sections = sections.map { it.copy(takes = listOfNotNull(it.take)) })
 }
 

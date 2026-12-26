@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,19 +42,22 @@ import digital.kete.cadro.design.Action
 import digital.kete.cadro.design.Chips
 import digital.kete.cadro.design.Foot
 import digital.kete.cadro.design.Icon
+import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Look
 import digital.kete.cadro.design.Medium
 import digital.kete.cadro.design.Picture
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.Tag
+import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
+import digital.kete.cadro.design.palette
 import digital.kete.cadro.design.thumbOf
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.SECOND
-import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
+import digital.kete.cadro.domain.spread
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.long
@@ -79,6 +87,8 @@ class AddMediaModel(private val tools: Tools) : ViewModel() {
         _state.update { it.copy(reading = false) }
     }
 
+    fun swap(a: Int, b: Int) = _state.update { it.copy(takes = it.takes.toMutableList().apply { val kept = this[a]; this[a] = this[b]; this[b] = kept }) }
+
     fun time(seconds: Int) = _state.update { it.copy(pictureSeconds = seconds) }
 }
 
@@ -95,8 +105,13 @@ fun AddMedia(id: String, onBack: () -> Unit) {
     var asked by rememberSaveable { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MOST)) { uris -> if (uris.isNotEmpty()) model.read(uris) else if (model.state.value.takes.isEmpty()) onBack() }
     LaunchedEffect(Unit) { if (!asked) { asked = true; pick.launch(visual) } }
-    val count = project?.sections?.size ?: 0
-    val names = state.takes.indices.map { stringResource(R.string.section_n, count + it + 1) }
+    val resources = LocalContext.current.resources
+    val empty = project?.sections.orEmpty().count { it.take == null }
+    var fill by rememberSaveable { mutableStateOf(true) }
+    var held by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Where each file goes, exactly as it will be added.
+    val edits = project?.spread(state.ready(), fill) { resources.getString(R.string.section_n, it) }.orEmpty()
+    val places = edits.map { edit -> when (edit) { is Edit.AddTake -> project!!.section(edit.id)!!.name; is Edit.AddSection -> edit.section.name; else -> "" } }
     Page {
         TopLine(stringResource(R.string.media_title), onBack, stringResource(R.string.back))
         Box(Modifier.weight(1f).padding(horizontal = 20.dp)) {
@@ -106,16 +121,19 @@ fun AddMedia(id: String, onBack: () -> Unit) {
                 Action(stringResource(R.string.media_pick), { pick.launch(visual) }, icon = Icon.Photo)
             } else LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(state.ready(), { _, take -> take.id }) { i, take ->
-                    Box(Modifier.aspectRatio(3 / 4f).clip(Medium)) {
+                    Column(Modifier.clip(Medium).selectable(held == i, role = Role.Button) { val first = held; if (first == null) held = i else { model.swap(first, i); held = null } }) { Box(Modifier.aspectRatio(3 / 4f).clip(Medium).then(if (held == i) Modifier.border(3.dp, palette.accent, Medium) else Modifier)) {
                         Picture(thumbOf(take.file), Modifier.fillMaxSize())
                         Tag("${i + 1}", modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
                         Tag(short(take.keptMs), icon = if (take.kind == TakeKind.PICTURE) Icon.Photo else Icon.Camera, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp))
                     }
+                    Text(places.getOrElse(i) { "" }, Modifier.padding(vertical = 5.dp), style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
         }
         if (state.takes.isNotEmpty()) Foot {
             if (state.unread > 0) Quiet(unread(state.unread))
+            if (state.takes.size > 1) Quiet(stringResource(R.string.media_swap))
+            if (empty > 0) stringResource(R.string.media_fill).let { label -> Item(label, detail = pluralStringResource(R.plurals.media_fill_text, empty, empty), trail = { Toggle(fill, label, { fill = it }) }) }
             if (state.takes.any { it.kind == TakeKind.PICTURE }) {
                 Text(stringResource(R.string.media_time), style = Type.strong)
                 Chips(listOf(1, 2, 3, 5).map { it to short(it * SECOND) }, state.pictureSeconds, model::time, mono = true)
@@ -123,8 +141,7 @@ fun AddMedia(id: String, onBack: () -> Unit) {
             Action(
                 if (state.reading) stringResource(R.string.media_reading) else stringResource(R.string.media_add_time, long(state.lengthMs)),
                 {
-                    val added = state.ready().mapIndexed { i, take -> Edit.AddSection(Section(name = names[i], plannedMs = take.keptMs, takes = listOf(take), takeId = take.id)) }
-                    tools.scope.launch { tools.store.edit(id, *added.toTypedArray()); onBack() }
+                    tools.scope.launch { tools.store.edit(id, *edits.toTypedArray()); onBack() }
                 },
                 Modifier.fillMaxWidth(), Look.PRIMARY, enabled = !state.reading,
             )

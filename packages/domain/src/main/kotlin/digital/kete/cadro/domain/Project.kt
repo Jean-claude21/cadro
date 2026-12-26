@@ -22,6 +22,8 @@ data class Project(
     /** Lowers the recorded sound while the narration speaks. */
     val lowerUnderVoice: Boolean = true,
     val export: Export? = null,
+    /** The other versions that came out at the same time. */
+    val exports: List<Export> = emptyList(),
 ) {
     val filled: List<Section> get() = sections.filter { it.take != null }
     val isComplete: Boolean get() = sections.isNotEmpty() && sections.all { it.take != null }
@@ -55,6 +57,10 @@ data class Section(
     /** Null follows the project style. */
     val textStyle: TextStyle? = null,
     val muted: Boolean = false,
+    /** Several starts and ends make several versions of the video. */
+    val part: Part = Part.CORE,
+    /** Where it is filmed, to group what shares a set. */
+    val place: String = "",
     /** Every take is kept until the person erases old ones; one is chosen. */
     val takes: List<Take> = emptyList(),
     val takeId: String? = null,
@@ -66,6 +72,9 @@ data class Section(
     /** The longest this section can be: a picture can last, a video cannot exceed what was filmed. */
     val maxMs: Long get() = take?.takeIf { it.kind != TakeKind.PICTURE }?.let { (it.lengthMs - it.startMs).coerceAtMost(MAX_SECTION_MS) } ?: MAX_SECTION_MS
 }
+
+@Serializable
+enum class Part { START, CORE, END }
 
 @Serializable
 enum class TakeKind { FILMED, IMPORTED, PICTURE }
@@ -128,4 +137,4 @@ data class Sound(
 )
 
 @Serializable
-data class Export(val uri: String, val at: Long, val lengthMs: Long, val withTexts: Boolean)
+data class Export(val uri: String, val at: Long, val lengthMs: Long, val withTexts: Boolean, val name: String = "")

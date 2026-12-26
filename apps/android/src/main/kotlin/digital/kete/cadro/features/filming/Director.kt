@@ -67,14 +67,18 @@ class Director(private val session: Session, private val set: Surroundings, priv
     var present = true
     private val coach = Coach()
     private var checking: Job? = null
-    private var chained = false
+    /** The next section starts without being asked. */
+    var chained = false
+        private set
     private var repeat = false
     private var deafUntil = 0L
     private var filmed: String? = null
     private val watched = HashSet<String>()
 
-    fun start() {
-        if (guide().check && session.state.value.stage == Stage.Ready) check()
+    /** [following] an earlier take of the same session: the place was checked, and a chain goes on. */
+    fun start(following: Boolean = false, chained: Boolean = false) {
+        this.chained = chained && guide().chain
+        if (!following && guide().check && session.state.value.stage == Stage.Ready) check()
         scope.launch { session.state.map { kind(it.stage) to it.sectionId }.distinctUntilChanged().collectLatest { (kind, _) -> follow(kind) } }
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,23 +62,29 @@ import digital.kete.cadro.design.Message
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.Rhythm
 import digital.kete.cadro.design.SideBySide
+import digital.kete.cadro.design.Thumb
 import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.design.thumbOf
+import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.TextIssue
+import digital.kete.cadro.domain.of
 import digital.kete.cadro.domain.shownText
 import digital.kete.cadro.domain.textIssue
+import digital.kete.cadro.domain.varies
+import digital.kete.cadro.domain.version
+import digital.kete.cadro.domain.versions
 import digital.kete.cadro.media.TextOnVideo
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
-import digital.kete.cadro.ui.long
 import digital.kete.cadro.ui.locale
+import digital.kete.cadro.ui.long
 import digital.kete.cadro.ui.number
 import digital.kete.cadro.ui.project
 import digital.kete.cadro.ui.short
@@ -100,19 +108,22 @@ fun Finish(id: String, paths: FinishPaths) {
     val project = project(id).value ?: return
     val state by tools.exports.state.collectAsStateWithLifecycle()
     var asked by rememberSaveable { mutableStateOf(false) }
-    val start = { withTexts: Boolean -> asked = true; tools.exports.start(project, withTexts) }
+    var without by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val start = { withTexts: Boolean -> asked = true; tools.exports.start(project, withTexts, without.toSet()) }
     when (val now = state) {
-        is ExportState.Running -> if (now.projectId == id) return Working(project, now.percent)
+        is ExportState.Running -> if (now.projectId == id) return Working(project, now)
         is ExportState.Done -> if (now.projectId == id && now.export == project.export) return Ready(project, paths)
         is ExportState.Failed -> if (now.projectId == id && asked) return Stopped(project, now, paths) { start(now.withTexts) }
         ExportState.Idle -> Unit
     }
-    Choose(project, state is ExportState.Running, paths, start)
+    Choose(project, state is ExportState.Running, paths, without, { without = it }, start)
 }
 
 @Composable
-private fun Choose(project: Project, busy: Boolean, paths: FinishPaths, onStart: (Boolean) -> Unit) {
+private fun Choose(whole: Project, busy: Boolean, paths: FinishPaths, without: List<String>, onWithout: (List<String>) -> Unit, onStart: (Boolean) -> Unit) {
     val tools = LocalTools.current
+    val project = remember(whole) { whole.version() }
+    val count = if (whole.varies) whole.versions(without.toSet()).size else 1
     var texts by rememberSaveable { mutableStateOf(project.showTexts) }
     val first = project.filled.firstOrNull { it.shownText.isNotEmpty() } ?: project.filled.firstOrNull() ?: return LaunchedEffect(Unit) { paths.back() }
     // Old phones need a right to write in the gallery; recent ones, to show a notification. Only the first one is needed.
@@ -123,6 +134,14 @@ private fun Choose(project: Project, busy: Boolean, paths: FinishPaths, onStart:
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             SideBySide({ Option(texts, stringResource(R.string.export_with), it, { texts = true }) { Preview(project, first.shownText.ifEmpty { stringResource(R.string.style_word) }) } }, always = true) {
                 Option(!texts, stringResource(R.string.export_without), it, { texts = false }) { Preview(project, "") }
+            }
+            if (whole.varies) listOf(Part.START to R.string.part_starts, Part.END to R.string.part_ends).forEach { (part, title) ->
+                val choices = whole.of(part).filter { it.take != null }
+                if (choices.size > 1) Heading(stringResource(title))
+                if (choices.size > 1) choices.forEachIndexed { i, section ->
+                    if (i > 0) Line()
+                    Item(section.name, lead = { Thumb(section, i + 1, Modifier.size(38.dp, 48.dp), badge = false) }, trail = { Toggle(section.id !in without, section.name, { on -> onWithout(if (on) without - section.id else without + section.id) }) })
+                }
             }
             Column(Modifier.padding(top = 14.dp)) {
                 Item(stringResource(R.string.export_length), bold = false, minHeight = 48.dp, trail = { Figure(short(project.filledMs)) })
@@ -136,17 +155,18 @@ private fun Choose(project: Project, busy: Boolean, paths: FinishPaths, onStart:
                 )
                 Item(stringResource(R.string.sound), bold = false, minHeight = 48.dp, onClick = paths::sound, trail = { Quiet(heard.joinToString(", ").ifEmpty { stringResource(R.string.sound_off) }) })
             }
-            Review(project, texts, paths)
+            Review(whole, texts, paths)
         }
         Foot {
             if (busy) Quiet(stringResource(R.string.export_busy))
-            Action(stringResource(R.string.export_start), {
+            if (count == 0) Quiet(stringResource(R.string.versions_none))
+            Action(if (whole.varies) pluralStringResource(R.plurals.export_versions, count, count) else stringResource(R.string.export_start), {
                 when {
                     tools.gallery.needsPermission -> ask.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled() -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else -> onStart(texts)
                 }
-            }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = !busy)
+            }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = !busy && count > 0)
         }
     }
 }
@@ -181,7 +201,8 @@ private fun Review(project: Project, texts: Boolean, paths: FinishPaths) {
 }
 
 @Composable
-private fun Working(project: Project, percent: Int) {
+private fun Working(project: Project, state: ExportState.Running) {
+    val percent = state.percent
     val tools = LocalTools.current
     val told = NotificationManagerCompat.from(LocalContext.current).areNotificationsEnabled()
     Page {
@@ -189,6 +210,7 @@ private fun Working(project: Project, percent: Int) {
             Message(stringResource(R.string.exporting_title))
             Band(project.filled, Modifier.padding(top = 22.dp, bottom = 10.dp), 80.dp)
             Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(palette.softer)) { Box(Modifier.fillMaxWidth(percent / 100f).fillMaxHeight().background(palette.accent)) }
+            if (state.of > 1) Text(stringResource(R.string.exporting_n, state.at, state.of), Modifier.padding(top = 12.dp), style = Type.strong)
             Figure(stringResource(R.string.percent, percent), Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite })
             Quiet(stringResource(if (told) R.string.exporting_text else R.string.exporting_text_quiet), Modifier.padding(top = 14.dp))
         }
@@ -208,11 +230,16 @@ private fun Ready(project: Project, paths: FinishPaths) {
                 Preview(project, if (export.withTexts) section?.shownText.orEmpty() else "", 380)
                 IconAction(Icon.Play, stringResource(R.string.export_open), { context.open(export.uri) }, dark = true)
             }
-            Text(stringResource(R.string.export_done_title), Modifier.fillMaxWidth().padding(top = 18.dp), style = Type.big.copy(textAlign = TextAlign.Center))
+            val all = listOf(export) + project.exports
+            Text(if (all.size > 1) pluralStringResource(R.plurals.export_done_many, all.size, all.size) else stringResource(R.string.export_done_title), Modifier.fillMaxWidth().padding(top = 18.dp), style = Type.big.copy(textAlign = TextAlign.Center))
             Quiet(stringResource(R.string.export_done_text, long(export.lengthMs)), Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), align = TextAlign.Center)
+            if (all.size > 1) all.forEachIndexed { i, one ->
+                if (i > 0) Line()
+                Item(one.name.ifEmpty { project.title }, detail = short(one.lengthMs), onClick = { context.open(one.uri) }, chevron = false, trail = { IconAction(Icon.Share, stringResource(R.string.share_one, one.name), { context.share(listOf(one.uri)) }) })
+            }
         }
         Foot {
-            Action(stringResource(R.string.share), { context.share(export.uri) }, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Share)
+            Action(stringResource(R.string.share), { context.share((listOf(export) + project.exports).map { it.uri }) }, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Share)
             Action(stringResource(R.string.options_template), paths::saveAsTemplate, Modifier.fillMaxWidth(), icon = Icon.Layers)
         }
     }
@@ -220,9 +247,11 @@ private fun Ready(project: Project, paths: FinishPaths) {
 
 private fun Context.open(uri: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri.toUri(), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }
 
-private fun Context.share(uri: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, uri.toUri()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    send.clipData = android.content.ClipData.newRawUri("", uri.toUri())
+private fun Context.share(uris: List<String>) {
+    val all = uris.map { it.toUri() }
+    val send = (if (all.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, all[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(all)))
+        .setType("video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = android.content.ClipData.newRawUri("", all[0]).apply { all.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }
     startActivity(Intent.createChooser(send, null))
 }
 

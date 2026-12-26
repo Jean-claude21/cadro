@@ -430,4 +430,65 @@
         <item quantity="one">Assez pour %1$d minute</item>
         <item quantity="other">Assez pour %1$d minutes</item>
     </plurals>
+    <string name="section_part">Sa place dans la vidéo</string>
+    <string name="part_start">Début</string>
+    <string name="part_middle">Cœur</string>
+    <string name="part_end">Fin</string>
+    <string name="part_text">Mets plusieurs débuts ou plusieurs fins : Cadro sort une vidéo pour chacun.</string>
+    <string name="part_starts">Débuts</string>
+    <string name="part_core">Le cœur</string>
+    <string name="part_ends">Fins</string>
+    <string name="section_set">Lieu de tournage</string>
+    <string name="section_set_hint">Pour regrouper une séance</string>
+    <string name="version_n">Version %1$d sur %2$d</string>
+    <string name="version_before">Version précédente</string>
+    <string name="version_next">Version suivante</string>
+    <string name="versions_none">Choisis au moins un début et une fin.</string>
+    <string name="exporting_n">Vidéo %1$d sur %2$d</string>
+    <string name="share_one">Partager %1$s</string>
+    <string name="library">Plans déjà filmés</string>
+    <string name="library_text">Un plan peut servir dans plusieurs vidéos. L’original ne bouge pas.</string>
+    <string name="library_none">Pas encore de plan</string>
+    <string name="library_none_text">Ce que tu filmes dans tes autres vidéos arrivera ici.</string>
+    <string name="library_videos">Vidéos</string>
+    <string name="library_pictures">Images</string>
+    <string name="library_use">Utiliser ce plan</string>
+    <string name="library_add">Ajouter à la vidéo</string>
+    <string name="library_add_text">Reprends un plan d’une autre vidéo</string>
+    <string name="library_use_text">Sans filmer à nouveau</string>
+    <string name="batch">Filmer plusieurs vidéos</string>
+    <string name="batch_home">En une séance, section après section</string>
+    <string name="batch_none">Rien à filmer</string>
+    <string name="batch_none_text">Prépare une vidéo avec un modèle : ses sections vides arriveront ici.</string>
+    <string name="batch_text">Chaque prise retourne dans sa vidéo.</string>
+    <string name="batch_order">Dans quel ordre</string>
+    <string name="batch_place">Par lieu</string>
+    <string name="batch_video">Par vidéo</string>
+    <string name="batch_start">Commencer la séance</string>
+    <string name="media_fill">Remplir les sections vides</string>
+    <string name="media_swap">Touche deux clips pour les échanger</string>
+    <plurals name="versions">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
+    <plurals name="export_versions">
+        <item quantity="one">Exporter %1$d vidéo</item>
+        <item quantity="other">Exporter %1$d vidéos</item>
+    </plurals>
+    <plurals name="export_done_many">
+        <item quantity="one">%1$d vidéo est dans ta galerie</item>
+        <item quantity="other">%1$d vidéos sont dans ta galerie</item>
+    </plurals>
+    <plurals name="batch_left">
+        <item quantity="one">%1$d section à filmer</item>
+        <item quantity="other">%1$d sections à filmer</item>
+    </plurals>
+    <plurals name="batch_setups">
+        <item quantity="one">%1$d installation</item>
+        <item quantity="other">%1$d installations</item>
+    </plurals>
+    <plurals name="media_fill_text">
+        <item quantity="one">%1$d section attend une image ou une vidéo</item>
+        <item quantity="other">%1$d sections attendent une image ou une vidéo</item>
+    </plurals>
 </resources>
