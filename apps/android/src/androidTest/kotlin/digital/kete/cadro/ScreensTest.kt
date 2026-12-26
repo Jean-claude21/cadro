@@ -103,7 +103,8 @@ class ScreensTest {
         app.see(R.string.import_create); app.shot("25-understood"); back()
         icon(R.string.ideas); app.see(R.string.ideas_empty); app.shot("26-ideas-empty")
         app.compose.onNodeWithContentDescription(app.text(R.string.ideas_new)).performTextInput(if (language == "fr") "D’abord je montre la table, ensuite je coupe le bois, enfin le résultat" else "First I show the table, then I cut the wood, finally the result")
-        app.tap(R.string.ideas_keep); app.see(R.string.ideas_film); app.shot("27-ideas"); back()
+        // The keyboard is up and still: only then does a button stay where it is touched.
+        app.shot("35-ideas-typing"); app.tap(R.string.ideas_keep); app.see(R.string.ideas_film); app.shot("27-ideas"); back()
         app.tap(R.string.tab_templates); app.see(R.string.templates_guides); app.shot("03-templates")
         app.tap(Template.shipped[1].name.of(language)); app.see(R.string.template_use); app.shot("04-template"); back()
         app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings")

@@ -45,7 +45,8 @@ import org.junit.Test
 
 /** A video is dressed, checked against what was asked for, and delivered. */
 class FinishTest {
-    @get:Rule(order = 0) val allowed: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+    @get:Rule(order = 0) val allowed: GrantPermissionRule = if (android.os.Build.VERSION.SDK_INT <= 28) GrantPermissionRule.grant(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    else GrantPermissionRule.grant(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
     @get:Rule(order = 1) val app = AppRule()
     private val ui get() = app.compose
     private val tools get() = app.app.tools
