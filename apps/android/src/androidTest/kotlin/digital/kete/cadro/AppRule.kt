@@ -101,6 +101,12 @@ class AppRule : TestRule {
         compose.onNodeWithContentDescription(label).touch()
     }
 
+    /** A button whose words change with what the phone sees, even while it is being touched. */
+    fun tapAny(vararg ids: Int) {
+        val labels = ids.map { text(it) }
+        until { labels.any { label -> runCatching { onNodeWithText(label).performClick() }.isSuccess } }
+    }
+
     /** A button that keeps only its picture when letters are large. */
     fun tapEither(id: Int) {
         val label = text(id)
