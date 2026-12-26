@@ -200,9 +200,12 @@ private fun Turning(activity: Activity?, lying: Boolean, live: Boolean, onTurned
         activity.requestedOrientation = if (!lying) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else if (live) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         onDispose { }
     }
+    fun read() = onTurned(ContextCompat.getDisplayOrDefault(context).rotation)
+    // The screen can say it turned before this window did, and answer the old side: read again once the window has turned.
+    val turned = LocalConfiguration.current
+    LaunchedEffect(turned, lying) { read() }
     DisposableEffect(activity) {
         val screens = context.getSystemService(DisplayManager::class.java)
-        fun read() = onTurned(ContextCompat.getDisplayOrDefault(context).rotation)
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(id: Int) = Unit
             override fun onDisplayRemoved(id: Int) = Unit
