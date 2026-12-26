@@ -52,15 +52,16 @@ jobs:
       matrix:
         # The oldest supported phone, and every recent version: their rules differ.
         api: [26, 34, 35, 36]
-        part: [packages, app, guide, produce, speak, prepare, finish, screens]
+        part: [packages, app, guide, produce, speak, prepare, finish, connect, screens]
         include:
           - { part: packages, tasks: "connectedDebugAndroidTest -x :apps:android:connectedDebugAndroidTest" }
-          - { part: app, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=digital.kete.cadro.ScreensTest,digital.kete.cadro.GuideTest,digital.kete.cadro.ProduceTest,digital.kete.cadro.SpeakTest,digital.kete.cadro.PrepareTest,digital.kete.cadro.FinishTest" }
+          - { part: app, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=digital.kete.cadro.ScreensTest,digital.kete.cadro.GuideTest,digital.kete.cadro.ProduceTest,digital.kete.cadro.SpeakTest,digital.kete.cadro.PrepareTest,digital.kete.cadro.FinishTest,digital.kete.cadro.ConnectTest" }
           - { part: guide, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.GuideTest" }
           - { part: produce, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.ProduceTest" }
           - { part: speak, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.SpeakTest" }
           - { part: prepare, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.PrepareTest" }
           - { part: finish, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.FinishTest" }
+          - { part: connect, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.ConnectTest" }
           - { part: screens, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.ScreensTest" }
     name: device-${{ matrix.api }}-${{ matrix.part }}
     timeout-minutes: 25
@@ -78,6 +79,17 @@ jobs:
       # The plugin servers sometimes do not answer, and Gradle remembers that for a day unless told otherwise.
       - run: ./gradlew help --console=plain || (sleep 20; ./gradlew help --refresh-dependencies --console=plain) || (sleep 40; ./gradlew help --refresh-dependencies --console=plain)
       - run: ./gradlew assembleDebugAndroidTest :apps:android:assembleDebug --console=plain
+      # The phone talks to the real server, which runs beside it on an empty base.
+      - if: matrix.part == 'connect'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/server/package-lock.json }
+      - if: matrix.part == 'connect'
+        working-directory: apps/server
+        env: { PUBLIC_URL: "http://10.0.2.2:4300" }
+        run: |
+          npm ci
+          nohup node src/main.ts > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4300/health
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -97,11 +109,31 @@ jobs:
             **/build/outputs/androidTest-results
             **/build/outputs/connected_android_test_additional_output
 
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults: { run: { working-directory: apps/server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/server/package-lock.json }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # The same tests on a real base: who sees what is decided there.
+      - run: npm test
+        env: { DATABASE_URL: "postgres://postgres:postgres@127.0.0.1:5432/postgres" }
+
   # One name for the branch protection, whatever the matrix.
   device-all:
     name: device
-    needs: device
+    needs: [device, server]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.device.result }}" = success
+      - run: test "${{ needs.device.result }}" = success && test "${{ needs.server.result }}" = success

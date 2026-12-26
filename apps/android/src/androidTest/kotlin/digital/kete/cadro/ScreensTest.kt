@@ -21,6 +21,7 @@ import androidx.test.rule.GrantPermissionRule
 import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.News
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
@@ -107,12 +108,15 @@ class ScreensTest {
         app.shot("35-ideas-typing"); app.tap(R.string.ideas_keep); app.see(R.string.ideas_film); app.shot("27-ideas"); back()
         app.tap(R.string.tab_templates); app.see(R.string.templates_guides); app.shot("03-templates")
         app.tap(Template.shipped[1].name.of(language)); app.see(R.string.template_use); app.shot("04-template"); back()
-        app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings")
+        app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings"); app.tap(R.string.account); app.see(R.string.account_begin); app.shot("36-account"); back()
         app.tap(R.string.tab_videos); app.tap(name); app.see(R.string.sections); app.shot("06-video")
         val project = app.projects().first { it.title == name }
         // The brand, what was asked, and the video against it.
         runBlocking { app.app.tools.store.run { edit(project.id, Edit.SetBrand(brand("aqua")), Edit.AddAsks(if (language == "fr") listOf("Début plus court", "Logo plus grand") else listOf("Shorter start", "Larger logo"))); get(project.id)!!.let { p -> edit(project.id, Edit.CheckAsk(p.asks[0].id, true)) } } }
         icon(R.string.video_options); app.see(R.string.asks); app.shot("28-options"); app.tap(R.string.asks); app.see(R.string.asks_new); app.shot("29-asks"); back()
+        icon(R.string.video_options); app.tap(R.string.post); app.see(R.string.post_copy_title); app.shot("37-post"); back()
+        runBlocking { app.app.tools.store.edit(project.id, Edit.Announce(News("ChatGPT", lost = 1))) }; app.see(app.text(R.string.news_changed, "ChatGPT")); app.shot("38-prepared")
+        runBlocking { app.app.tools.store.edit(project.id, Edit.Announce(null)) }
         icon(R.string.video_export); app.see(R.string.control); app.shot("30-control"); back()
         app.compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(app.text(R.string.transition)))
         app.tap(R.string.transition); app.see(R.string.transition_flash_text); app.shot("31-transition"); app.device.pressBack(); back()
