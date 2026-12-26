@@ -22,6 +22,14 @@ data class Project(
     /** Lowers the recorded sound while the narration speaks. */
     val lowerUnderVoice: Boolean = true,
     val showCaptions: Boolean = true,
+    val format: Format = Format.VERTICAL,
+    val transition: Transition = Transition.CUT,
+    val brandId: String? = null,
+    val dress: Dress = Dress(),
+    /** Changes the client asked for. */
+    val asks: List<Ask> = emptyList(),
+    /** Everything that was ever exported, latest first. */
+    val history: List<Export> = emptyList(),
     /** What a client asked for, when the video comes from a request. */
     val brief: Brief? = null,
     val export: Export? = null,
@@ -106,7 +114,11 @@ data class Take(
     /** Moments of the file that can be skipped, and whether they are. */
     val cuts: List<Span> = emptyList(),
     val cut: Boolean = false,
-)
+    val scene: Scene? = null,
+) {
+    /** The file that is seen and heard. */
+    val shownFile: String get() = scene?.file ?: file
+}
 
 /** A moment inside a file or a video. */
 @Serializable
@@ -148,4 +160,4 @@ data class Sound(
 )
 
 @Serializable
-data class Export(val uri: String, val at: Long, val lengthMs: Long, val withTexts: Boolean, val name: String = "")
+data class Export(val uri: String, val at: Long, val lengthMs: Long, val withTexts: Boolean, val name: String = "", val delivery: Int = 0)

@@ -63,7 +63,7 @@ class Coach {
 fun lux(exposure: Double, iso: Int, aperture: Float): Float = (2.5 * 2.0.pow(log2(aperture * aperture / exposure) - log2(iso / 100.0))).toFloat()
 
 /**
- * Puts a face found on the sensor into the vertical 9:16 picture. The sensor lies on its side: [rotation] is what
+ * Puts a face found on the sensor into the picture, 9:16 or 16:9. The sensor lies on its side in a standing phone: [rotation] is what
  * turns its picture upright, clockwise. [width] and [height] are the part of the sensor in use, faces are relative to it.
  */
 fun upright(left: Float, top: Float, right: Float, bottom: Float, width: Float, height: Float, rotation: Int): Face {
@@ -72,9 +72,16 @@ fun upright(left: Float, top: Float, right: Float, bottom: Float, width: Float, 
     val h = minOf(height, width * 9 / 16)
     fun along(x: Float) = (x - (width - w) / 2) / w
     fun across(y: Float) = (y - (height - h) / 2) / h
-    return if (rotation == 270) Face(across(top), 1 - along(right), across(bottom), 1 - along(left))
-    else Face(1 - across(bottom), along(left), 1 - across(top), along(right))
+    return when (rotation) {
+        0 -> Face(along(left), across(top), along(right), across(bottom))
+        180 -> Face(1 - along(right), 1 - across(bottom), 1 - along(left), 1 - across(top))
+        270 -> Face(across(top), 1 - along(right), across(bottom), 1 - along(left))
+        else -> Face(1 - across(bottom), along(left), 1 - across(top), along(right))
+    }
 }
+
+/** How much the picture leans when the phone leans by [phone] degrees and the screen is turned by [quarters] of a turn. */
+fun leanOf(phone: Float?, quarters: Int): Float? = phone?.let { ((it + quarters * 90 + 540) % 360) - 180 }
 
 /** From how a head is turned (sideways, then up or down, in degrees) in a few pictures. In doubt, null. */
 fun looksAway(turns: List<Pair<Float, Float>>, pictures: Int): Boolean? =

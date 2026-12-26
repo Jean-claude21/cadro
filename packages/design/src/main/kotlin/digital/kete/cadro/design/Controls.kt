@@ -26,9 +26,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -65,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 
 @Composable
@@ -88,7 +91,13 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Uni
                     .then(if (on) Modifier.background(if (palette.dark) palette.softer else palette.panel).border(1.dp, palette.line2, RoundedCornerShape(4.dp)) else Modifier)
                     .selectable(on, role = Role.RadioButton) { onChange(value) }.padding(horizontal = 6.dp),
                 Alignment.Center,
-            ) { Text(label, color = if (on) palette.text else palette.text2, style = Type.label, textAlign = TextAlign.Center) }
+            ) {
+                // One word is never cut in two: it gets smaller when the letters are large.
+                BasicText(
+                    label, style = Type.label.copy(color = if (on) palette.text else palette.text2, textAlign = TextAlign.Center),
+                    maxLines = if (' ' in label) 2 else 1, autoSize = TextAutoSize.StepBased(10.sp, Type.label.fontSize),
+                )
+            }
         }
     }
 
@@ -105,6 +114,30 @@ fun <T> Chips(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Unit
             ) { Text(label, color = if (on) palette.onAccent else palette.text, style = if (mono) Type.mono else Type.strong) }
         }
     }
+
+/** Choices whose number is not known: they follow each other and slide. */
+@Composable
+fun <T> Slides(options: List<Pair<T, String>>, selected: T, onChange: (T) -> Unit, modifier: Modifier = Modifier) =
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier.heightIn(min = 44.dp).clip(Small).background(if (on) palette.accent else Color.Transparent).border(1.dp, if (on) palette.accent else palette.line2, Small)
+                    .selectable(on, role = Role.RadioButton) { onChange(value) }.padding(horizontal = 14.dp),
+                Alignment.Center,
+            ) { Text(label, color = if (on) palette.onAccent else palette.text, style = Type.label, maxLines = 1) }
+        }
+    }
+
+/** One choice per line, with what it means. */
+@Composable
+fun Pick(on: Boolean, title: String, detail: String? = null, lead: (@Composable () -> Unit)? = null, onPick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onPick).heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically,
+) {
+    lead?.invoke()
+    Column(Modifier.weight(1f)) { Text(title, style = Type.strong); if (!detail.isNullOrEmpty()) Quiet(detail) }
+    if (on) Glyph(Icon.Check, 22.dp)
+}
 
 @Composable
 fun Tabs(labels: List<String>, selected: Int, onChange: (Int) -> Unit) = Column {

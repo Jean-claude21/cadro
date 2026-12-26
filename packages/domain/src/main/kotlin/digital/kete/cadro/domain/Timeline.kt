@@ -9,6 +9,9 @@ data class Shot(
     val style: TextStyle,
     /** What is said, in milliseconds since the start of the shot. */
     val captions: List<Caption> = emptyList(),
+    /** What is seen as it arrives and as it leaves. Inside a section, pieces simply follow each other. */
+    val arrives: Transition = Transition.CUT,
+    val leaves: Transition = Transition.CUT,
 ) {
     val lengthMs: Long get() = take.keptMs
     val endMs: Long get() = atMs + lengthMs
@@ -29,7 +32,7 @@ data class Layer(val sound: Sound, val atMs: Long, val lengthMs: Long)
  * The exact sequence that is played and exported. Playback and export both read this list, so what is
  * seen in the app is what comes out.
  */
-data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: List<Span>, val lowerFilmed: Boolean) {
+data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: List<Span>, val lowerFilmed: Boolean, val format: Format = Format.VERTICAL, val dress: Dress = Dress()) {
     val lengthMs: Long get() = shots.lastOrNull()?.endMs ?: 0
 
     /** Where captions go in a shot: never on its text. */
@@ -84,13 +87,17 @@ data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: 
             val voice = layers.find { it.sound.role == SoundRole.VOICE && it.sound.volume > 0 }
             // A story told afterwards replaces what was said while filming.
             val told = voice?.sound?.captions
-            val shots = filmed.map { shot ->
+            val dressed = filmed.mapIndexed { i, shot ->
+                fun between(other: Shot?) = if (other == null || other.section.id == shot.section.id) Transition.CUT else project.transition
+                shot.copy(arrives = between(filmed.getOrNull(i - 1)), leaves = between(filmed.getOrNull(i + 1)))
+            }
+            val shots = dressed.map { shot ->
                 if (!withTexts || !project.showCaptions) shot.copy(captions = emptyList())
                 else if (told == null) shot
                 else (shot.atMs - voice.atMs + voice.sound.fromMs).let { from -> shot.copy(captions = told.within(from, from + shot.lengthMs)) }
             }
             val speech = voice?.sound?.speech.orEmpty().map { Span(it.fromMs - voice!!.sound.fromMs + voice.atMs, it.toMs - voice.sound.fromMs + voice.atMs) }
-            return Timeline(shots, layers, speech, project.lowerUnderVoice)
+            return Timeline(shots, layers, speech, project.lowerUnderVoice, project.format, project.dress)
         }
     }
 }

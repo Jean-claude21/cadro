@@ -60,7 +60,9 @@ import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.clickableQuietly
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.design.thumbOf
+import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.TextIssue
@@ -69,6 +71,7 @@ import digital.kete.cadro.domain.TextStyle
 import digital.kete.cadro.domain.shownText
 import digital.kete.cadro.domain.textIssue
 import digital.kete.cadro.domain.textLimit
+import digital.kete.cadro.media.LogoOnVideo
 import digital.kete.cadro.media.TextOnVideo
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
@@ -137,11 +140,12 @@ fun TextPage(id: String, sectionId: String, onBack: () -> Unit, onStyle: () -> U
     Page(Modifier.imePadding()) {
         TopLine(section.name, onBack, stringResource(R.string.back))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
-            Frame(section.take?.let { thumbOf(it.file) }, 372.dp, Modifier.align(Alignment.CenterHorizontally)) {
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().size(209.dp, 60.dp).background(Color(0x66000000)), Alignment.Center) {
+            Frame(section.take?.let { thumbOf(it.shownFile) }, 372.dp, Modifier.align(Alignment.CenterHorizontally), project.format) {
+                if (project.format == Format.VERTICAL) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().size(209.dp, 60.dp).background(Color(0x66000000)), Alignment.Center) {
                     Text(stringResource(R.string.text_zone), Modifier.padding(horizontal = 8.dp), color = Color.White, style = Type.tiny, textAlign = TextAlign.Center)
                 }
-                TextOnVideo(section.shownText, section.textStyle ?: project.textStyle, section.textPosition)
+                TextOnVideo(section.shownText, section.textStyle ?: project.textStyle, section.textPosition, dress = project.dress)
+                LogoOnVideo(project.dress)
             }
             Field(section.text, { tools.edit(id, Edit.SetText(sectionId, it)) }, stringResource(R.string.style_word), Modifier.padding(top = 14.dp), stringResource(R.string.texts_write))
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -162,19 +166,20 @@ fun StylePage(id: String, sectionId: String?, onBack: () -> Unit) {
     val section = sectionId?.let(project::section) ?: project.filled.firstOrNull { it.shownText.isNotEmpty() } ?: project.sections.firstOrNull()
     var one by rememberSaveable { mutableStateOf(sectionId != null && section?.textStyle != null) }
     var style by rememberSaveable { mutableStateOf((if (sectionId != null) section?.textStyle else null) ?: project.textStyle) }
-    val picture = section?.take?.let { thumbOf(it.file) }
+    val picture = section?.take?.let { thumbOf(it.shownFile) }
     Page {
         TopLine(stringResource(R.string.texts_style), onBack, stringResource(R.string.back))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 12.dp), Arrangement.spacedBy(16.dp)) {
-            Frame(picture, 340.dp, Modifier.align(Alignment.CenterHorizontally)) {
-                TextOnVideo(section?.shownText?.ifEmpty { null } ?: stringResource(R.string.style_sample), style, section?.textPosition ?: TextPosition.BOTTOM)
+            Frame(picture, 340.dp, Modifier.align(Alignment.CenterHorizontally), project.format) {
+                TextOnVideo(section?.shownText?.ifEmpty { null } ?: stringResource(R.string.style_sample), style, section?.textPosition ?: TextPosition.BOTTOM, dress = project.dress)
+                LogoOnVideo(project.dress)
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 names.forEach { (each, name) ->
                     Column(Modifier.weight(1f).clip(Medium).selectable(each == style, role = Role.RadioButton) { style = each }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                         Box(Modifier.fillMaxWidth().aspectRatio(9 / 14f).clip(Medium).background(Color(0xFF111111)).border(if (each == style) 2.5.dp else 1.dp, if (each == style) palette.accent else palette.line2, Medium)) {
                             Picture(picture, Modifier.fillMaxSize())
-                            StyleSample(each)
+                            StyleSample(each, project.dress)
                         }
                         Text(stringResource(name), Modifier.padding(bottom = 6.dp), style = Type.label)
                     }
@@ -188,4 +193,4 @@ fun StylePage(id: String, sectionId: String?, onBack: () -> Unit) {
 
 /** A word large enough to show the style in a small picture. */
 @Composable
-private fun StyleSample(style: TextStyle) = TextOnVideo(stringResource(R.string.style_word), style, TextPosition.BOTTOM, Modifier, size = 2.2f)
+private fun StyleSample(style: TextStyle, dress: Dress) = TextOnVideo(stringResource(R.string.style_word), style, TextPosition.BOTTOM, Modifier, size = 2.2f, dress = dress)

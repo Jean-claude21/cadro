@@ -18,6 +18,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import digital.kete.cadro.domain.Brand
+import digital.kete.cadro.domain.Dress
+import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
@@ -87,6 +90,9 @@ class ScreensTest {
             }
             val music = app.app.tools.importer.music(music())!!
             add(template.copy(sections = sections, sounds = listOf(music), textStyle = TextStyle.LABEL))
+            val logo = File(app.app.cacheDir, "logo.png").also { file -> file.outputStream().use { out -> Bitmap.createBitmap(300, 120, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawRoundRect(0f, 0f, 300f, 120f, 30f, 30f, Paint().apply { color = Color.WHITE }) }.compress(Bitmap.CompressFormat.PNG, 100, out) } }
+            save(Brand(id = "aqua", name = "Aqua", dress = Dress(app.app.tools.importer.logo(Uri.fromFile(logo)), tint = 0x1C4ED8), createdAt = 2))
+            save(Brand(id = "moss", name = "Moss", dress = Dress(tint = 0x2F9E44), createdAt = 1))
             add(Project(title = "Atelier", createdAt = 1, sections = listOf(Section(name = "Ouverture", plannedMs = 4 * SECOND))))
         }
         val name = Template.shipped.first().name.of(language)
@@ -97,17 +103,27 @@ class ScreensTest {
         app.see(R.string.import_create); app.shot("25-understood"); back()
         icon(R.string.ideas); app.see(R.string.ideas_empty); app.shot("26-ideas-empty")
         app.compose.onNodeWithContentDescription(app.text(R.string.ideas_new)).performTextInput(if (language == "fr") "D’abord je montre la table, ensuite je coupe le bois, enfin le résultat" else "First I show the table, then I cut the wood, finally the result")
-        app.tap(R.string.ideas_keep); app.see(R.string.ideas_film); app.shot("27-ideas"); back()
+        // The keyboard is up and still: only then does a button stay where it is touched.
+        app.shot("35-ideas-typing"); app.tap(R.string.ideas_keep); app.see(R.string.ideas_film); app.shot("27-ideas"); back()
         app.tap(R.string.tab_templates); app.see(R.string.templates_guides); app.shot("03-templates")
         app.tap(Template.shipped[1].name.of(language)); app.see(R.string.template_use); app.shot("04-template"); back()
         app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings")
         app.tap(R.string.tab_videos); app.tap(name); app.see(R.string.sections); app.shot("06-video")
         val project = app.projects().first { it.title == name }
-        app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
+        // The brand, what was asked, and the video against it.
+        runBlocking { app.app.tools.store.run { edit(project.id, Edit.SetBrand(brand("aqua")), Edit.AddAsks(if (language == "fr") listOf("Début plus court", "Logo plus grand") else listOf("Shorter start", "Larger logo"))); get(project.id)!!.let { p -> edit(project.id, Edit.CheckAsk(p.asks[0].id, true)) } } }
+        icon(R.string.video_options); app.see(R.string.asks); app.shot("28-options"); app.tap(R.string.asks); app.see(R.string.asks_new); app.shot("29-asks"); back()
+        icon(R.string.video_export); app.see(R.string.control); app.shot("30-control"); back()
+        app.compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(app.text(R.string.transition)))
+        app.tap(R.string.transition); app.see(R.string.transition_flash_text); app.shot("31-transition"); app.pressBack(); back()
+        app.see("Moss"); app.shot("32-home-brands"); icon(R.string.brands); app.see("Aqua"); app.shot("33-brands")
+        app.tapFirst(hasText("Aqua") and hasClickAction()); app.see(R.string.brand_look); app.shot("34-brand"); back(); back()
+        app.tap(name); app.see(R.string.sections)
+        app.tapFirst(hasText(project.sections[0].name) and hasClickAction())
         app.see(R.string.section_name); app.shot("07-section")
-        app.device.pressBack()
-        app.tap(R.string.video_add); app.see(R.string.add_empty); app.shot("08-add"); app.device.pressBack()
-        icon(R.string.video_options); app.see(R.string.options_duplicate); app.shot("09-options"); app.device.pressBack()
+        app.pressBack()
+        app.tap(R.string.video_add); app.see(R.string.add_empty); app.shot("08-add"); app.pressBack()
+        icon(R.string.video_options); app.see(R.string.options_duplicate); app.shot("09-options"); app.pressBack()
         app.tap(R.string.texts); app.see(R.string.texts_show); app.shot("10-texts")
         val second = app.text(R.string.texts_see, project.sections[1].name)
         app.compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription(second))
@@ -117,15 +133,15 @@ class ScreensTest {
         app.tap(R.string.sound_your_music); app.see(R.string.music_part); Thread.sleep(1_500); app.shot("14-music"); back()
         icon(R.string.video_play); Thread.sleep(2_500); app.shot("15-play"); icon(R.string.close)
         icon(R.string.video_export); app.see(R.string.export_start); app.shot("16-export"); back()
-        app.compose.onAllNodes(hasText(app.text(R.string.sections)) and hasClickAction()).onFirst().performClick()
-        app.compose.onAllNodes(hasText(project.sections[0].name) and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText(app.text(R.string.sections)) and hasClickAction())
+        app.tapFirst(hasText(project.sections[0].name) and hasClickAction())
         app.tap(R.string.section_crop); app.see(R.string.crop_drift); app.shot("17-crop"); back()
         // Every screen of the guide, in the same three looks.
         app.app.tools.let { tools -> runBlocking { tools.settings.change { it.copy(guideAsked = false, check = true, chain = true, guide = false) } } }
         app.tap(R.string.home_continue); app.see(R.string.guide_ask_title, 20); app.shot("18-ask"); app.tap(R.string.guide_no)
         app.see(R.string.check_now, 20); app.shot("19-check")
         app.passCheck(); app.shot("20-ready")
-        app.tapEither(R.string.guide_silent); app.see(R.string.guide_gap); app.shot("21-guide"); app.device.pressBack()
+        app.tapEither(R.string.guide_silent); app.see(R.string.guide_gap); app.shot("21-guide"); app.pressBack()
         app.tapEither(R.string.ghost); app.see(R.string.ghost_before); app.shot("22-overlay-pick")
         app.tap(R.string.ghost_before); app.see(R.string.ghost_place); app.shot("23-overlay")
     }

@@ -16,6 +16,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -23,12 +24,16 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import com.google.common.collect.ImmutableList
 import digital.kete.cadro.domain.Caption
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
 import digital.kete.cadro.domain.Layer
+import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Shot
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.TextPosition
 import digital.kete.cadro.domain.Timeline
+import digital.kete.cadro.domain.Transition
+import digital.kete.cadro.domain.motion
 import java.io.File
 import kotlin.math.max
 
@@ -52,14 +57,15 @@ internal class Montage(context: Context, private val upright: Upright) {
     private fun item(timeline: Timeline, shot: Shot, size: Size): EditedMediaItem {
         val take = shot.take
         val picture = take.kind == TakeKind.PICTURE
-        val media = MediaItem.Builder().setUri(Uri.fromFile(File(take.file))).apply {
+        val media = MediaItem.Builder().setUri(Uri.fromFile(File(take.shownFile))).apply {
             if (picture) setImageDurationMs(shot.lengthMs)
             else setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(take.startMs).setEndPositionMs(take.startMs + take.keptMs).build())
         }.build()
         val effects = buildList<Effect> {
-            add(Framed(size, take.framing, if (take.drift && picture) shot.lengthMs else 0) { upright.turn(Uri.fromFile(File(take.file))) })
-            if (shot.text.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Words(shot, size))))
-            if (shot.captions.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Said(shot, timeline.captionPlace(shot), size))))
+            add(Framed(size, take.framing, if (take.drift && picture) shot.lengthMs else 0, shot) { upright.turn(Uri.fromFile(File(take.shownFile))) })
+            if (shot.arrives.lights || shot.leaves.lights) add(Lit(shot))
+            if (shot.text.isNotEmpty() || timeline.dress.logo != null) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Words(shot, timeline.dress, size))))
+            if (shot.captions.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Said(shot, timeline.captionPlace(shot), timeline.dress, size))))
         }
         return EditedMediaItem.Builder(media)
             .setDurationUs((if (picture) shot.lengthMs else take.lengthMs) * 1_000)
@@ -92,24 +98,25 @@ internal class Montage(context: Context, private val upright: Upright) {
             if (getGainFactorAtSamplePosition(position, rate) == 1f) ((block + 1) * rate + 199) / 200 else C.TIME_UNSET
     })
 
-    private inner class Words(private val shot: Shot, private val size: Size) : BitmapOverlay() {
+    private inner class Words(private val shot: Shot, private val dress: Dress, private val size: Size) : BitmapOverlay() {
         private var picture: Bitmap? = null
         override fun getBitmap(presentationTimeUs: Long): Bitmap = picture ?: Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).also {
-            painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), shot.text, shot.style, shot.section.textPosition)
+            painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), shot.text, shot.style, shot.section.textPosition, dress = dress)
+            painter.logo(Canvas(it), size.width.toFloat(), size.height.toFloat(), dress)
             picture = it
         }
         override fun release() { super.release(); picture = null }
     }
 
     /** What is said, line after line. Times given by the player are those of the whole video. */
-    private inner class Said(private val shot: Shot, private val place: TextPosition, private val size: Size) : BitmapOverlay() {
+    private inner class Said(private val shot: Shot, private val place: TextPosition, private val dress: Dress, private val size: Size) : BitmapOverlay() {
         private var picture: Bitmap? = null
         private var drawn: Caption? = null
         private var empty: Bitmap? = null
         override fun getBitmap(presentationTimeUs: Long): Bitmap {
             val at = presentationTimeUs / 1_000 - shot.atMs
             val line = shot.captions.lastOrNull { at >= it.fromMs && at < it.toMs } ?: return empty ?: blank().also { empty = it }
-            if (line != drawn) { picture = blank().also { painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), line.text, shot.style, place, CAPTION) }; drawn = line }
+            if (line != drawn) { picture = blank().also { painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), line.text, shot.style, place, CAPTION, dress) }; drawn = line }
             return picture!!
         }
         private fun blank() = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
@@ -120,15 +127,28 @@ internal class Montage(context: Context, private val upright: Upright) {
         /** A little smaller than a text that was written to be seen. */
         const val CAPTION = .82f
         const val FRAMES = 30
-        val FULL = Size(1080, 1920)
+        fun full(format: Format) = Size(format.width, format.height)
         /** Enough for a phone screen, and light for a modest one. */
-        val SCREEN = Size(720, 1280)
+        fun screen(format: Format) = Size(format.width * 2 / 3, format.height * 2 / 3)
     }
 }
 
-/** Fills the vertical frame, shows the chosen part, and moves slowly forward when [driftMs] is set. [turn] is what is left to turn, to the right. */
+private val Transition.lights get() = this == Transition.FADE || this == Transition.FLASH
+
+/** Towards black or white, at the ends of a shot. Texts are drawn after: they stay readable. */
 @OptIn(UnstableApi::class)
-internal class Framed(private val out: Size, private val framing: Framing, private val driftMs: Long, private val turn: () -> Int = { 0 }) : MatrixTransformation {
+private class Lit(private val shot: Shot) : RgbMatrix {
+    override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+        val light = shot.motion(presentationTimeUs / 1_000 - shot.atMs).light
+        val keep = 1 - kotlin.math.abs(light)
+        val add = light.coerceAtLeast(0f)
+        return floatArrayOf(keep, 0f, 0f, 0f, 0f, keep, 0f, 0f, 0f, 0f, keep, 0f, add, add, add, 1f)
+    }
+}
+
+/** Fills the frame, shows the chosen part, and moves slowly forward when [driftMs] is set. [turn] is what is left to turn, to the right. */
+@OptIn(UnstableApi::class)
+internal class Framed(private val out: Size, private val framing: Framing, private val driftMs: Long, private val shot: Shot? = null, private val turn: () -> Int = { 0 }) : MatrixTransformation {
     private var fillX = 1f
     private var fillY = 1f
     private var turned = 0
@@ -146,7 +166,7 @@ internal class Framed(private val out: Size, private val framing: Framing, priva
     override fun getMatrix(presentationTimeUs: Long): Matrix {
         if (first == Long.MIN_VALUE || presentationTimeUs < first) first = presentationTimeUs
         val progress = if (driftMs > 0) ((presentationTimeUs - first) / 1_000f / driftMs).coerceIn(0f, 1f) else 0f
-        val zoom = framing.zoom * (1f + DRIFT * progress)
+        val zoom = framing.zoom * (1f + DRIFT * progress) * (shot?.motion(presentationTimeUs / 1_000 - shot.atMs)?.zoom ?: 1f)
         val x = fillX * zoom
         val y = fillY * zoom
         return Matrix().apply { setRotate(-turned.toFloat()); postScale(x, y); postTranslate(-framing.x * (x - 1), framing.y * (y - 1)) }

@@ -7,9 +7,14 @@ import android.graphics.Paint
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
+import digital.kete.cadro.domain.Backdrop
 import digital.kete.cadro.domain.Caption
+import digital.kete.cadro.domain.Corner
+import digital.kete.cadro.domain.Dress
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
 import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.Scene
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.Sound
 import digital.kete.cadro.domain.SoundRole
@@ -19,6 +24,13 @@ import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.TextPosition
 import digital.kete.cadro.domain.TextStyle
 import digital.kete.cadro.domain.Timeline
+import digital.kete.cadro.domain.Transition
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,12 +38,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.sin
 
 /** Exports for real, then looks at and listens to the file that comes out. */
 class MontageTest {
@@ -250,5 +256,62 @@ class MontageTest {
     @Test fun aVideoThatCannotBeReadFailsClearly() {
         val broken = file("mp4").apply { writeText("not a video") }
         assertTrue(runCatching { export(project(filmed(broken, 3_000, 0, 2_000))) }.isFailure)
+    }
+
+    @Test fun transitionsLeaveTheLengthAndShowOnlyAtTheEdges() {
+        val picture = picture(1080, 1920)
+        val project = project(shown(picture, 2_000, text = "Hello there"), shown(picture, 2_000))
+        val black = export(project.copy(transition = Transition.FADE))
+        assertTrue("length ${length(black)}", abs(length(black) - 4_000) < 200)
+        frame(black, 1_000).let { like(Color.RED, it.at(.1f, .6f)); like(Color.BLUE, it.at(.9f, .6f)) }
+        frame(black, 1_970).let { like(Color.BLACK, it.at(.1f, .6f)); assertTrue("the text stays readable", white(it, .7f, .83f) > 100) }
+        like(Color.RED, frame(black, 30).at(.1f, .6f)); like(Color.RED, frame(black, 3_900).at(.1f, .6f))
+        like(Color.WHITE, frame(export(project.copy(transition = Transition.FLASH)), 1_970).at(.1f, .4f))
+        // Closer: the green band is pushed out.
+        val zoom = export(project.copy(transition = Transition.ZOOM))
+        like(Color.GREEN, frame(zoom, 1_000).at(.2f, .1f)); like(Color.RED, frame(zoom, 1_970).at(.2f, .1f))
+        like(Color.BLACK, still(project.copy(transition = Transition.FADE), 1_990).at(.1f, .6f))
+    }
+
+    @Test fun aBrandShowsInTheFileAndInThePlayer() {
+        val logo = file("png").also { file -> val b = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888); b.eraseColor(Color.YELLOW); file.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val project = project(shown(picture(1080, 1920), 2_000, text = "Hello there")).copy(dress = Dress(logo.path, Corner.RIGHT, 0x6D28D9))
+        fun check(it: Bitmap) {
+            like(Color.YELLOW, it.at(.9f, .055f)); like(Color.GREEN, it.at(.1f, .055f))
+            // The colour of the brand, around the words.
+            assertTrue((0..80).any { x -> (0..40).any { y -> it.at(x / 80f, .72f + .1f * y / 40).let { c -> abs(Color.red(c) - 0x6D) < 40 && abs(Color.green(c) - 0x28) < 40 && abs(Color.blue(c) - 0xD9) < 40 } } })
+        }
+        check(frame(export(project), 1_000)); check(still(project, 1_000))
+        like(Color.YELLOW, frame(export(project.copy(dress = project.dress.copy(corner = Corner.LEFT))), 1_000).at(.1f, .055f))
+    }
+
+    @Test fun aLyingVideoIsWrittenLying() {
+        val out = export(project(shown(picture(1600, 900), 1_000, text = "Hello there"), shown(picture(400, 1600), 1_000, Framing(1f, 0f, -1f))).copy(format = Format.HORIZONTAL))
+        frame(out, 500).let { assertEquals("1920x1080", "${it.width}x${it.height}"); like(Color.RED, it.at(.05f, .5f)); like(Color.BLUE, it.at(.95f, .5f)); like(Color.GREEN, it.at(.2f, .03f)); assertTrue(white(it, .7f, .83f) > 60) }
+        frame(out, 1_500).let { like(Color.GREEN, it.at(.5f, .3f)); like(Color.RED, it.at(.1f, .95f)) }
+    }
+
+    @Test fun onlyWhatIsBehindChanges() {
+        val source = export(project(shown(picture(1080, 1920), 2_000), sounds = listOf(Sound(role = SoundRole.MUSIC, file = tone(2).path, lengthMs = 2_000))))
+        val take = Take(kind = TakeKind.FILMED, file = source.path, lengthMs = length(source), keptMs = 2_000)
+        // Somebody stands in the lower left quarter.
+        val finder = PersonFinder { seen ->
+            assertTrue("the top comes first", seen.getPixel(seen.width / 2, 4).let { Color.green(it) > 150 && Color.red(it) < 100 })
+            val bytes = ByteBuffer.allocateDirect(seen.width * seen.height)
+            for (y in 0 until seen.height) for (x in 0 until seen.width) bytes.put(if (x < seen.width / 2 && y > seen.height / 2) -1 else 0)
+            Outline(seen.width, seen.height, bytes)
+        }
+        fun behind(backdrop: Backdrop, tint: Int? = null, place: File? = null) = file("mp4").also { to -> runBlocking { Exporter(context).behind(take, backdrop, tint, place, finder, to) { } } }
+        val white = behind(Backdrop.WHITE)
+        assertTrue("length ${length(white)}", abs(length(white) - 2_000) < 200)
+        assertTrue("the sound stays", loudness(white, 300, 1_700) > .1f)
+        frame(white, 1_000).let { assertEquals("1080x1920", "${it.width}x${it.height}"); like(Color.RED, it.at(.2f, .8f)); like(Color.WHITE, it.at(.8f, .8f)); like(Color.WHITE, it.at(.2f, .03f)); like(Color.WHITE, it.at(.2f, .3f)) }
+        frame(behind(Backdrop.TINT, 0x6D28D9), 1_000).let { like(Color.rgb(0x6D, 0x28, 0xD9), it.at(.8f, .8f)); like(Color.RED, it.at(.2f, .8f)) }
+        // Blurred: the straight edge of the green band is soft, and nothing of the person spreads around.
+        frame(behind(Backdrop.BLUR), 1_000).let { like(Color.RED, it.at(.2f, .8f)); like(Color.BLUE, it.at(.95f, .8f)); it.at(.8f, .125f).let { c -> assertTrue("sharp: ${Integer.toHexString(c)}", Color.green(c) in 40..215 && Color.blue(c) in 40..215) } }
+        frame(behind(Backdrop.PICTURE, place = picture(900, 900)), 1_000).let { like(Color.GREEN, it.at(.8f, .05f)); like(Color.BLUE, it.at(.8f, .3f)); like(Color.RED, it.at(.2f, .8f)) }
+        // Used in a video, with the framing and the part of the original.
+        val scene = Section(name = "s", takes = listOf(take.copy(startMs = 500, keptMs = 1_000, scene = Scene(white.path, Backdrop.WHITE))), takeId = take.id)
+        val out = export(project(scene)); assertTrue(abs(length(out) - 1_000) < 200); like(Color.WHITE, frame(out, 500).at(.8f, .8f))
     }
 }

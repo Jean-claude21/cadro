@@ -29,6 +29,15 @@ sealed interface Edit {
     data class PlaceText(val id: String, val position: TextPosition) : Edit
     /** Without [id], the whole video takes the style and the exceptions disappear. */
     data class StyleTexts(val style: TextStyle, val id: String? = null) : Edit
+    data class SetFormat(val format: Format) : Edit
+    data class SetTransition(val transition: Transition) : Edit
+    /** Puts the video in a folder, dressed as the brand; null takes it out and leaves it as it is. */
+    data class SetBrand(val brand: Brand?) : Edit
+    data class SetDress(val dress: Dress) : Edit
+    data class SetScene(val id: String, val takeId: String, val scene: Scene?) : Edit
+    data class AddAsks(val texts: List<String>) : Edit
+    data class CheckAsk(val id: String, val done: Boolean) : Edit
+    data class RemoveAsk(val id: String) : Edit
     data class SetScript(val id: String, val script: String) : Edit
     /** What was heard in a take, whichever is chosen now. */
     data class PutCaptions(val id: String, val takeId: String, val captions: List<Caption>) : Edit
@@ -86,6 +95,14 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.PlaceText -> change(edit.id) { it.copy(textPosition = edit.position) }
     is Edit.StyleTexts -> if (edit.id != null) change(edit.id) { it.copy(textStyle = edit.style) }
     else copy(textStyle = edit.style, sections = sections.map { it.copy(textStyle = null) })
+    is Edit.SetFormat -> copy(format = edit.format)
+    is Edit.SetTransition -> copy(transition = edit.transition)
+    is Edit.SetBrand -> edit.brand?.let { copy(brandId = it.id, dress = it.dress, textStyle = it.textStyle ?: textStyle, format = if (filled.isEmpty()) it.format else format) } ?: copy(brandId = null)
+    is Edit.SetDress -> copy(dress = edit.dress)
+    is Edit.SetScene -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(scene = edit.scene) else it }) }
+    is Edit.AddAsks -> copy(asks = asks + edit.texts.map { it.trim() }.filter { it.isNotEmpty() }.map { Ask(text = it.take(400)) })
+    is Edit.CheckAsk -> copy(asks = asks.map { if (it.id == edit.id) it.copy(done = edit.done) else it })
+    is Edit.RemoveAsk -> copy(asks = asks.filter { it.id != edit.id })
     is Edit.SetScript -> change(edit.id) { it.copy(script = edit.script) }
     is Edit.PutCaptions -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(captions = edit.captions) else it }) }
     is Edit.PutVoiceCaptions -> copy(sounds = sounds.map { if (it.id == edit.soundId) it.copy(captions = edit.captions) else it })
@@ -95,12 +112,12 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.PutSound -> copy(sounds = sounds.filter { it.role != edit.sound.role } + edit.sound.copy(volume = edit.sound.volume.coerceIn(0, 100)))
     is Edit.RemoveSound -> copy(sounds = sounds.filter { it.role != edit.role })
     is Edit.LowerUnderVoice -> copy(lowerUnderVoice = edit.on)
-    is Edit.Exported -> copy(export = edit.export, exports = edit.others)
+    is Edit.Exported -> nextDelivery.let { n -> (listOf(edit.export) + edit.others).map { it.copy(delivery = n) }.let { all -> copy(export = all.first(), exports = all.drop(1), history = all + history) } }
     Edit.DropOldTakes -> copy(sections = sections.map { it.copy(takes = listOfNotNull(it.take)) })
 }
 
 /** Every file a project still needs. What is not listed anywhere can be erased. */
-fun Project.files(): Set<String> = (sections.flatMap { it.takes }.map { it.file } + sounds.map { it.file }).toSet()
+fun Project.files(): Set<String> = (sections.flatMap { it.takes }.flatMap { listOfNotNull(it.file, it.scene?.file) } + sounds.map { it.file } + listOfNotNull(dress.logo)).toSet()
 
 private const val MIN_KEPT_MS = 500L
 

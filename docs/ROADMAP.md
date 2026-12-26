@@ -20,7 +20,7 @@
 | 012 produce-more | plusieurs débuts et fins, séance groupée, bibliothèque de plans | ✅ |
 | 013 speak | sous-titres, prompteur, coupe des silences | ✅ |
 | 014 prepare | plan ou demande collés, carnet d'idées, modèles partagés | ✅ |
-| 015 finish | transitions, marques, horizontal, arrière-plan, contrôle avant livraison | 🔨 |
+| 015 finish | transitions, marques, horizontal, arrière-plan, contrôle avant livraison | ✅ |
 | 016 connect | compte facultatif, assistant, titre et description, administration | à faire |
 
 ## Ensuite

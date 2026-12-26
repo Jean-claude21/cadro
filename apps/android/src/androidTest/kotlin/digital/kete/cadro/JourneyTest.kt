@@ -61,7 +61,7 @@ class JourneyTest {
             if (n == 0) app.shot("recording")
             app.see(R.string.film_kept, 15)
             if (n == 0) app.shot("kept")
-            ui.onAllNodesWithText(app.text(R.string.film_next)).onFirst().performClick()
+            app.tapFirst(hasText(app.text(R.string.film_next)))
             ui.waitUntil(20_000) { only().filled.size == n + 1 }
         }
         app.tapIcon(R.string.film_leave)
@@ -113,7 +113,7 @@ class JourneyTest {
         app.see(R.string.exporting_title)
         app.shot("exporting")
         // Leaving the app does not stop it.
-        app.device.pressHome()
+        app.pressHome()
         val end = System.currentTimeMillis() + 240_000
         while (app.app.tools.exports.state.value is ExportState.Running && System.currentTimeMillis() < end) Thread.sleep(500)
         val done = app.app.tools.exports.state.value
@@ -193,7 +193,7 @@ class JourneyTest {
         app.tap(R.string.film_cut_again)
         app.see(R.string.film_recording, 20)
         app.see(R.string.film_kept, 90)
-        ui.onAllNodesWithText(app.text(R.string.film_next)).onFirst().performClick()
+        app.tapFirst(hasText(app.text(R.string.film_next)))
         ui.waitUntil(20_000) { only().filled.size == 1 }
         assertNotNull(only().filled.single().take)
     }
