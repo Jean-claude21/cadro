@@ -1,7 +1,10 @@
 package digital.kete.cadro
 
+import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -13,11 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import digital.kete.cadro.design.CadroTheme
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.features.finish.ExportState
+import digital.kete.cadro.features.templates.templateIn
 import digital.kete.cadro.ui.LocalTools
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -53,9 +58,23 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); follow(intent) }
 
     private fun follow(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_VIEW) return receive(intent)
         if (intent?.getBooleanExtra(EXPORT, false) != true) return
         val project = when (val state = tools.exports.state.value) { is ExportState.Running -> state.projectId; is ExportState.Done -> state.projectId; is ExportState.Failed -> state.projectId; ExportState.Idle -> null }
         if (project != null) jump.value = FinishRoute(project)
+    }
+
+    /** A text or a template sent by another app. */
+    private fun receive(intent: Intent) {
+        val file = if (intent.action == Intent.ACTION_VIEW) intent.data else IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        if (file == null) return intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { jump.value = ImportRoute(it.take(12_000)) } ?: Unit
+        // Only what another app lends: never a file of this app.
+        if (file.scheme != ContentResolver.SCHEME_CONTENT) return
+        lifecycleScope.launch {
+            val template = templateIn(this@MainActivity, file)
+            if (template == null) Toast.makeText(this@MainActivity, R.string.template_refused, Toast.LENGTH_LONG).show()
+            else { tools.store.save(template); jump.value = TemplateRoute(template.id) }
+        }
     }
 
     companion object { const val EXPORT = "export" }

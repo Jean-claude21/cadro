@@ -12,8 +12,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import digital.kete.cadro.domain.Project
@@ -23,15 +25,15 @@ import digital.kete.cadro.domain.Sound
 import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.TextStyle
-import kotlinx.coroutines.runBlocking
-import org.junit.After
-import org.junit.Rule
-import org.junit.Test
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
 
 /** Walks through the screens and photographs them: light and dark, both languages, small phone with large text. */
 class ScreensTest {
@@ -89,7 +91,13 @@ class ScreensTest {
         }
         val name = Template.shipped.first().name.of(language)
         app.see(name); app.shot("01-home")
-        app.tap(R.string.home_new); app.see(R.string.new_blank_text); app.shot("02-new"); app.device.pressBack()
+        app.tap(R.string.home_new); app.see(R.string.new_blank_text); app.shot("02-new")
+        app.tap(R.string.import_title); app.see(R.string.import_paste); app.shot("24-import")
+        app.compose.onNodeWithContentDescription(app.text(R.string.import_text)).performTextInput(if (language == "fr") "Durée : 20 secondes maximum\n- Ouvrir la boîte\n- Montrer le détail\n« Elle tient toute la journée »\nNe pas montrer d’autres marques" else "Length: 20 seconds at most\n- Open the box\n- Show the detail\n\"It lasts all day long\"\nDo not show other brands")
+        app.see(R.string.import_create); app.shot("25-understood"); back()
+        icon(R.string.ideas); app.see(R.string.ideas_empty); app.shot("26-ideas-empty")
+        app.compose.onNodeWithContentDescription(app.text(R.string.ideas_new)).performTextInput(if (language == "fr") "D’abord je montre la table, ensuite je coupe le bois, enfin le résultat" else "First I show the table, then I cut the wood, finally the result")
+        app.tap(R.string.ideas_keep); app.see(R.string.ideas_film); app.shot("27-ideas"); back()
         app.tap(R.string.tab_templates); app.see(R.string.templates_guides); app.shot("03-templates")
         app.tap(Template.shipped[1].name.of(language)); app.see(R.string.template_use); app.shot("04-template"); back()
         app.tap(R.string.tab_settings); app.see(R.string.settings_filming); app.shot("05-settings")
@@ -116,7 +124,7 @@ class ScreensTest {
         app.app.tools.let { tools -> runBlocking { tools.settings.change { it.copy(guideAsked = false, check = true, chain = true, guide = false) } } }
         app.tap(R.string.home_continue); app.see(R.string.guide_ask_title, 20); app.shot("18-ask"); app.tap(R.string.guide_no)
         app.see(R.string.check_now, 20); app.shot("19-check")
-        app.tap(R.string.check_skip); app.see(R.string.film_touch_here, 20); app.shot("20-ready")
+        app.passCheck(); app.shot("20-ready")
         app.tapEither(R.string.guide_silent); app.see(R.string.guide_gap); app.shot("21-guide"); app.device.pressBack()
         app.tapEither(R.string.ghost); app.see(R.string.ghost_before); app.shot("22-overlay-pick")
         app.tap(R.string.ghost_before); app.see(R.string.ghost_place); app.shot("23-overlay")

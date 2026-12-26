@@ -29,6 +29,19 @@ fun captions(words: List<Word>, offsetMs: Long = 0): List<Caption> {
     }
 }
 
+/** What was dictated, as a text: a full stop where the person took their time. */
+fun dictated(words: List<Word>): String {
+    val text = StringBuilder()
+    words.filter { it.text != "[unk]" && it.text.isNotBlank() }.let { all ->
+        all.forEachIndexed { i, word ->
+            val rests = i > 0 && word.start - all[i - 1].end >= .9
+            if (rests) text.append(". ") else if (i > 0) text.append(' ')
+            text.append(if (i == 0 || rests) word.text.replaceFirstChar { it.uppercase() } else word.text)
+        }
+    }
+    return text.toString()
+}
+
 private const val SHORTEST_CUT_MS = 500L
 private const val BREATH_MS = 180L
 

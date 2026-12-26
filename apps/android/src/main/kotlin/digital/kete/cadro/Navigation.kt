@@ -23,6 +23,7 @@ import digital.kete.cadro.domain.BatchOrder
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.batch
+import digital.kete.cadro.domain.plan
 import digital.kete.cadro.features.batch.BatchPage
 import digital.kete.cadro.features.filming.Access
 import digital.kete.cadro.features.filming.Batched
@@ -43,6 +44,8 @@ import digital.kete.cadro.features.media.FillSection
 import digital.kete.cadro.features.media.Library
 import digital.kete.cadro.features.media.Takes
 import digital.kete.cadro.features.media.TakesPaths
+import digital.kete.cadro.features.prepare.Ideas
+import digital.kete.cadro.features.prepare.Import
 import digital.kete.cadro.features.settings.Legal
 import digital.kete.cadro.features.settings.LegalPage
 import digital.kete.cadro.features.settings.SettingsPage
@@ -77,6 +80,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class FilmRoute(val id: String, val section: String? = null, val blank: Boolean = false, val interrupted: Boolean = false)
 /** A session: [ids] of the videos, and the sections already [handled], separated by commas. */
 @Serializable data class BatchFilmRoute(val ids: String, val order: String, val id: String, val section: String, val title: String, val handled: String, val at: Int, val of: Int, val chained: Boolean = false)
+@Serializable data class ImportRoute(val text: String = "")
+@Serializable object IdeasRoute
 @Serializable object BatchRoute
 @Serializable data class LibraryRoute(val id: String, val section: String? = null)
 @Serializable data class TryVoiceRoute(val id: String? = null, val section: String? = null, val blank: Boolean = false)
@@ -124,8 +129,16 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 onPrivacy = { nav.navigate(LegalRoute(Legal.PRIVACY.name)) },
             )
         }
-        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(BatchRoute) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
+        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(ImportRoute()) }, { nav.navigate(IdeasRoute) }, { nav.navigate(BatchRoute) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
         composable<TemplatesRoute> { Tabbed(nav, 1) { Templates { nav.navigate(TemplateRoute(it)) } } }
+        composable<ImportRoute> { entry ->
+            Import(entry.toRoute<ImportRoute>().text, { nav.popBackStack() }) { plan -> start(plan.start(blankTitle, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
+        }
+        composable<IdeasRoute> {
+            Ideas({ nav.popBackStack() }) { idea ->
+                tools.scope.launch { start(idea.plan(tools.settings.get().newSection).start(blankTitle, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
+            }
+        }
         composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ nav.navigate(TryVoiceRoute()) }, { nav.navigate(LegalRoute(it.name)) }) } }
         composable<TemplateRoute> { entry ->
             TemplatePage(entry.toRoute<TemplateRoute>().id, { nav.popBackStack() }) { template, short ->

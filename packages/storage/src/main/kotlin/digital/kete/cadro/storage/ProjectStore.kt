@@ -4,12 +4,14 @@ import android.content.Context
 import android.util.Log
 import androidx.room.Room
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Idea
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.apply
 import digital.kete.cadro.domain.files
 import digital.kete.cadro.domain.filming.Projects
 import digital.kete.cadro.domain.newId
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,7 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import java.io.File
 
 /** Keeps projects and templates. [edit] is the only way to change a project. */
 class ProjectStore private constructor(private val database: CadroDatabase, private val media: MediaFiles, private val now: () -> Long) : Projects {
@@ -29,6 +30,10 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
 
     val projects: Flow<List<Project>> = rows.projects().map { list -> list.mapNotNull { read(it.document) } }
     val templates: Flow<List<Template>> = rows.templates().map { list -> list.mapNotNull { row -> runCatching { json.decodeFromString<Template>(row.document) }.getOrNull() } }
+
+    val ideas: Flow<List<Idea>> = rows.ideas().map { list -> list.map { Idea(it.id, it.text, it.createdAt) } }
+    suspend fun save(idea: Idea) = rows.put(IdeaRow(idea.id, idea.createdAt, idea.text))
+    suspend fun deleteIdea(id: String) = rows.dropIdea(id)
 
     fun project(id: String): Flow<Project?> = rows.project(id).map { row -> row?.let { read(it.document) } }.distinctUntilChanged()
     override suspend fun get(id: String): Project? = rows.read(id)?.let { read(it.document) }
@@ -91,7 +96,7 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
     fun close() = database.close()
 
     companion object {
-        fun open(context: Context, media: MediaFiles) = ProjectStore(Room.databaseBuilder(context, CadroDatabase::class.java, "cadro.db").build(), media, System::currentTimeMillis)
+        fun open(context: Context, media: MediaFiles, name: String = "cadro.db") = ProjectStore(Room.databaseBuilder(context, CadroDatabase::class.java, name).addMigrations(IDEAS).build(), media, System::currentTimeMillis)
         fun inMemory(context: Context, media: MediaFiles, now: () -> Long = System::currentTimeMillis) =
             ProjectStore(Room.inMemoryDatabaseBuilder(context, CadroDatabase::class.java).build(), media, now)
     }

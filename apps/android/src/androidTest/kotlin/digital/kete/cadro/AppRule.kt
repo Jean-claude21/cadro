@@ -57,6 +57,7 @@ class AppRule : TestRule {
         runBlocking {
             projects().forEach { app.tools.store.delete(it.id) }
             app.tools.store.templates.first().forEach { app.tools.store.deleteTemplate(it.id) }
+            app.tools.store.ideas.first().forEach { app.tools.store.deleteIdea(it.id) }
             app.tools.settings.change { settings(Settings(welcomed = welcomed, voice = false, voiceTried = true, guideAsked = true, hints = false, check = false)) }
             app.tools.store.prepare()
         }
@@ -95,6 +96,15 @@ class AppRule : TestRule {
         val label = text(id, *args)
         until { onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(label).touch()
+    }
+
+    /** The check before filming goes on by itself when all is well; otherwise one of its two buttons does. */
+    fun passCheck() {
+        val ready = text(R.string.film_touch_here)
+        val ways = listOf(text(R.string.check_skip), text(R.string.check_anyway))
+        until(30) {
+            onAllNodesWithText(ready).fetchSemanticsNodes().isNotEmpty().also { there -> if (!there) ways.any { way -> runCatching { onNodeWithText(way).performClick() }.isSuccess } }
+        }
     }
 
     /** A button that keeps only its picture when letters are large. */

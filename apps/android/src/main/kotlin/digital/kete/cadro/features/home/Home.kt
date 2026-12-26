@@ -40,6 +40,7 @@ import digital.kete.cadro.design.Beside
 import digital.kete.cadro.design.Figure
 import digital.kete.cadro.design.Glyph
 import digital.kete.cadro.design.Icon
+import digital.kete.cadro.design.IconAction
 import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Line
 import digital.kete.cadro.design.Look
@@ -62,19 +63,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onBatch: () -> Unit, onOpen: (String) -> Unit, onContinue: (String) -> Unit) {
+fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onText: () -> Unit, onIdeas: () -> Unit, onBatch: () -> Unit, onOpen: (String) -> Unit, onContinue: (String) -> Unit) {
     val tools = LocalTools.current
     val projects by remember { tools.store.projects }.collectAsStateWithLifecycle(null)
     var asking by rememberSaveable { mutableStateOf(false) }
     val list = projects ?: return
     Column(Modifier.fillMaxSize()) {
-        TopLine(stringResource(R.string.home_title))
+        TopLine(stringResource(R.string.home_title)) { IconAction(Icon.Pen, stringResource(R.string.ideas), onIdeas) }
         if (list.isEmpty()) {
             Column(Modifier.weight(1f).padding(horizontal = 20.dp), Arrangement.Center) {
                 Message(stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_text))
                 Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(8.dp)) {
                     Action(stringResource(R.string.home_film_now), onBlank, Modifier.fillMaxWidth(), Look.PRIMARY, Icon.Camera)
                     Action(stringResource(R.string.home_choose_template), onTemplates, Modifier.fillMaxWidth(), icon = Icon.Layers)
+                    Action(stringResource(R.string.import_title), onText, Modifier.fillMaxWidth(), icon = Icon.Text)
                 }
             }
         } else {
@@ -93,6 +95,8 @@ fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onBatch: () -> Unit, onOp
         Item(stringResource(R.string.new_blank), detail = stringResource(R.string.new_blank_text), icon = Icon.Camera, onClick = { asking = false; onBlank() }, minHeight = 76.dp)
         Line()
         Item(stringResource(R.string.home_choose_template), detail = stringResource(R.string.new_template_text), icon = Icon.Layers, onClick = { asking = false; onTemplates() }, minHeight = 76.dp)
+        Line()
+        Item(stringResource(R.string.import_title), detail = stringResource(R.string.import_home), icon = Icon.Text, onClick = { asking = false; onText() }, minHeight = 76.dp)
         Line()
         Item(stringResource(R.string.batch), detail = stringResource(R.string.batch_home), icon = Icon.Film, onClick = { asking = false; onBatch() }, minHeight = 76.dp)
     }

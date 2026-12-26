@@ -137,7 +137,7 @@ private fun StepButton(icon: Icon, label: String, onClick: (() -> Unit)?) = Box(
 
 /** A text field that keeps its own cursor and reports each change. */
 @Composable
-fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", showLabel: Boolean = true, maxLength: Int = 160) {
+fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", showLabel: Boolean = true, maxLength: Int = 160, lines: Int = 1) {
     var text by remember { mutableStateOf(value) }
     // What was typed comes back later through [value]: only a change made elsewhere (undo) replaces the text.
     val sent = remember { ArrayDeque(listOf(value)) }
@@ -148,13 +148,13 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
     Column(modifier) {
         if (showLabel) Text(label, Modifier.padding(bottom = 5.dp), style = Type.label)
         BasicTextField(
-            text, { text = it.replace('\n', ' ').take(maxLength); sent.addLast(text); onChange(text) },
+            text, { text = (if (lines == 1) it.replace('\n', ' ') else it).take(maxLength); sent.addLast(text); onChange(text) },
             Modifier.fillMaxWidth().semantics { contentDescription = label },
-            textStyle = Type.body.copy(color = palette.text), singleLine = true, cursorBrush = SolidColor(palette.accent), interactionSource = source,
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { focus.clearFocus() },
+            textStyle = Type.body.copy(color = palette.text), singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else lines * 2, cursorBrush = SolidColor(palette.accent), interactionSource = source,
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = if (lines == 1) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions { focus.clearFocus() },
             decorationBox = { inner ->
-                Box(Modifier.heightIn(min = 48.dp).clip(Small).border(if (focused) 2.dp else 1.dp, if (focused) palette.accent else palette.line2, Small).padding(horizontal = 12.dp), Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(hint, color = palette.text3, maxLines = 1)
+                Box(Modifier.heightIn(min = 48.dp).clip(Small).border(if (focused) 2.dp else 1.dp, if (focused) palette.accent else palette.line2, Small).padding(horizontal = 12.dp, vertical = if (lines == 1) 0.dp else 12.dp), if (lines == 1) Alignment.CenterStart else Alignment.TopStart) {
+                    if (text.isEmpty()) Text(hint, color = palette.text3, maxLines = lines)
                     inner()
                 }
             },

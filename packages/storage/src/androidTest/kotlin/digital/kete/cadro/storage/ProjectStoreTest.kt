@@ -3,11 +3,13 @@ package digital.kete.cadro.storage
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Idea
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Template
+import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -20,7 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class ProjectStoreTest {
@@ -37,6 +38,28 @@ class ProjectStoreTest {
 
     private fun file() = media.create("mp4").apply { writeText("video"); File("$path.thumb.jpg").writeText("thumb") }
     private fun take(file: File) = Take(kind = TakeKind.FILMED, file = file.path, lengthMs = 5_000, keptMs = 5_000)
+
+    /** The database of the first version, as phones have it today. */
+    @Test fun whatWasThereBeforeIdeasIsStillThere() = runBlocking {
+        val name = "old.db"
+        context.deleteDatabase(name)
+        val project = Project(id = "old", title = "Before", createdAt = 3, sections = listOf(Section(name = "One")))
+        context.openOrCreateDatabase(name, 0, null).run {
+            execSQL("CREATE TABLE `projects` (`id` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `document` TEXT NOT NULL, `previous` TEXT, PRIMARY KEY(`id`))")
+            execSQL("CREATE TABLE `templates` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `document` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            execSQL("INSERT INTO projects VALUES ('old', 3, ?, NULL)", arrayOf(kotlinx.serialization.json.Json.encodeToString(project)))
+            version = 1
+            close()
+        }
+        val opened = ProjectStore.open(context, media, name)
+        try {
+            assertEquals(project, opened.get("old")!!.copy(updatedAt = project.updatedAt))
+            val idea = Idea(text = "Something", createdAt = 9)
+            opened.save(idea); assertEquals(listOf(idea), opened.ideas.first())
+            opened.save(idea.copy(text = "Else")); assertEquals("Else", opened.ideas.first().single().text)
+            opened.deleteIdea(idea.id); assertTrue(opened.ideas.first().isEmpty())
+        } finally { opened.close(); context.deleteDatabase(name) }
+    }
 
     @Test fun quickEditsAreAllKept() = runBlocking {
         val id = store.add(Project(title = "A", createdAt = 0)).id

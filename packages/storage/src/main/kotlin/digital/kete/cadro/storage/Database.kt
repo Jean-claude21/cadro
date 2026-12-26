@@ -7,6 +7,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /** A project as one document. [previous] is the document before the last edit: that is the undo. */
@@ -15,6 +17,9 @@ internal data class ProjectRow(@PrimaryKey val id: String, val updatedAt: Long, 
 
 @Entity(tableName = "templates")
 internal data class TemplateRow(@PrimaryKey val id: String, val createdAt: Long, val document: String)
+
+@Entity(tableName = "ideas")
+internal data class IdeaRow(@PrimaryKey val id: String, val createdAt: Long, val text: String)
 
 @Dao
 internal interface Documents {
@@ -27,9 +32,17 @@ internal interface Documents {
     @Query("SELECT * FROM templates ORDER BY createdAt DESC") fun templates(): Flow<List<TemplateRow>>
     @Upsert suspend fun put(row: TemplateRow)
     @Query("DELETE FROM templates WHERE id = :id") suspend fun dropTemplate(id: String)
+    @Query("SELECT * FROM ideas ORDER BY createdAt DESC") fun ideas(): Flow<List<IdeaRow>>
+    @Upsert suspend fun put(row: IdeaRow)
+    @Query("DELETE FROM ideas WHERE id = :id") suspend fun dropIdea(id: String)
 }
 
-@Database(entities = [ProjectRow::class, TemplateRow::class], version = 1)
+@Database(entities = [ProjectRow::class, TemplateRow::class, IdeaRow::class], version = 2)
 internal abstract class CadroDatabase : RoomDatabase() {
     abstract fun documents(): Documents
+}
+
+/** Ideas came with the second version. */
+internal val IDEAS = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("CREATE TABLE IF NOT EXISTS `ideas` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`id`))")
 }

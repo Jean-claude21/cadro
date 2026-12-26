@@ -52,13 +52,14 @@ jobs:
       matrix:
         # The oldest supported phone, and every recent version: their rules differ.
         api: [26, 34, 35, 36]
-        part: [packages, app, guide, produce, speak, screens]
+        part: [packages, app, guide, produce, speak, prepare, screens]
         include:
           - { part: packages, tasks: "connectedDebugAndroidTest -x :apps:android:connectedDebugAndroidTest" }
-          - { part: app, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=digital.kete.cadro.ScreensTest,digital.kete.cadro.GuideTest,digital.kete.cadro.ProduceTest,digital.kete.cadro.SpeakTest" }
+          - { part: app, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=digital.kete.cadro.ScreensTest,digital.kete.cadro.GuideTest,digital.kete.cadro.ProduceTest,digital.kete.cadro.SpeakTest,digital.kete.cadro.PrepareTest" }
           - { part: guide, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.GuideTest" }
           - { part: produce, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.ProduceTest" }
           - { part: speak, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.SpeakTest" }
+          - { part: prepare, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.PrepareTest" }
           - { part: screens, tasks: ":apps:android:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=digital.kete.cadro.ScreensTest" }
     name: device-${{ matrix.api }}-${{ matrix.part }}
     timeout-minutes: 25
