@@ -5,8 +5,10 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.core.os.LocaleListCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.storage.ProjectStore
@@ -41,9 +44,9 @@ class AppRule : TestRule {
         object : Statement() {
             override fun evaluate() {
                 name = "${description.testClass.simpleName}.${description.methodName}"
-                // The keyboard of the phone would hide the screens and move them while they are touched.
                 // A slow machine makes the system complain over the app, and take what is touched.
                 device.executeShellCommand("settings put global hide_error_dialogs 1")
+                // The keyboard of the phone would hide the screens and move them while they are touched.
                 val keyboards = device.executeShellCommand("ime list -s").lines().filter { it.isNotBlank() }
                 keyboards.forEach { device.executeShellCommand("ime disable $it") }
                 try { base.evaluate() } catch (e: Throwable) { shot("failed"); throw e } finally {
@@ -93,6 +96,8 @@ class AppRule : TestRule {
     fun until(seconds: Int = 10, ready: ComposeTestRule.() -> Boolean) = compose.waitUntil(seconds * 1_000L) { compose.ready() }
     fun see(text: String, seconds: Int = 10) = until(seconds) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     fun see(id: Int, seconds: Int = 10) = see(text(id), seconds)
+    /** The first of several, once there is one. */
+    fun tapFirst(which: SemanticsMatcher) { until { onAllNodes(which).fetchSemanticsNodes().isNotEmpty() }; compose.onAllNodes(which).onFirst().performClick() }
     fun tap(text: String) { see(text); compose.onNodeWithText(text).touch() }
     fun tap(id: Int) = tap(text(id))
     fun tapIcon(id: Int, vararg args: Any) {
@@ -121,7 +126,16 @@ class AppRule : TestRule {
     private fun SemanticsNodeInteraction.touch() { runCatching { performScrollTo() }; performClick() }
 
     /** Keeps a picture of the screen with the reports. */
+    /** Complaints of the system that were there before they were forbidden: somebody else's, never ours. */
+    private fun clear() {
+        val wait = device.findObject(By.res("android", "aerr_wait")) ?: return
+        if (!device.hasObject(By.pkg("android").textStartsWith("Cadro"))) wait.click()
+    }
+    fun pressBack() { clear(); device.pressBack() }
+    fun pressHome() { clear(); device.pressHome() }
+
     fun shot(label: String) {
+        clear()
         // One screen fades into the next.
         runCatching { compose.waitForIdle() }
         Thread.sleep(400)
