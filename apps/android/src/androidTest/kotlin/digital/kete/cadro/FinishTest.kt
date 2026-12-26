@@ -110,8 +110,8 @@ class FinishTest {
         val take = video(false)
         val brand = Brand(name = "Aqua", dress = Dress(tint = 0x1C4ED8))
         app.start { save(brand); add(Project(title = "Film", createdAt = 1, sections = listOf(section("One", take, "Hello"), section("Two", take.copy(id = "2")))).apply(Edit.SetBrand(brand))) }
-        app.tap("Film"); app.tapIcon(R.string.video_options); app.tap(R.string.format_horizontal); app.see(R.string.format_text); app.shot("options"); app.device.pressBack()
-        app.tap(R.string.transition); app.tap(R.string.transition_fade); app.shot("transition"); app.device.pressBack()
+        app.tap("Film"); app.tapIcon(R.string.video_options); app.tap(R.string.format_horizontal); app.see(R.string.format_text); app.shot("options"); app.pressBack()
+        app.tap(R.string.transition); app.tap(R.string.transition_fade); app.shot("transition"); app.pressBack()
         ui.waitUntil(5_000) { only().format == Format.HORIZONTAL && only().transition == Transition.FADE }
         repeat(2) { n ->
             runBlocking { tools.exports.start(only(), true) }
@@ -181,7 +181,7 @@ class FinishTest {
         assertTrue("the screen lies", app.device.displayWidth > app.device.displayHeight)
         app.tap(R.string.film_touch_here); app.see(R.string.film_recording, 30); app.shot("recording")
         app.see(R.string.film_kept, 30); app.shot("kept")
-        app.device.pressBack()
+        app.pressBack()
         ui.waitUntil(15_000) { only().sections[0].take != null }
         ui.waitUntil(10_000) { app.device.displayWidth < app.device.displayHeight }
         MediaMetadataRetriever().run {

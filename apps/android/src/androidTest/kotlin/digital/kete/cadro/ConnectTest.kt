@@ -128,8 +128,8 @@ class ConnectTest {
         val made = app.projects().first { it.title == "Three knots" }
         assertEquals(listOf("The rope", "The loop"), made.sections.map { it.name }); assertEquals(listOf(4 * SECOND, 7 * SECOND), made.sections.map { it.plannedMs }); assertEquals("Turn it once", made.sections[1].script)
         assertEquals(listOf("Show the tools one by one"), runBlocking { tools.store.ideas.first() }.map { it.text })
-        app.device.pressBack(); app.tap(R.string.tab_videos); app.tap("Three knots"); app.see(app.text(R.string.news_made, "Helper")); app.shot("made")
-        app.tapIcon(R.string.news_seen); app.until { app.projects().first { it.id == made.id }.news == null }; app.device.pressBack()
+        app.pressBack(); app.tap(R.string.tab_videos); app.tap("Three knots"); app.see(app.text(R.string.news_made, "Helper")); app.shot("made")
+        app.tapIcon(R.string.news_seen); app.until { app.projects().first { it.id == made.id }.news == null }; app.pressBack()
         // A change, with a section that is gone meanwhile, then taken back in one gesture.
         helper.use("change_video", """{"id":"$id","title":"My small garden","sections":[{"id":"${filmed.id}","seconds":9,"text":"Hello"},{"id":"${other.id}","name":"Goodbye"}],"add":[{"name":"Water","after":"${filmed.id}"}]}""")
         runBlocking { tools.store.edit(id, Edit.RemoveSection(other.id)) }
@@ -156,7 +156,7 @@ class ConnectTest {
 
     @Test fun titleAndDescriptionAreReadCorrectedAndCopied() {
         app.start { add(Project(title = "My garden", createdAt = 1, sections = listOf(Section(name = "Open")))) }
-        val me = person("writer"); link(me); app.see(R.string.account_done, 20); app.device.pressBack()
+        val me = person("writer"); link(me); app.see(R.string.account_done, 20); app.pressBack()
         val id = app.projects().single().id
         Assistant(me, "Helper").use("write_post", """{"id":"$id","title":"A garden in one minute","description":"What grows, and when."}""")
         exchange()
@@ -173,7 +173,7 @@ class ConnectTest {
         val template = Template(id = "mine", name = Words("Mes nœuds", "My knots"), steps = listOf(Step(Words("La corde", "The rope"), seconds = 4)), mine = true)
         app.start { save(template) }
         val me = person("sender"); link(me); app.see(R.string.account_done, 20)
-        app.device.pressBack(); app.tap(R.string.tab_templates); app.tap("My knots"); app.tapIcon(R.string.template_share); app.see(R.string.template_link); app.shot("share"); app.device.pressBack()
+        app.pressBack(); app.tap(R.string.tab_templates); app.tap("My knots"); app.tapIcon(R.string.template_share); app.see(R.string.template_link); app.shot("share"); app.pressBack()
         val address = runBlocking { tools.link.share(template) }
         val id = address.substringAfterLast('/')
         // Somebody else: no account on this phone.
@@ -196,7 +196,7 @@ class ConnectTest {
         runBlocking { tools.store.edit(app.projects().single().id, Edit.Rename("My balcony")) }
         Thread.sleep(3_000)
         assertTrue("nothing leaves while the app is used", "My garden" in helper.use("list_videos"))
-        app.device.pressHome()
+        app.pressHome()
         app.until(20) { "My balcony" in helper.use("list_videos") }
         // Deleted here, gone there.
         runBlocking { tools.store.delete(app.projects().single().id) }
@@ -212,9 +212,9 @@ class ConnectTest {
             ear.soTimeout = 4_000
             tools.link.server = "http://127.0.0.1:${ear.localPort}"
             app.start { add(Project(title = "My garden", createdAt = 1, sections = listOf(Section(name = "Open")))) }
-            app.tap("My garden"); app.see("Open"); app.device.pressBack()
+            app.tap("My garden"); app.see("Open"); app.pressBack()
             app.tap(R.string.tab_settings); app.tap(R.string.account); app.see(R.string.account_begin)
-            app.device.pressHome()
+            app.pressHome()
             assertThrowsTimeout { ear.accept() }
         }
     }
@@ -225,7 +225,7 @@ class ConnectTest {
         // Nobody answers there.
         tools.link.server = "http://127.0.0.1:9"
         app.tap(R.string.account_now); app.see(R.string.account_failed, 30); app.shot("offline-fr")
-        app.device.pressBack(); app.tap(R.string.tab_videos); app.tap("Mon jardin"); app.see("Ouvrir")
+        app.pressBack(); app.tap(R.string.tab_videos); app.tap("Mon jardin"); app.see("Ouvrir")
         runBlocking { tools.store.edit(app.projects().single().id, Edit.Rename("Mon balcon")) }
         // Back, everything goes at once.
         tools.link.server = server

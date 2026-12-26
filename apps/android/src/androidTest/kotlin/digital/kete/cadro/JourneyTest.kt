@@ -113,7 +113,7 @@ class JourneyTest {
         app.see(R.string.exporting_title)
         app.shot("exporting")
         // Leaving the app does not stop it.
-        app.device.pressHome()
+        app.pressHome()
         val end = System.currentTimeMillis() + 240_000
         while (app.app.tools.exports.state.value is ExportState.Running && System.currentTimeMillis() < end) Thread.sleep(500)
         val done = app.app.tools.exports.state.value

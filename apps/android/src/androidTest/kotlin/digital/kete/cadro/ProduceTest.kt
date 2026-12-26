@@ -40,7 +40,7 @@ class ProduceTest {
         app.tap("Many")
         app.see(app.app.resources.getQuantityString(R.plurals.versions, 4, 4)); app.shot("video")
         app.tapFirst(hasText("S1") and hasClickAction())
-        app.see(R.string.section_part); app.shot("section"); app.device.pressBack()
+        app.see(R.string.section_part); app.shot("section"); app.pressBack()
         app.tapIcon(R.string.video_play); app.see(app.text(R.string.version_n, 1, 4)); app.tapIcon(R.string.version_next); app.see(app.text(R.string.version_n, 2, 4)); app.shot("play"); app.tapIcon(R.string.close)
         app.tapIcon(R.string.video_export); app.see(R.string.part_ends); app.shot("export")
         app.tap(app.app.resources.getQuantityString(R.plurals.export_versions, 4, 4))

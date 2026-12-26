@@ -64,7 +64,7 @@ class PrepareTest {
         app.tapFirst(hasText("First the door, then the garden") and hasClickAction())
         field(R.string.ideas_one).performTextReplacement("First the door, then the garden, finally the sea")
         app.compose.waitUntil(5_000) { runBlocking { app.app.tools.store.ideas.first() }.single().text.endsWith("sea") }
-        app.shot("one"); app.device.pressBack()
+        app.shot("one"); app.pressBack()
         // The sheet may still be there: its button does the same.
         app.compose.onAllNodesWithText(app.text(R.string.ideas_film)).onLast().performClick()
         app.compose.waitUntil(8_000) { app.projects().size == 1 }
