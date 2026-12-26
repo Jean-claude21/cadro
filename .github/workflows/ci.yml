@@ -132,7 +132,7 @@ jobs:
       - run: |
           docker build -q -t cadro .
           psql postgres://postgres:postgres@127.0.0.1:5432/postgres -c 'create database image'
-          docker run -d --name cadro --network host -e PUBLIC_URL=http://127.0.0.1:3000 -e DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/image cadro
+          docker run -d --name cadro --network host -e PUBLIC_URL=https://cadro.test -e RESEND_API_KEY=none -e DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/image cadro
           curl -fsS --retry 30 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/health/db || { docker logs cadro; exit 1; }
           curl -fsS -o /dev/null http://127.0.0.1:3000/sign-up
         working-directory: .
