@@ -35,6 +35,8 @@ data class Project(
     /** Title and description, ready to be copied where the video is published. */
     val post: Post? = null,
     val news: News? = null,
+    /** The videos prepared together with this one. */
+    val series: Series? = null,
     val export: Export? = null,
     /** The other versions that came out at the same time. */
     val exports: List<Export> = emptyList(),

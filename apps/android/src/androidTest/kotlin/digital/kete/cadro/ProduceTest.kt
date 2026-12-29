@@ -8,19 +8,26 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.core.net.toUri
 import androidx.test.rule.GrantPermissionRule
+import digital.kete.cadro.domain.Dressing
 import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.Step
+import digital.kete.cadro.domain.Template
+import digital.kete.cadro.domain.Transition
+import digital.kete.cadro.domain.Words
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import kotlinx.coroutines.runBlocking
 
 /** Several versions, several videos in one session, shots used twice. */
 class ProduceTest {
@@ -81,5 +88,32 @@ class ProduceTest {
         val take = app.projects().first { it.id == "to" }.sections[0].take!!
         runBlocking { app.app.tools.store.delete("from"); app.app.tools.store.clean(0) }
         assertTrue(File(take.file).exists())
+    }
+
+    @Test fun aListOfNamesBecomesASeries() {
+        val step = Step(Words.same("Show [name]"), seconds = 2)
+        app.start(settings = { it.copy(countdown = 3) }) { save(Template("mine", Words.same("Weekly bag"), listOf(step), mine = true, look = Dressing(Transition.FADE))) }
+        app.tap(R.string.tab_templates); app.tap("Weekly bag"); app.see(R.string.series_several); app.shot("template"); app.tap(R.string.series_several)
+        app.compose.onNodeWithContentDescription(app.text(R.string.series_names)).performTextInput("Red bag\n- Blue bag\nred bag")
+        app.see(app.app.resources.getQuantityString(R.plurals.series_repeated, 1, 1)); app.shot("new-series")
+        app.tap(app.app.resources.getQuantityString(R.plurals.series_create, 2, 2))
+        app.see("Blue bag"); app.shot("series")
+        assertEquals(listOf("Show Red bag", "Show Blue bag"), app.projects().sortedBy { it.createdAt }.map { it.sections.single().name })
+        assertTrue(app.projects().all { it.transition == Transition.FADE })
+        app.tap(R.string.series_film); app.tap(R.string.batch_start)
+        repeat(2) { n ->
+            app.see(app.text(R.string.film_progress, n + 1, 2), 25); app.see(R.string.film_touch_here, 25)
+            app.tap(R.string.film_touch_here); app.see(R.string.film_kept, 30)
+            app.tapFirst(hasText(app.text(R.string.film_next)))
+        }
+        // Back on the page of the series, everything comes out.
+        val all = app.app.resources.getQuantityString(R.plurals.series_export, 2, 2)
+        app.see(all, 25); app.shot("filmed"); app.tap(all)
+        app.compose.waitUntil(240_000) { app.projects().all { it.export != null } }
+        app.shot("exported")
+        val files = app.projects().map { it.export!!.uri }
+        assertEquals(2, files.toSet().size)
+        app.tapIcon(R.string.back); app.see("Weekly bag"); app.shot("home")
+        files.forEach { app.app.contentResolver.delete(it.toUri(), null, null) }
     }
 }

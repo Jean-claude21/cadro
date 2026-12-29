@@ -10,9 +10,16 @@ data class Words(val fr: String = "", val en: String = "") {
     companion object { fun same(text: String) = Words(text, text) }
 }
 
+/** How the videos of a template look. [brandId] and [music] belong to this phone: they stay here. */
+@Serializable
+data class Dressing(val transition: Transition = Transition.CUT, val format: Format = Format.VERTICAL, val tint: Int? = null, val brandId: String? = null, val music: Sound? = null) {
+    /** What another phone can use. */
+    fun shared() = copy(brandId = null, music = null)
+}
+
 /** A project whose sections are empty. Shipped templates and the person's own have the same shape. */
 @Serializable
-data class Template(val id: String, val name: Words, val steps: List<Step>, val textStyle: TextStyle = TextStyle.BAND, val mine: Boolean = false) {
+data class Template(val id: String, val name: Words, val steps: List<Step>, val textStyle: TextStyle = TextStyle.BAND, val mine: Boolean = false, val look: Dressing? = null) {
     val hasShort: Boolean get() = steps.any { it.shortSeconds == null }.let { some -> some && steps.any { it.shortSeconds != null } }
 
     fun steps(short: Boolean): List<Pair<Step, Int>> =
@@ -24,6 +31,10 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
         title = name.of(language),
         createdAt = now,
         textStyle = textStyle,
+        transition = look?.transition ?: Transition.CUT,
+        format = look?.format ?: Format.VERTICAL,
+        dress = Dress(tint = look?.tint),
+        sounds = listOfNotNull(look?.music?.copy(id = newId())),
         sections = steps(short).map { (step, seconds) ->
             Section(
                 name = step.name.of(language),
@@ -49,11 +60,12 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
         }
 
         /** Keeps the structure of a project, never its pictures. */
-        fun from(project: Project, name: String, keepTips: Boolean, keepTexts: Boolean, id: String = newId()) = Template(
+        fun from(project: Project, name: String, keepTips: Boolean, keepTexts: Boolean, keepLook: Boolean = true, id: String = newId()) = Template(
             id = id,
             name = Words.same(name),
             mine = true,
             textStyle = project.textStyle,
+            look = if (keepLook) Dressing(project.transition, project.format, project.dress.tint, project.brandId, project.sounds.find { it.role == SoundRole.MUSIC }) else null,
             steps = project.sections.map {
                 Step(
                     name = Words.same(it.name),

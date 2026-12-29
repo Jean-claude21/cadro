@@ -33,6 +33,7 @@ internal interface Documents {
     @Upsert suspend fun put(row: ProjectRow)
     @Query("DELETE FROM projects WHERE id = :id") suspend fun drop(id: String)
     @Query("SELECT * FROM templates ORDER BY createdAt DESC") fun templates(): Flow<List<TemplateRow>>
+    @Query("SELECT * FROM templates") suspend fun allTemplates(): List<TemplateRow>
     @Upsert suspend fun put(row: TemplateRow)
     @Query("DELETE FROM templates WHERE id = :id") suspend fun dropTemplate(id: String)
     @Query("SELECT * FROM ideas ORDER BY createdAt DESC") fun ideas(): Flow<List<IdeaRow>>

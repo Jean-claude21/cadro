@@ -32,7 +32,7 @@ import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Timeline
 import digital.kete.cadro.domain.Transition
 import digital.kete.cadro.domain.apply
-import digital.kete.cadro.features.finish.ExportState
+import digital.kete.cadro.exports.ExportState
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

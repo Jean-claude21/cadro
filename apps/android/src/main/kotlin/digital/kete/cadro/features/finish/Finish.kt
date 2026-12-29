@@ -84,6 +84,7 @@ import digital.kete.cadro.domain.textIssue
 import digital.kete.cadro.domain.varies
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
+import digital.kete.cadro.exports.ExportState
 import digital.kete.cadro.media.LogoOnVideo
 import digital.kete.cadro.media.TextOnVideo
 import digital.kete.cadro.ui.LocalTools
@@ -318,7 +319,8 @@ fun SaveTemplate(id: String, onBack: () -> Unit, onSaved: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(project.title) }
     var tips by rememberSaveable { mutableStateOf(true) }
     var texts by rememberSaveable { mutableStateOf(true) }
-    val template = Template.from(project, name.trim(), tips, texts)
+    var look by rememberSaveable { mutableStateOf(true) }
+    val template = Template.from(project, name.trim(), tips, texts, look)
     Page {
         TopLine(stringResource(R.string.options_template), onBack, stringResource(R.string.back))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -328,6 +330,8 @@ fun SaveTemplate(id: String, onBack: () -> Unit, onSaved: () -> Unit) {
             Item(stringResource(R.string.template_keep_tips), Modifier.padding(top = 12.dp), detail = stringResource(R.string.template_keep_tips_text), trail = { Toggle(tips, stringResource(R.string.template_keep_tips), { tips = it }) })
             Line()
             Item(stringResource(R.string.template_keep_texts), detail = stringResource(R.string.template_keep_texts_text), trail = { Toggle(texts, stringResource(R.string.template_keep_texts), { texts = it }) })
+            Line()
+            Item(stringResource(R.string.template_keep_look), detail = stringResource(R.string.template_keep_look_text), trail = { Toggle(look, stringResource(R.string.template_keep_look), { look = it }) })
         }
         Foot { Action(stringResource(R.string.template_save), { tools.scope.launch { tools.store.save(template); onSaved() } }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = name.isNotBlank()) }
     }

@@ -1,4 +1,4 @@
-package digital.kete.cadro.features.finish
+package digital.kete.cadro.exports
 
 import android.Manifest
 import android.app.Notification
@@ -35,15 +35,19 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface ExportState {
     data object Idle : ExportState
-    data class Running(val projectId: String, val percent: Int, val at: Int = 1, val of: Int = 1) : ExportState
+    data class Running(val projectId: String, val percent: Int, val at: Int = 1, val of: Int = 1, val queue: Queue? = null) : ExportState
     data class Done(val projectId: String, val export: Export) : ExportState
     data class Failed(val projectId: String, val withTexts: Boolean, val space: Boolean) : ExportState
 }
+
+/** Several videos asked together: which ones, and how many are over. */
+data class Queue(val ids: List<String>, val over: Int)
 
 /** Makes one video at a time. It goes on when the screen, or the app, is left. */
 class Exports(private val context: Context, private val tools: Tools) {
@@ -51,37 +55,66 @@ class Exports(private val context: Context, private val tools: Tools) {
     val state: StateFlow<ExportState> = _state
     private var job: Job? = null
 
+    private val _missed = MutableStateFlow<Set<String>>(emptySet())
+    /** Videos of the last series that did not come out. */
+    val missed: StateFlow<Set<String>> = _missed
+
+    /** Several videos, one after the other. One that fails does not stop the next ones. */
+    fun startAll(projects: List<Project>) {
+        if (job?.isActive == true || projects.isEmpty()) return
+        val ids = projects.map { it.id }
+        _missed.value = emptySet()
+        _state.value = ExportState.Running(ids[0], 0, queue = Queue(ids, 0))
+        serve()
+        job = tools.scope.launch {
+            var last: ExportState = ExportState.Idle
+            try {
+                projects.forEachIndexed { i, project ->
+                    val end = make(project, project.showTexts, emptySet(), Queue(ids, i))
+                    if (end is ExportState.Done) last = end else { _missed.update { it + project.id }; if (last !is ExportState.Done) last = end }
+                }
+                _state.value = last
+            } catch (e: CancellationException) { _state.value = ExportState.Idle; throw e }
+        }
+    }
+
+    private fun serve() = runCatching { ContextCompat.startForegroundService(context, Intent(context, ExportService::class.java)) }.onFailure { Log.w("Cadro", "export without a service", it) }
+
     /** One file per version, one after the other. What is finished stays, whatever happens to the rest. */
     fun start(project: Project, withTexts: Boolean, without: Set<String> = emptySet()) {
         if (job?.isActive == true) return
+        _state.value = ExportState.Running(project.id, 0)
+        serve()
+        job = tools.scope.launch {
+            try { _state.value = make(project, withTexts, without, null) } catch (e: CancellationException) { _state.value = ExportState.Idle; throw e }
+        }
+    }
+
+    /** Makes the files of one video, and says how it ended. */
+    private suspend fun make(project: Project, withTexts: Boolean, without: Set<String>, queue: Queue?): ExportState {
         val versions = if (project.varies) project.versions(without) else listOf(Version(null, null, project.version()))
         val timelines = versions.map { Timeline.of(it.project, withTexts) }
-        if (timelines.isEmpty()) return
         // Checked before, never discovered halfway.
-        if (tools.media.free() < timelines.sumOf { tools.exporter.bytesFor(it) }) { _state.value = ExportState.Failed(project.id, withTexts, true); return }
-        _state.value = ExportState.Running(project.id, 0, 1, timelines.size)
-        runCatching { ContextCompat.startForegroundService(context, Intent(context, ExportService::class.java)) }.onFailure { Log.w("Cadro", "export without a service", it) }
-        job = tools.scope.launch {
-            val draft = File(context.cacheDir, "export.mp4")
-            val made = mutableListOf<Export>()
-            val brand = tools.store.brand(project.brandId)?.name
-            suspend fun keep() = withContext(NonCancellable) { if (made.isNotEmpty()) tools.store.edit(project.id, Edit.Exported(made.first(), made.drop(1))) }
-            try {
-                timelines.forEachIndexed { i, timeline ->
-                    fun tell(percent: Int) { _state.value = ExportState.Running(project.id, (i * 100 + percent) / timelines.size, i + 1, timelines.size) }
-                    tell(0)
-                    tools.exporter.export(timeline, draft, ::tell)
-                    val name = listOfNotNull(versions[i].start?.name, versions[i].end?.name).joinToString(", ")
-                    val title = project.fileName(brand, if (name.isEmpty()) "" else "${i + 1} - $name")
-                    made += Export(tools.gallery.save(draft, title).toString(), System.currentTimeMillis(), timeline.lengthMs, withTexts, name)
-                }
-                keep()
-                _state.value = ExportState.Done(project.id, made.first())
-            } catch (e: CancellationException) { keep(); _state.value = ExportState.Idle; throw e } catch (e: Exception) {
-                Log.e("Cadro", "export failed", e)
-                keep()
-                _state.value = ExportState.Failed(project.id, withTexts, tools.media.free() < SCARCE)
-            } finally { draft.delete() }
+        if (timelines.isEmpty() || tools.media.free() < timelines.sumOf { tools.exporter.bytesFor(it) }) return ExportState.Failed(project.id, withTexts, timelines.isNotEmpty())
+        val draft = File(context.cacheDir, "export.mp4")
+        val made = mutableListOf<Export>()
+        val brand = tools.store.brand(project.brandId)?.name
+        try {
+            timelines.forEachIndexed { i, timeline ->
+                fun tell(percent: Int) { _state.value = ExportState.Running(project.id, (i * 100 + percent) / timelines.size, i + 1, timelines.size, queue) }
+                tell(0)
+                tools.exporter.export(timeline, draft, ::tell)
+                val name = listOfNotNull(versions[i].start?.name, versions[i].end?.name).joinToString(", ")
+                val title = project.fileName(brand, if (name.isEmpty()) "" else "${i + 1} - $name")
+                made += Export(tools.gallery.save(draft, title).toString(), System.currentTimeMillis(), timeline.lengthMs, withTexts, name)
+            }
+            return ExportState.Done(project.id, made.first())
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Log.e("Cadro", "export failed", e)
+            return ExportState.Failed(project.id, withTexts, tools.media.free() < SCARCE)
+        } finally {
+            draft.delete()
+            withContext(NonCancellable) { if (made.isNotEmpty()) tools.store.edit(project.id, Edit.Exported(made.first(), made.drop(1))) }
         }
     }
 

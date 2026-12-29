@@ -229,13 +229,15 @@ test('nobody reads or changes what belongs to somebody else', async () => {
 test('a template goes by a link, without an account, until it is withdrawn', async () => {
   const b = await person('share@example.com');
   const phone = await connect(b);
-  const template = { cadro: 1, template: { id: 't', name: { fr: 'Atelier <b>', en: '' }, steps: [{ name: { fr: 'Porte', en: '' }, seconds: 3 }], file: '/secret.mp4' } };
+  const template = { cadro: 1, template: { id: 't', name: { fr: 'Atelier <b>', en: '' }, steps: [{ name: { fr: 'Porte', en: '' }, seconds: 3 }], look: { transition: 'ZOOM', format: 'HORIZONTAL', tint: 255, brandId: 'secret-brand', music: { file: '/secret.mp3' } }, file: '/secret.mp4' } };
   const { url } = await (await post('/api/links', template, phone.access_token)).json() as any;
   const path = new URL(url).pathname;
   const page = await browser().go(path);
   assert.ok(page.text.includes('Atelier &lt;b&gt;') && page.text.includes('digital.kete.cadro.debug://template/') && !page.text.includes('share@example.com'));
   const file = await app.request(`${URL_}/api/links/${path.slice(3)}`);
-  assert.ok(!(await file.text()).includes('secret'));
+  const shared = await file.text();
+  assert.ok(!shared.includes('secret'));
+  assert.deepEqual(JSON.parse(shared).template.look, { transition: 'ZOOM', format: 'HORIZONTAL', tint: 255 });
   assert.match((await b.go('/account/links')).text, /Opened once/);
   await b.go('/account/links', { id: path.slice(3) });
   assert.equal((await browser().go(path)).status, 404);

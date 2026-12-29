@@ -34,7 +34,7 @@ fun Idea.plan(seconds: Int): Plan {
 fun looksLikeRequest(text: String): Boolean = readBrief(text).brief!!.let { it.maxSeconds != null || it.avoid.isNotEmpty() }
 
 private const val MOST_SECTIONS = 60
-private val bullet = Regex("""^\s*(?:[-*•·▪►✅☑–—]\s+|\(?\d{1,2}\s*[.)°/]\s*|(?:plan|section|scene|scène|shot|step|étape|partie|part)\s+\d{1,2}\s*[:.\-–—)]\s*)""", RegexOption.IGNORE_CASE)
+internal val bullet = Regex("""^\s*(?:[-*•·▪►✅☑–—]\s+|\(?\d{1,2}\s*[.)°/]\s*|(?:plan|section|scene|scène|shot|step|étape|partie|part)\s+\d{1,2}\s*[:.\-–—)]\s*)""", RegexOption.IGNORE_CASE)
 private val range = Regex("""\(?\[?\b(\d{1,2}):(\d{2})\s*(?:-|–|—|à|to|→)\s*(\d{1,2}):(\d{2})\b]?\)?""")
 private val shortRange = Regex("""\(?\b(\d{1,2})\s*(?:s|sec)?\s*(?:-|–|—|à|to)\s*(\d{1,2})\s*(?:secondes?|seconds?|secs?|s)\b\.?\)?""", RegexOption.IGNORE_CASE)
 private val time = Regex("""\(?\b(\d{1,2})(?:[.,]\d)?\s*(?:secondes?|seconds?|secs?|s|")(?![\p{L}])\.?\)?""", RegexOption.IGNORE_CASE)

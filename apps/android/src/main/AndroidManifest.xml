@@ -66,7 +66,7 @@
         <!-- The face library would send usage figures: without this, it has nowhere to send them. -->
         <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" tools:ignore="MissingClass" />
         <service
-            android:name=".features.finish.ExportService"
+            android:name=".exports.ExportService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
         <service

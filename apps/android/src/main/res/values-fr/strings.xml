@@ -693,4 +693,39 @@
         <item quantity="one">%1$d section n’existe plus : ce changement est ignoré</item>
         <item quantity="other">%1$d sections n’existent plus : ces changements sont ignorés</item>
     </plurals>
+    <string name="series">Série</string>
+    <string name="series_several">Plusieurs vidéos</string>
+    <string name="series_new">Nouvelle série</string>
+    <string name="series_names">Un nom par ligne</string>
+    <string name="series_names_hint">Sac rouge\nSac bleu\nSac noir</string>
+    <string name="series_slot">Écris [nom] dans un texte, une phrase ou un conseil du modèle : il devient le nom de chaque vidéo.</string>
+    <string name="series_name">Nom de la série</string>
+    <string name="series_to_film">%1$s, %2$s à filmer</string>
+    <string name="series_create_none">Créer les vidéos</string>
+    <string name="series_film">Filmer la suite</string>
+    <string name="series_empty">Cette série n’a plus de vidéo.</string>
+    <string name="series_missed">L’export n’a pas réussi. Tes sections sont gardées.</string>
+    <string name="series_waiting">En attente d’export</string>
+    <string name="template_keep_look">Garder l’habillage</string>
+    <string name="template_keep_look_text">Transition, format, marque et musique</string>
+    <plurals name="series_create">
+        <item quantity="one">Créer %1$d vidéo</item>
+        <item quantity="other">Créer %1$d vidéos</item>
+    </plurals>
+    <plurals name="series_export">
+        <item quantity="one">Exporter %1$d vidéo</item>
+        <item quantity="other">Exporter %1$d vidéos</item>
+    </plurals>
+    <plurals name="series_repeated">
+        <item quantity="one">%1$d nom en double, gardé une fois</item>
+        <item quantity="other">%1$d noms en double, gardés une fois</item>
+    </plurals>
+    <plurals name="series_beyond">
+        <item quantity="one">Une série compte %1$d vidéos au plus : %2$d nom reste de côté</item>
+        <item quantity="other">Une série compte %1$d vidéos au plus : %2$d noms restent de côté</item>
+    </plurals>
+    <plurals name="series_done">
+        <item quantity="one">%1$d filmée sur %2$d</item>
+        <item quantity="other">%1$d filmées sur %2$d</item>
+    </plurals>
 </resources>

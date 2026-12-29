@@ -23,6 +23,16 @@
 | 015 finish | transitions, marques, horizontal, arrière-plan, contrôle avant livraison | ✅ |
 | 016 connect | compte facultatif, assistant, titre et description, administration | ✅ |
 
+## V2 · Produire en quantité, finir dans Cadro
+
+| Spec | Contenu | État |
+|---|---|---|
+| 017 series | modèles complets, une liste de noms devient une série, tout filmer, tout exporter | 🔨 |
+| 018 transitions | quinze transitions, réglables, passage par passage | ⏳ |
+| 019 edit | vitesse, couper, figer, son avant ou après l'image, rythme, sections séparées | ⏳ |
+| 020 assistant-look | l'assistant règle l'habillage et prépare une série, méthode Cadro | ⏳ |
+| 021 polish | sous-titres animés, image de couverture | ⏳ |
+
 ## Ensuite
 
 - iPhone, décidé par les inscriptions.

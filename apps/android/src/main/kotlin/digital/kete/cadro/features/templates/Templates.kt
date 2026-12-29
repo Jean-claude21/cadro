@@ -100,7 +100,7 @@ private fun ColumnScope.Rows(list: List<Template>, onOpen: (String) -> Unit) = l
 }
 
 @Composable
-fun TemplatePage(id: String, onBack: () -> Unit, onUse: (Template, Boolean) -> Unit) {
+fun TemplatePage(id: String, onBack: () -> Unit, onSeries: (Boolean) -> Unit, onUse: (Template, Boolean) -> Unit) {
     val tools = LocalTools.current
     val mine by remember { tools.store.templates }.collectAsStateWithLifecycle(null)
     val template = Template.shipped.find { it.id == id } ?: mine?.find { it.id == id } ?: return
@@ -135,7 +135,10 @@ fun TemplatePage(id: String, onBack: () -> Unit, onUse: (Template, Boolean) -> U
                 }
             }
         }
-        Foot { Action(stringResource(R.string.template_use), { onUse(template, short) }, Modifier.fillMaxWidth(), Look.PRIMARY) }
+        Foot {
+            Action(stringResource(R.string.template_use), { onUse(template, short) }, Modifier.fillMaxWidth(), Look.PRIMARY)
+            Action(stringResource(R.string.series_several), { onSeries(short) }, Modifier.fillMaxWidth(), icon = Icon.Layers)
+        }
     }
     if (sharing) Sheet({ sharing = false }) {
         Text(stringResource(R.string.template_share), Modifier.padding(bottom = 6.dp), style = Type.title)

@@ -4,13 +4,20 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Dress
+import digital.kete.cadro.domain.Dressing
 import digital.kete.cadro.domain.Edit
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Idea
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.Sound
+import digital.kete.cadro.domain.SoundRole
+import digital.kete.cadro.domain.Step
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Template
+import digital.kete.cadro.domain.Transition
+import digital.kete.cadro.domain.Words
 import digital.kete.cadro.domain.apply
 import java.io.File
 import kotlinx.coroutines.async
@@ -131,5 +138,20 @@ class ProjectStoreTest {
         assertEquals(mine, store.templates.first().single())
         store.deleteTemplate(mine.id)
         assertTrue(store.templates.first().isEmpty())
+    }
+
+    @Test fun aTemplateKeepsItsMusicAndDressesWhatItStarts() = runBlocking {
+        val music = media.create("mp3").apply { writeText("music") }
+        val brand = Brand(name = "Aqua", dress = Dress(tint = 0x1C4ED8))
+        store.save(brand)
+        val template = Template("t", Words.same("Product"), listOf(Step(Words.same("Show"), seconds = 4)), mine = true, look = Dressing(Transition.FADE, Format.HORIZONTAL, null, brand.id, Sound(role = SoundRole.MUSIC, file = music.path, lengthMs = 9_000)))
+        store.save(template)
+        store.clean(minAgeMs = 0)
+        assertTrue("a template needs its music", music.exists())
+        val made = store.start(template, false, "en")
+        assertEquals(brand.id, made.brandId); assertEquals(0x1C4ED8, made.dress.tint); assertEquals(Format.HORIZONTAL, made.format); assertEquals(1, made.sounds.size)
+        store.deleteBrand(brand.id); music.delete()
+        val bare = store.start(template, false, "en")
+        assertEquals(null, bare.brandId); assertTrue(bare.sounds.isEmpty()); assertEquals(Transition.FADE, bare.transition)
     }
 }
