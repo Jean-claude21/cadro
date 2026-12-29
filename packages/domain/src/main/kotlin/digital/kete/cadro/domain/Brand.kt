@@ -5,10 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class Format(val width: Int, val height: Int) { VERTICAL(1080, 1920), HORIZONTAL(1920, 1080) }
 
-/** What happens between two sections. Nothing overlaps: the video keeps its length. */
-@Serializable
-enum class Transition { CUT, FADE, FLASH, ZOOM }
-
 @Serializable
 enum class Corner { LEFT, RIGHT }
 

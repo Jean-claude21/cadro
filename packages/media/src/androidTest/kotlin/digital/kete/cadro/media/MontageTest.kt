@@ -13,6 +13,8 @@ import digital.kete.cadro.domain.Corner
 import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
+import digital.kete.cadro.domain.Pace
+import digital.kete.cadro.domain.Passage
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Scene
 import digital.kete.cadro.domain.Section
@@ -271,6 +273,35 @@ class MontageTest {
         val zoom = export(project.copy(transition = Transition.ZOOM))
         like(Color.GREEN, frame(zoom, 1_000).at(.2f, .1f)); like(Color.RED, frame(zoom, 1_970).at(.2f, .1f))
         like(Color.BLACK, still(project.copy(transition = Transition.FADE), 1_990).at(.1f, .6f))
+    }
+
+    /** One film with every transition that mixes two pictures, and what each of them looks like halfway. */
+    @Test fun twoPicturesAreReallySeenTogether() {
+        val plain = file("png").also { file -> val b = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888); b.eraseColor(Color.YELLOW); file.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val kinds = Transition.entries.filter { it.mixes }
+        val first = picture(1080, 1920)
+        val sections = List(kinds.size + 1) { i -> shown(if (i % 2 == 0) first else plain, 1_000).let { if (i == 0) it else it.copy(id = "s$i", arrival = Passage(kinds[i - 1], Pace(500))) } }
+        val film = export(project(*sections.toTypedArray()))
+        assertTrue("length ${length(film)}", abs(length(film) - sections.size * 1_000L) < 200)
+        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
+        fun near(wanted: Int, found: Int) = abs(Color.red(wanted) - Color.red(found)) < 80 && abs(Color.green(wanted) - Color.green(found)) < 80 && abs(Color.blue(wanted) - Color.blue(found)) < 80
+        val wrong = mutableListOf<String>()
+        kinds.forEachIndexed { i, kind ->
+            val at = (i + 1) * 1_000L
+            val half = frame(film, at + 250)
+            folder?.let { half.compress(Bitmap.CompressFormat.JPEG, 80, File(it.apply { mkdirs() }, "transition.${i + 1}.${kind.name}.jpg").outputStream()) }
+            val points = (1..9).flatMap { x -> (1..9).map { y -> half.at(x / 10f, y / 10f) } }
+            // Either both are there side by side, or every point is between the two.
+            val yellow = points.count { near(Color.YELLOW, it) }
+            val blue = points.count { near(Color.BLUE, it) }
+            if (yellow == points.size || blue > 30) wrong += "$kind halfway: $yellow yellow, $blue blue"
+            // Once over, the picture is alone and untouched.
+            frame(film, at + 700).let { after -> if (i % 2 == 0) { if (!near(Color.YELLOW, after.at(.3f, .6f))) wrong += "$kind after" } else if (!near(Color.RED, after.at(.1f, .6f)) || !near(Color.BLUE, after.at(.9f, .6f)) || !near(Color.GREEN, after.at(.5f, .05f))) wrong += "$kind after" }
+        }
+        assertTrue(wrong.toString(), wrong.isEmpty())
+        // At its very start a wipe still shows the picture before, standing as it was.
+        val wipe = kinds.indexOf(Transition.WIPE)
+        frame(film, (wipe + 1) * 1_000L + 60).let { if (wipe % 2 == 0) { like(Color.GREEN, it.at(.2f, .05f)); like(Color.RED, it.at(.1f, .6f)) } else like(Color.YELLOW, it.at(.1f, .6f)) }
     }
 
     @Test fun aBrandShowsInTheFileAndInThePlayer() {

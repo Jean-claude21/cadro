@@ -21,9 +21,11 @@ import androidx.test.rule.GrantPermissionRule
 import digital.kete.cadro.domain.Backdrop
 import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Brief
+import digital.kete.cadro.domain.Direction
 import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Format
+import digital.kete.cadro.domain.Pace
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
@@ -195,4 +197,16 @@ class FinishTest {
     }
 
     private fun AppRule.tapLabel(label: String) = compose.onNodeWithContentDescription(label).performScrollTo().performClick()
+
+    @Test fun aPassageHasItsOwnTransition() {
+        val take = video(false)
+        app.start { add(Project(title = "Film", createdAt = 1, sections = listOf(section("One", take), section("Two", take.copy(id = "2")), section("Three", take.copy(id = "3"))))) }
+        app.tap("Film"); app.tap(R.string.transition); app.shot("everywhere")
+        app.tap(R.string.transition_whip); ui.waitUntil(5_000) { only().transition == Transition.WHIP }; app.shot("whip")
+        app.tap(R.string.transition_up); app.tap(R.string.transition_strong); app.tapIcon(R.string.transition_longer)
+        ui.waitUntil(5_000) { only().pace == Pace(600, 150, Direction.UP) }
+        app.tap(app.text(R.string.transition_passage, 2, 3)); app.tap(R.string.transition_iris)
+        ui.waitUntil(5_000) { only().sections.last().arrival?.kind == Transition.IRIS && only().transition == Transition.WHIP }; app.shot("passage")
+        app.tapIcon(R.string.back); app.see(R.string.transition_iris); app.shot("sections")
+    }
 }

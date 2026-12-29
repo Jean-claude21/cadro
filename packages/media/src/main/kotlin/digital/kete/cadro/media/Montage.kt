@@ -39,12 +39,12 @@ import kotlin.math.max
 
 /** Turns a timeline into what Media3 plays and exports. Playback and export share it entirely. */
 @OptIn(UnstableApi::class)
-internal class Montage(context: Context, private val upright: Upright) {
+internal class Montage(context: Context, private val upright: Upright, private val stills: Stills = Stills(2)) {
     private val painter = TextPainter(context)
 
     fun compose(timeline: Timeline, size: Size): Composition {
         // Asking for both tracks fills pictures and silent videos with silence.
-        val pictures = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)).apply { timeline.shots.forEach { addItem(item(timeline, it, size)) } }.build()
+        val pictures = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)).apply { timeline.shots.forEachIndexed { i, shot -> addItem(item(timeline, shot, timeline.shots.getOrNull(i - 1), size)) } }.build()
         val sounds = timeline.layers.map { layer ->
             EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
                 if (layer.atMs > 0) addGap(layer.atMs * 1_000)
@@ -54,7 +54,7 @@ internal class Montage(context: Context, private val upright: Upright) {
         return Composition.Builder(listOf(pictures) + sounds).setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
     }
 
-    private fun item(timeline: Timeline, shot: Shot, size: Size): EditedMediaItem {
+    private fun item(timeline: Timeline, shot: Shot, before: Shot?, size: Size): EditedMediaItem {
         val take = shot.take
         val picture = take.kind == TakeKind.PICTURE
         val media = MediaItem.Builder().setUri(Uri.fromFile(File(take.shownFile))).apply {
@@ -63,7 +63,8 @@ internal class Montage(context: Context, private val upright: Upright) {
         }.build()
         val effects = buildList<Effect> {
             add(Framed(size, take.framing, if (take.drift && picture) shot.lengthMs else 0, shot) { upright.turn(Uri.fromFile(File(take.shownFile))) })
-            if (shot.arrives.lights || shot.leaves.lights) add(Lit(shot))
+            if (shot.arrives.kind.lights || shot.leaves.kind.lights) add(Lit(shot))
+            if (before != null && shot.arrives.kind.mixes) add(Mixed(shot, before, size, stills))
             if (shot.text.isNotEmpty() || timeline.dress.logo != null) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Words(shot, timeline.dress, size))))
             if (shot.captions.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Said(shot, timeline.captionPlace(shot), timeline.dress, size))))
         }
@@ -172,5 +173,5 @@ internal class Framed(private val out: Size, private val framing: Framing, priva
         return Matrix().apply { setRotate(-turned.toFloat()); postScale(x, y); postTranslate(-framing.x * (x - 1), framing.y * (y - 1)) }
     }
 
-    private companion object { const val DRIFT = .07f }
+    companion object { const val DRIFT = .07f }
 }

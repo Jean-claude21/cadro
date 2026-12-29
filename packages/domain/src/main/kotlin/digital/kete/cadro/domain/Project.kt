@@ -24,6 +24,7 @@ data class Project(
     val showCaptions: Boolean = true,
     val format: Format = Format.VERTICAL,
     val transition: Transition = Transition.CUT,
+    val pace: Pace = Pace(),
     val brandId: String? = null,
     val dress: Dress = Dress(),
     /** Changes the client asked for. */
@@ -79,6 +80,8 @@ data class Section(
     val part: Part = Part.CORE,
     /** Where it is filmed, to group what shares a set. */
     val place: String = "",
+    /** The transition before this section, when it is not the one of the whole video. */
+    val arrival: Passage? = null,
     /** Every take is kept until the person erases old ones; one is chosen. */
     val takes: List<Take> = emptyList(),
     val takeId: String? = null,

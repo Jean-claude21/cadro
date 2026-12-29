@@ -12,7 +12,7 @@ data class Words(val fr: String = "", val en: String = "") {
 
 /** How the videos of a template look. [brandId] and [music] belong to this phone: they never travel. */
 @Serializable
-data class Dressing(val transition: Transition = Transition.CUT, val format: Format = Format.VERTICAL, val tint: Int? = null, val brandId: String? = null, val music: Sound? = null) {
+data class Dressing(val transition: Transition = Transition.CUT, val format: Format = Format.VERTICAL, val tint: Int? = null, val brandId: String? = null, val music: Sound? = null, val pace: Pace = Pace()) {
     /** What another phone can use. */
     fun shared() = copy(brandId = null, music = null)
 }
@@ -32,6 +32,7 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
         createdAt = now,
         textStyle = textStyle,
         transition = look?.transition ?: Transition.CUT,
+        pace = look?.pace ?: Pace(),
         format = look?.format ?: Format.VERTICAL,
         dress = Dress(tint = look?.tint),
         sounds = listOfNotNull(look?.music?.copy(id = newId())),
@@ -47,6 +48,7 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
                 script = step.script.of(language),
                 place = step.place.of(language),
                 part = step.part,
+                arrival = step.arrival,
             )
         },
     )
@@ -65,7 +67,7 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
             name = Words.same(name),
             mine = true,
             textStyle = project.textStyle,
-            look = if (keepLook) Dressing(project.transition, project.format, project.dress.tint, project.brandId, project.sounds.find { it.role == SoundRole.MUSIC }) else null,
+            look = if (keepLook) Dressing(project.transition, project.format, project.dress.tint, project.brandId, project.sounds.find { it.role == SoundRole.MUSIC }, project.pace) else null,
             steps = project.sections.map {
                 Step(
                     name = Words.same(it.name),
@@ -78,6 +80,7 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
                     script = Words.same(if (keepTexts) it.script else ""),
                     place = Words.same(it.place),
                     part = it.part,
+                    arrival = if (keepLook) it.arrival else null,
                 )
             },
         )
@@ -98,4 +101,6 @@ data class Step(
     val script: Words = Words(),
     val place: Words = Words(),
     val part: Part = Part.CORE,
+    /** The transition before this section, when it has its own. */
+    val arrival: Passage? = null,
 )

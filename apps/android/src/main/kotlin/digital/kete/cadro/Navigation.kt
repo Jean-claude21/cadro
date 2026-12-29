@@ -71,6 +71,7 @@ import digital.kete.cadro.features.texts.CaptionsPage
 import digital.kete.cadro.features.texts.StylePage
 import digital.kete.cadro.features.texts.TextPage
 import digital.kete.cadro.features.texts.TextsTab
+import digital.kete.cadro.features.video.Transitions
 import digital.kete.cadro.features.video.Video
 import digital.kete.cadro.features.video.VideoPaths
 import digital.kete.cadro.ui.LocalTools
@@ -100,6 +101,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class BatchRoute(val series: String? = null)
 @Serializable data class NewSeriesRoute(val template: String, val short: Boolean)
 @Serializable data class SeriesRoute(val id: String)
+@Serializable data class TransitionRoute(val id: String, val section: String? = null)
 @Serializable object BrandsRoute
 @Serializable data class BrandRoute(val id: String)
 @Serializable data class AsksRoute(val id: String)
@@ -184,6 +186,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
         composable<NewSeriesRoute> { entry ->
             entry.toRoute<NewSeriesRoute>().let { to -> NewSeries(to.template, to.short, { nav.popBackStack() }) { nav.navigate(SeriesRoute(it)) { popUpTo(HomeRoute) } } }
         }
+        composable<TransitionRoute> { entry -> entry.toRoute<TransitionRoute>().let { Transitions(it.id, it.section) { nav.popBackStack() } } }
         composable<SeriesRoute> { entry ->
             val id = entry.toRoute<SeriesRoute>().id
             SeriesPage(id, { nav.popBackStack(HomeRoute, false) }, { nav.navigate(VideoRoute(it)) }) { nav.navigate(BatchRoute(id)) }
@@ -317,6 +320,7 @@ private class Paths(private val nav: NavController, private val id: String, priv
     override fun brand(id: String) = nav.navigate(BrandRoute(id))
     override fun asks() = nav.navigate(AsksRoute(id))
     override fun post() = nav.navigate(PostRoute(id))
+    override fun transition(section: String?) = nav.navigate(TransitionRoute(id, section))
 }
 
 private const val TAB = "tab"

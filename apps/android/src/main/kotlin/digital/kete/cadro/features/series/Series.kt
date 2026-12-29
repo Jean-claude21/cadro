@@ -35,7 +35,6 @@ import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Line
 import digital.kete.cadro.design.Look
 import digital.kete.cadro.design.Medium
-import digital.kete.cadro.design.Page
 import digital.kete.cadro.design.Picture
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.TopLine
@@ -50,6 +49,7 @@ import digital.kete.cadro.domain.namesIn
 import digital.kete.cadro.domain.seriesOf
 import digital.kete.cadro.exports.ExportState
 import digital.kete.cadro.ui.LocalTools
+import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.date
 import digital.kete.cadro.ui.filled
 import digital.kete.cadro.ui.language

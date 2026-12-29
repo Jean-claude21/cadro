@@ -62,7 +62,6 @@ import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Section
-import digital.kete.cadro.domain.Transition
 import digital.kete.cadro.domain.varies
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
@@ -94,6 +93,7 @@ interface VideoPaths {
     fun brand(id: String)
     fun asks()
     fun post()
+    fun transition(section: String? = null)
 }
 
 /** One video on one page: its plan, its progress and its assembly. Texts and sound are given by their own features.
@@ -121,7 +121,7 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
         Tabs(listOf(stringResource(R.string.sections), stringResource(R.string.texts), stringResource(R.string.sound)), tab) { tab = it }
         Box(Modifier.weight(1f)) {
             when (tab) {
-                0 -> Column { Sections(project, Modifier.weight(1f), { menu = "transition" }) { open = it }; SectionsFoot(project, paths) { menu = "add" } }
+                0 -> Column { Sections(project, Modifier.weight(1f), paths::transition) { open = it }; SectionsFoot(project, paths) { menu = "add" } }
                 1 -> texts(project)
                 else -> sound(project)
             }
@@ -143,7 +143,6 @@ fun Video(id: String, paths: VideoPaths, asked: Int, onAsked: () -> Unit, texts:
             }
         }
         menu == "options" -> OptionsSheet(project, { menu = "" }, { menu = ""; paths.saveAsTemplate() }, { menu = "brief" }, { menu = "brand" }, { menu = ""; paths.asks() }, { menu = ""; paths.post() }) { menu = "delete" }
-        menu == "transition" -> TransitionSheet(project) { menu = "" }
         menu == "brand" -> BrandSheet(project, { menu = "" }) { menu = ""; paths.brand(it) }
         menu == "brief" && project.brief != null -> Sheet({ menu = "" }) {
             Text(stringResource(R.string.brief), Modifier.padding(bottom = 10.dp), style = Type.title)
@@ -170,7 +169,7 @@ private fun Prepared(news: News, onUndo: () -> Unit, onSeen: () -> Unit) = Row(M
 }
 
 @Composable
-private fun Sections(project: Project, modifier: Modifier, onTransition: () -> Unit, onOpen: (String) -> Unit) = LazyColumn(modifier.padding(horizontal = 20.dp)) {
+private fun Sections(project: Project, modifier: Modifier, onTransition: (String?) -> Unit, onOpen: (String) -> Unit) = LazyColumn(modifier.padding(horizontal = 20.dp)) {
     item("summary") {
         Column(Modifier.padding(top = 14.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
             val count = if (project.filled.isEmpty() || project.isComplete) pluralStringResource(R.plurals.sections_count, project.sections.size, project.sections.size) else filled(project)
@@ -185,6 +184,8 @@ private fun Sections(project: Project, modifier: Modifier, onTransition: () -> U
             val opens = i == 0 || project.sections[i - 1].part != section.part
             if (opens && project.sections.any { it.part != Part.CORE }) Heading(stringResource(when (section.part) { Part.START -> R.string.part_starts; Part.CORE -> R.string.part_core; Part.END -> R.string.part_ends }), first = i == 0)
             else if (i > 0) Line()
+            // Only a passage that differs from the others is worth a line.
+            section.arrival?.takeIf { i > 0 }?.let { own -> Item(name(own.kind), icon = Icon.Film, bold = false, minHeight = 48.dp, onClick = { onTransition(section.id) }); Line() }
             Beside(act = { TimeStepper(project.id, section) }) { place ->
                 Row(place.clip(Medium).clickable(role = Role.Button) { onOpen(section.id) }.heightIn(min = 66.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                     Thumb(section, i + 1)
@@ -198,20 +199,7 @@ private fun Sections(project: Project, modifier: Modifier, onTransition: () -> U
     }
     if (project.sections.size > 1) item("transition") {
         Line()
-        Item(stringResource(R.string.transition), detail = transitionName(project.transition), icon = Icon.Film, onClick = onTransition, minHeight = 66.dp)
-    }
-}
-
-@Composable
-private fun transitionName(transition: Transition) = stringResource(when (transition) { Transition.CUT -> R.string.transition_cut; Transition.FADE -> R.string.transition_fade; Transition.FLASH -> R.string.transition_flash; Transition.ZOOM -> R.string.transition_zoom })
-
-@Composable
-private fun TransitionSheet(project: Project, onClose: () -> Unit) = Sheet(onClose) {
-    val tools = LocalTools.current
-    Text(stringResource(R.string.transition), Modifier.padding(bottom = 6.dp), style = Type.title)
-    Transition.entries.forEachIndexed { i, each ->
-        if (i > 0) Line()
-        Pick(project.transition == each, transitionName(each), stringResource(when (each) { Transition.CUT -> R.string.transition_cut_text; Transition.FADE -> R.string.transition_fade_text; Transition.FLASH -> R.string.transition_flash_text; Transition.ZOOM -> R.string.transition_zoom_text })) { tools.edit(project.id, Edit.SetTransition(each)) }
+        Item(stringResource(R.string.transition), detail = name(project.transition), icon = Icon.Film, onClick = { onTransition(null) }, minHeight = 66.dp)
     }
 }
 

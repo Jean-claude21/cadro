@@ -10,7 +10,7 @@ data class TemplateFile(val cadro: Int, val template: Template) {
     companion object {
         const val VERSION = 1
         const val MOST_BYTES = 256 * 1024
-        private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; prettyPrint = true }
+        private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefaults = false; prettyPrint = true }
 
         fun write(template: Template): String = json.encodeToString(TemplateFile(VERSION, template.copy(look = template.look?.shared())))
 

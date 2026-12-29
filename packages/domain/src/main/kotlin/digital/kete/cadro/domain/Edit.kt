@@ -30,7 +30,8 @@ sealed interface Edit {
     /** Without [id], the whole video takes the style and the exceptions disappear. */
     data class StyleTexts(val style: TextStyle, val id: String? = null) : Edit
     data class SetFormat(val format: Format) : Edit
-    data class SetTransition(val transition: Transition) : Edit
+    /** For one [section] as it arrives, or for the whole video: then no section keeps its own. */
+    data class SetPassage(val passage: Passage, val section: String? = null) : Edit
     /** Puts the video in a folder, dressed as the brand; null takes it out and leaves it as it is. */
     data class SetBrand(val brand: Brand?) : Edit
     data class SetDress(val dress: Dress) : Edit
@@ -99,7 +100,9 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.StyleTexts -> if (edit.id != null) change(edit.id) { it.copy(textStyle = edit.style) }
     else copy(textStyle = edit.style, sections = sections.map { it.copy(textStyle = null) })
     is Edit.SetFormat -> copy(format = edit.format)
-    is Edit.SetTransition -> copy(transition = edit.transition)
+    is Edit.SetPassage ->
+        if (edit.section == null) copy(transition = edit.passage.kind, pace = edit.passage.pace, sections = sections.map { it.copy(arrival = null) })
+        else copy(sections = sections.map { if (it.id == edit.section) it.copy(arrival = edit.passage.takeIf { own -> own != Passage(transition, pace) }) else it })
     is Edit.SetBrand -> edit.brand?.let { copy(brandId = it.id, dress = it.dress, textStyle = it.textStyle ?: textStyle, format = if (filled.isEmpty()) it.format else format) } ?: copy(brandId = null)
     is Edit.SetDress -> copy(dress = edit.dress)
     is Edit.SetScene -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(scene = edit.scene) else it }) }

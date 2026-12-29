@@ -10,8 +10,8 @@ data class Shot(
     /** What is said, in milliseconds since the start of the shot. */
     val captions: List<Caption> = emptyList(),
     /** What is seen as it arrives and as it leaves. Inside a section, pieces simply follow each other. */
-    val arrives: Transition = Transition.CUT,
-    val leaves: Transition = Transition.CUT,
+    val arrives: Passage = Passage(),
+    val leaves: Passage = Passage(),
 ) {
     val lengthMs: Long get() = take.keptMs
     val endMs: Long get() = atMs + lengthMs
@@ -88,8 +88,8 @@ data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: 
             // A story told afterwards replaces what was said while filming.
             val told = voice?.sound?.captions
             val dressed = filmed.mapIndexed { i, shot ->
-                fun between(other: Shot?) = if (other == null || other.section.id == shot.section.id) Transition.CUT else project.transition
-                shot.copy(arrives = between(filmed.getOrNull(i - 1)), leaves = between(filmed.getOrNull(i + 1)))
+                fun between(before: Shot?, after: Shot?) = if (before == null || after == null || before.section.id == after.section.id) Passage() else project.passageTo(after.section)
+                shot.copy(arrives = between(filmed.getOrNull(i - 1), shot), leaves = between(shot, filmed.getOrNull(i + 1)))
             }
             val shots = dressed.map { shot ->
                 if (!withTexts || !project.showCaptions) shot.copy(captions = emptyList())

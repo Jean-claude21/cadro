@@ -59,8 +59,8 @@ class DeliveryTest {
     @Test fun transitionsAreBetweenSectionsOnly() {
         val p = project(null, section("a", 6_000), section("b"), section("c")).copy(transition = Transition.FADE).apply(Edit.CutSilences("a", listOf(Span(2_000, 3_000))))
         val shots = Timeline.of(p).shots
-        assertEquals(listOf(Transition.CUT, Transition.CUT, Transition.FADE, Transition.FADE), shots.map { it.arrives })
-        assertEquals(listOf(Transition.CUT, Transition.FADE, Transition.FADE, Transition.CUT), shots.map { it.leaves })
+        assertEquals(listOf(Transition.CUT, Transition.CUT, Transition.FADE, Transition.FADE), shots.map { it.arrives.kind })
+        assertEquals(listOf(Transition.CUT, Transition.FADE, Transition.FADE, Transition.CUT), shots.map { it.leaves.kind })
         assertEquals(Timeline.of(p.copy(transition = Transition.CUT)).lengthMs, Timeline.of(p).lengthMs)
     }
 

@@ -57,6 +57,7 @@ class ProjectPlayer internal constructor(private val context: Context, private v
     private var broken = false
     private var ready = false
     private val upright = Upright()
+    private val stills = Stills(12)
 
     /** Shows this timeline, at the same moment as before when it only changed a little. */
     fun show(timeline: Timeline, atMs: Long = positionMs) {
@@ -103,7 +104,9 @@ class ProjectPlayer internal constructor(private val context: Context, private v
         broken = false
         ready = false
         if (timeline.shots.isEmpty()) return player.stop()
-        player.setComposition(Montage(context, upright).compose(timeline, Montage.screen(timeline.format)), positionMs)
+        val size = Montage.screen(timeline.format)
+        timeline.shots.zipWithNext { before, shot -> if (shot.arrives.kind.mixes) before else null }.filterNotNull().take(12).forEach { stills.ask(it, size) }
+        player.setComposition(Montage(context, upright, stills).compose(timeline, size), positionMs)
         player.prepare()
         if (wanted) player.play()
     }

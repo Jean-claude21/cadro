@@ -7,7 +7,7 @@ Quinze transitions, choisies pour toute la vidéo ou passage par passage. Critè
 | C1 | Les quatre d'avant ne changent pas ; onze nouvelles : fondu enchaîné, balayage, glissement, rotation, cercle, écran partagé, volet, flou, fuite de lumière, pellicule brûlée, glitch |
 | C2 | Celles qui mêlent deux images montrent vraiment les deux |
 | C3 | La lecture montre ce qui sort ; la durée de la vidéo, le son et les textes ne bougent pas |
-| C4 | Durée et force se règlent ; la direction se règle quand elle a un sens |
+| C4 | La durée se règle toujours ; la force et la direction quand elles ont un sens |
 | C5 | Chaque passage peut avoir la sienne ; « toute la vidéo » remet la même partout |
 | C6 | On voit l'effet sur ses propres images avant de choisir |
 | C7 | Une section très courte garde assez de temps net ; jamais de transition à un silence coupé |
