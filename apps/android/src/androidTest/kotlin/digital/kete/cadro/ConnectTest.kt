@@ -173,7 +173,8 @@ class ConnectTest {
         val template = Template(id = "mine", name = Words("Mes nœuds", "My knots"), steps = listOf(Step(Words("La corde", "The rope"), seconds = 4)), mine = true)
         app.start { save(template) }
         val me = person("sender"); link(me); app.see(R.string.account_done, 20)
-        app.pressBack(); app.tap(R.string.tab_templates); app.tap("My knots"); app.tapIcon(R.string.template_share); app.see(R.string.template_link); app.shot("share"); app.pressBack()
+        // Back from the browser, the window may not listen to the system yet: its own arrow does.
+        app.tapIcon(R.string.back); app.tap(R.string.tab_templates); app.tap("My knots"); app.tapIcon(R.string.template_share); app.see(R.string.template_link); app.shot("share"); app.pressBack()
         val address = runBlocking { tools.link.share(template) }
         val id = address.substringAfterLast('/')
         // Somebody else: no account on this phone.
