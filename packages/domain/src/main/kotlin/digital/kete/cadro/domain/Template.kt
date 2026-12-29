@@ -10,7 +10,7 @@ data class Words(val fr: String = "", val en: String = "") {
     companion object { fun same(text: String) = Words(text, text) }
 }
 
-/** How the videos of a template look. [brandId] and [music] belong to this phone: they never travel. */
+/** How the videos of a template look. [brandId] and [music] belong to this phone: they stay here. */
 @Serializable
 data class Dressing(val transition: Transition = Transition.CUT, val format: Format = Format.VERTICAL, val tint: Int? = null, val brandId: String? = null, val music: Sound? = null) {
     /** What another phone can use. */

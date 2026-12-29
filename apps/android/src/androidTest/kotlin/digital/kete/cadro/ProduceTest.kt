@@ -92,8 +92,8 @@ class ProduceTest {
 
     @Test fun aListOfNamesBecomesASeries() {
         val step = Step(Words.same("Show [name]"), seconds = 2)
-        app.start(settings = { it.copy(countdown = 3) }) { save(Template("mine", Words.same("Product"), listOf(step), mine = true, look = Dressing(Transition.FADE))) }
-        app.tap(R.string.tab_templates); app.tap("Product"); app.see(R.string.series_several); app.shot("template"); app.tap(R.string.series_several)
+        app.start(settings = { it.copy(countdown = 3) }) { save(Template("mine", Words.same("Weekly bag"), listOf(step), mine = true, look = Dressing(Transition.FADE))) }
+        app.tap(R.string.tab_templates); app.tap("Weekly bag"); app.see(R.string.series_several); app.shot("template"); app.tap(R.string.series_several)
         app.compose.onNodeWithContentDescription(app.text(R.string.series_names)).performTextInput("Red bag\n- Blue bag\nred bag")
         app.see(app.app.resources.getQuantityString(R.plurals.series_repeated, 1, 1)); app.shot("new-series")
         app.tap(app.app.resources.getQuantityString(R.plurals.series_create, 2, 2))
@@ -113,7 +113,7 @@ class ProduceTest {
         app.shot("exported")
         val files = app.projects().map { it.export!!.uri }
         assertEquals(2, files.toSet().size)
-        app.tapIcon(R.string.back); app.see("Product"); app.shot("home")
+        app.tapIcon(R.string.back); app.see("Weekly bag"); app.shot("home")
         files.forEach { app.app.contentResolver.delete(it.toUri(), null, null) }
     }
 }
