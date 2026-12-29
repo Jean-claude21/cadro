@@ -13,6 +13,7 @@ import digital.kete.cadro.domain.Corner
 import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
+import digital.kete.cadro.domain.Hold
 import digital.kete.cadro.domain.Pace
 import digital.kete.cadro.domain.Passage
 import digital.kete.cadro.domain.Project
@@ -302,6 +303,40 @@ class MontageTest {
         // At its very start a wipe still shows the picture before, standing as it was.
         val wipe = kinds.indexOf(Transition.WIPE)
         frame(film, (wipe + 1) * 1_000L + 60).let { if (wipe % 2 == 0) { like(Color.GREEN, it.at(.2f, .05f)); like(Color.RED, it.at(.1f, .6f)) } else like(Color.YELLOW, it.at(.1f, .6f)) }
+    }
+
+    @Test fun speedStillPictureAndSoundAround() {
+        // A clip that goes from quiet to loud halfway, so that the sound says where it is read.
+        val clip = export(project(shown(picture(1080, 1920), 4_000), sounds = listOf(Sound(role = SoundRole.MUSIC, file = tone(4).path, lengthMs = 4_000, atMs = 2_000))))
+        val section = filmed(clip, 4_000, 0, 4_000)
+        val slow = section.copy(takes = section.takes.map { it.copy(speed = 50) })
+        export(project(slow)).let { file ->
+            assertTrue("slow ${length(file)}", abs(length(file) - 8_000) < 300)
+            assertTrue("quiet first", loudness(file, 1_000, 3_300) < .05f); assertTrue("loud then", loudness(file, 4_800, 7_500) > .1f)
+        }
+        val fast = section.copy(takes = section.takes.map { it.copy(speed = 200) })
+        export(project(fast)).let { file -> assertTrue("fast ${length(file)}", abs(length(file) - 2_000) < 300); like(Color.RED, frame(file, 1_500).at(.1f, .6f)) }
+        // The clip, a yellow still picture in its middle, then the rest.
+        val still = file("jpg").also { file -> val b = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888); b.eraseColor(Color.YELLOW); file.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) } }
+        export(project(section.copy(takes = section.takes.map { it.copy(hold = Hold(still.path, 2_000, 1_000)) }))).let { file ->
+            assertTrue("held ${length(file)}", abs(length(file) - 5_000) < 300)
+            like(Color.RED, frame(file, 1_500).at(.1f, .6f)); like(Color.YELLOW, frame(file, 2_500).at(.1f, .6f)); like(Color.RED, frame(file, 3_500).at(.1f, .6f))
+        }
+        // The loud half is not shown, but heard under the picture that follows.
+        val quiet = filmed(clip, 4_000, 0, 2_000)
+        val after = shown(picture(1080, 1920), 2_000)
+        assertTrue(loudness(export(project(quiet, after)), 2_300, 3_700) < .05f)
+        export(project(quiet.copy(soundAfterMs = 1_000), after)).let { file ->
+            assertTrue("around ${length(file)}", abs(length(file) - 4_000) < 300)
+            assertTrue("heard after", loudness(file, 2_200, 2_800) > .1f); assertTrue("then quiet", loudness(file, 3_300, 3_800) < .05f)
+        }
+    }
+
+    @Test fun aStillPictureComesFromTheVideo() {
+        val clip = export(project(shown(picture(1080, 1920), 2_000)))
+        val to = file("jpg")
+        assertTrue(runBlocking { Thumbs.still(filmed(clip, 2_000, 0, 2_000).take!!, 1_000, to) })
+        like(Color.RED, android.graphics.BitmapFactory.decodeFile(to.path).at(.1f, .6f))
     }
 
     @Test fun aBrandShowsInTheFileAndInThePlayer() {

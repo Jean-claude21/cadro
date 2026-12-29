@@ -123,21 +123,32 @@ fun Finish(id: String, paths: FinishPaths) {
         is ExportState.Running -> if (now.projectId == id) return Working(project, now)
         is ExportState.Done -> if (now.projectId == id && now.export.uri == project.export?.uri) return Ready(project, paths)
         is ExportState.Failed -> if (now.projectId == id && asked) return Stopped(project, now, paths) { start(now.withTexts) }
-        ExportState.Idle -> Unit
+        is ExportState.Pieces, ExportState.Idle -> Unit
     }
-    Choose(project, state is ExportState.Running, paths, without, { without = it }, start)
+    Choose(project, state, paths, without, { without = it }, start)
 }
 
 @Composable
-private fun Choose(whole: Project, busy: Boolean, paths: FinishPaths, without: List<String>, onWithout: (List<String>) -> Unit, onStart: (Boolean) -> Unit) {
+private fun Choose(whole: Project, state: ExportState, paths: FinishPaths, without: List<String>, onWithout: (List<String>) -> Unit, onStart: (Boolean) -> Unit) {
     val tools = LocalTools.current
+    val busy = state is ExportState.Running
+    var pieces by rememberSaveable { mutableStateOf(false) }
     val project = remember(whole) { whole.version() }
     val count = if (whole.varies) whole.versions(without.toSet()).size else 1
     var texts by rememberSaveable { mutableStateOf(project.showTexts) }
     val first = project.filled.firstOrNull { it.shownText.isNotEmpty() } ?: project.filled.firstOrNull() ?: return LaunchedEffect(Unit) { paths.back() }
     // Old phones need a right to write in the gallery; recent ones, to show a notification. Only the first one is needed.
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted || !tools.gallery.needsPermission) onStart(texts) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted || !tools.gallery.needsPermission) { if (pieces) tools.exports.startPieces(whole) else onStart(texts) } }
     val context = LocalContext.current
+    fun go(apart: Boolean) {
+        pieces = apart
+        when {
+            tools.gallery.needsPermission -> ask.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled() -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+            apart -> tools.exports.startPieces(whole)
+            else -> onStart(texts)
+        }
+    }
     Page {
         TopLine(stringResource(R.string.video_export), paths::back, stringResource(R.string.back))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
@@ -166,17 +177,18 @@ private fun Choose(whole: Project, busy: Boolean, paths: FinishPaths, without: L
             }
             Controls(whole, without, texts, paths)
             Review(whole, texts, paths)
+            Heading(stringResource(R.string.pieces_title))
+            val sent = state as? ExportState.Pieces
+            Item(
+                stringResource(R.string.pieces),
+                detail = if (sent?.projectId == whole.id) pluralStringResource(R.plurals.pieces_done, sent.count, sent.count) else if (pieces && state is ExportState.Failed && state.projectId == whole.id) stringResource(R.string.export_failed_title) else stringResource(R.string.pieces_text),
+                icon = Icon.Layers, trail = { Action(stringResource(R.string.pieces_go), { go(true) }, look = Look.SMALL, enabled = !busy) },
+            )
         }
         Foot {
             if (busy) Quiet(stringResource(R.string.export_busy))
             if (count == 0) Quiet(stringResource(R.string.versions_none))
-            Action(if (whole.varies) pluralStringResource(R.plurals.export_versions, count, count) else stringResource(R.string.export_start), {
-                when {
-                    tools.gallery.needsPermission -> ask.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled() -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    else -> onStart(texts)
-                }
-            }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = !busy && count > 0)
+            Action(if (whole.varies) pluralStringResource(R.plurals.export_versions, count, count) else stringResource(R.string.export_start), { go(false) }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = !busy && count > 0)
         }
     }
 }

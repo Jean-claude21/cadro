@@ -48,7 +48,7 @@ import digital.kete.cadro.domain.Span
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Timeline
-import digital.kete.cadro.domain.playedMs
+import digital.kete.cadro.domain.sourceMs
 import digital.kete.cadro.domain.silentParts
 import digital.kete.cadro.media.Filmstrip
 import digital.kete.cadro.media.Levels
@@ -72,6 +72,7 @@ interface AdjustPaths {
     fun retake(section: String)
     fun takes(section: String)
     fun behind(section: String)
+    fun rework(section: String)
 }
 
 /** What fills a section: its framing, its part, its length. Every change is kept at once and can be undone by another. */
@@ -102,7 +103,7 @@ fun Adjust(id: String, sectionId: String, paths: AdjustPaths) {
                 Item(stringResource(R.string.section_time), trail = { TimeStepper(id, section) })
                 Line()
                 Item(stringResource(R.string.crop_drift), detail = stringResource(R.string.crop_drift_text), trail = { Toggle(take.drift, stringResource(R.string.crop_drift), { tools.edit(id, Edit.SetDrift(sectionId, it)) }) })
-            } else Trimming(id, section, take, { paths.takes(sectionId) }) { paths.behind(sectionId) }
+            } else Trimming(id, section, take, { paths.takes(sectionId) }, { paths.rework(sectionId) }) { paths.behind(sectionId) }
         }
         Foot {
             SideBySide({
@@ -130,7 +131,7 @@ internal fun Preview(project: Project, section: Section, take: Take, height: Int
 }
 
 @Composable
-private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Unit, onBehind: () -> Unit) {
+private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Unit, onRework: () -> Unit, onBehind: () -> Unit) {
     val tools = LocalTools.current
     var from by remember(take.id, take.startMs) { mutableLongStateOf(take.startMs) }
     // What was kept when the page opened, so that a cut can be taken back.
@@ -150,7 +151,7 @@ private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Un
             val gain = found.orEmpty().sumOf { it.toMs - it.fromMs }
             stringResource(R.string.silence).let { label ->
                 if (take.cut || gain > 0) Item(
-                    label, detail = if (take.cut) stringResource(R.string.silence_done, long(take.keptMs - take.playedMs)) else pluralStringResource(R.plurals.silence_found, found!!.size, found!!.size, long(gain)),
+                    label, detail = if (take.cut) stringResource(R.string.silence_done, long(take.keptMs - take.sourceMs)) else pluralStringResource(R.plurals.silence_found, found!!.size, found!!.size, long(gain)),
                     trail = { Toggle(take.cut, label, { on -> tools.edit(id, Edit.CutSilences(section.id, if (on) found.orEmpty() else emptyList())) }) },
                 )
             }
@@ -158,6 +159,11 @@ private fun Trimming(id: String, section: Section, take: Take, onTakes: () -> Un
         Item(stringResource(R.string.section_time), trail = { TimeStepper(id, section) })
         Text(stringResource(R.string.take_slide), style = Type.strong)
         PartPicker(take.lengthMs, from, take.keptMs, { from = it }, { tools.edit(id, Edit.Trim(section.id, from, take.keptMs)) }, stringResource(R.string.take_start), long(from)) { Filmstrip(take.file, take.lengthMs) }
+        val done = listOfNotNull(
+            speedName(take.speed).takeIf { take.speed != 100 }, stringResource(R.string.rework_held).takeIf { take.hold != null },
+            stringResource(R.string.rework_spilled).takeIf { section.soundBeforeMs + section.soundAfterMs > 0 },
+        )
+        Item(stringResource(R.string.rework), detail = done.joinToString(", ").ifEmpty { stringResource(R.string.rework_text) }, icon = Icon.Cut, onClick = onRework)
         Item(stringResource(R.string.behind), detail = behindName(take.scene?.backdrop), icon = Icon.Person, onClick = onBehind)
         // The end signal is short; the spoken words last longer than a second.
         if (take.silences.any { it.toMs - it.fromMs >= SECOND }) Item(

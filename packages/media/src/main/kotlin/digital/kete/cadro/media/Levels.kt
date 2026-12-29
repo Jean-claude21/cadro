@@ -15,7 +15,7 @@ import kotlin.math.sqrt
 object Levels {
     const val STEP_MS = 50L
 
-    suspend fun of(file: String): List<Float> = withContext(Dispatchers.Default) {
+    suspend fun of(file: String, stepMs: Long = STEP_MS): List<Float> = withContext(Dispatchers.Default) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         val levels = ArrayList<Float>()
@@ -30,7 +30,7 @@ object Levels {
             var sum = 0.0
             var count = 0
             fun format(f: MediaFormat) {
-                perStep = (f.getInteger(MediaFormat.KEY_SAMPLE_RATE) * STEP_MS / 1_000).toInt() * f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                perStep = (f.getInteger(MediaFormat.KEY_SAMPLE_RATE) * stepMs / 1_000).toInt() * f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                 float = f.containsKey(MediaFormat.KEY_PCM_ENCODING) && f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
             }
             format(given)

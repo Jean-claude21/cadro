@@ -82,6 +82,9 @@ data class Section(
     val place: String = "",
     /** The transition before this section, when it is not the one of the whole video. */
     val arrival: Passage? = null,
+    /** How long its sound is already heard under the section before, and still heard under the next one. */
+    val soundBeforeMs: Long = 0,
+    val soundAfterMs: Long = 0,
     /** Every take is kept until the person erases old ones; one is chosen. */
     val takes: List<Take> = emptyList(),
     val takeId: String? = null,
@@ -91,7 +94,7 @@ data class Section(
     val overMs: Long get() = take?.takeIf { it.kind == TakeKind.FILMED }?.let { (it.playedMs - plannedMs).coerceAtLeast(0) } ?: 0
 
     /** The longest this section can be: a picture can last, a video cannot exceed what was filmed. */
-    val maxMs: Long get() = take?.takeIf { it.kind != TakeKind.PICTURE }?.let { (it.lengthMs - it.startMs).coerceAtMost(MAX_SECTION_MS) } ?: MAX_SECTION_MS
+    val maxMs: Long get() = take?.takeIf { it.kind != TakeKind.PICTURE }?.let { ((it.lengthMs - it.startMs) * 100 / it.speed + it.heldMs).coerceAtMost(MAX_SECTION_MS) } ?: MAX_SECTION_MS
 }
 
 @Serializable
@@ -123,10 +126,17 @@ data class Take(
     val cuts: List<Span> = emptyList(),
     val cut: Boolean = false,
     val scene: Scene? = null,
+    /** How fast it plays, in percent. The voice keeps its pitch. */
+    val speed: Int = 100,
+    val hold: Hold? = null,
 ) {
     /** The file that is seen and heard. */
     val shownFile: String get() = scene?.file ?: file
 }
+
+/** A picture taken from the video at [atMs] in its file, kept on screen for [ms]. */
+@Serializable
+data class Hold(val file: String, val atMs: Long, val ms: Long)
 
 /** A moment inside a file or a video. */
 @Serializable

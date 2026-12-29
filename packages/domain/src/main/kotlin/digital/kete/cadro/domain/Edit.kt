@@ -22,6 +22,12 @@ sealed interface Edit {
     data class RemoveTake(val id: String, val takeId: String? = null) : Edit
     data class Trim(val id: String, val startMs: Long, val keptMs: Long) : Edit
     data class Frame(val id: String, val framing: Framing) : Edit
+    /** In percent. */
+    data class SetSpeed(val id: String, val speed: Int) : Edit
+    /** Cuts the section in two at [atMs] in its file. One after the other, both halves play what was there before. */
+    data class Split(val id: String, val atMs: Long, val name: String, val newId: String = newId()) : Edit
+    data class SetHold(val id: String, val hold: Hold?) : Edit
+    data class Spill(val id: String, val beforeMs: Long, val afterMs: Long) : Edit
     data class SetDrift(val id: String, val on: Boolean) : Edit
     data class SetSilenced(val id: String, val on: Boolean) : Edit
     data class Mute(val id: String, val on: Boolean) : Edit
@@ -92,6 +98,10 @@ fun Project.apply(edit: Edit): Project = when (edit) {
         it.copy(keptMs = kept, startMs = edit.startMs.coerceIn(0, it.lengthMs - kept))
     }
     is Edit.Frame -> changeTake(edit.id) { it.copy(framing = edit.framing.safe()) }
+    is Edit.SetSpeed -> changeTake(edit.id) { if (it.kind == TakeKind.PICTURE) it else it.copy(speed = edit.speed.coerceIn(SLOWEST, FASTEST)) }
+    is Edit.Split -> split(edit)
+    is Edit.SetHold -> changeTake(edit.id) { if (it.kind == TakeKind.PICTURE) it else it.copy(hold = edit.hold?.let { held -> held.copy(ms = held.ms.coerceIn(SHORTEST_HOLD, LONGEST_HOLD)) }) }
+    is Edit.Spill -> change(edit.id) { it.copy(soundBeforeMs = edit.beforeMs.coerceIn(0, MOST_SPILL), soundAfterMs = edit.afterMs.coerceIn(0, MOST_SPILL)) }
     is Edit.SetDrift -> changeTake(edit.id) { it.copy(drift = edit.on) }
     is Edit.SetSilenced -> changeTake(edit.id) { it.copy(silenced = edit.on) }
     is Edit.Mute -> change(edit.id) { it.copy(muted = edit.on) }
@@ -105,7 +115,7 @@ fun Project.apply(edit: Edit): Project = when (edit) {
         else copy(sections = sections.map { if (it.id == edit.section) it.copy(arrival = edit.passage.takeIf { own -> own != Passage(transition, pace) }) else it })
     is Edit.SetBrand -> edit.brand?.let { copy(brandId = it.id, dress = it.dress, textStyle = it.textStyle ?: textStyle, format = if (filled.isEmpty()) it.format else format) } ?: copy(brandId = null)
     is Edit.SetDress -> copy(dress = edit.dress)
-    is Edit.SetScene -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(scene = edit.scene) else it }) }
+    is Edit.SetScene -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(scene = edit.scene, hold = null) else it }) }
     is Edit.AddAsks -> copy(asks = asks + edit.texts.map { it.trim() }.filter { it.isNotEmpty() }.map { Ask(text = it.take(400)) })
     is Edit.CheckAsk -> copy(asks = asks.map { if (it.id == edit.id) it.copy(done = edit.done) else it })
     is Edit.RemoveAsk -> copy(asks = asks.filter { it.id != edit.id })
@@ -125,14 +135,37 @@ fun Project.apply(edit: Edit): Project = when (edit) {
 }
 
 /** Every file a project still needs. What is not listed anywhere can be erased. */
-fun Project.files(): Set<String> = (sections.flatMap { it.takes }.flatMap { listOfNotNull(it.file, it.scene?.file) } + sounds.map { it.file } + listOfNotNull(dress.logo)).toSet()
+fun Project.files(): Set<String> = (sections.flatMap { it.takes }.flatMap { listOfNotNull(it.file, it.scene?.file, it.hold?.file) } + sounds.map { it.file } + listOfNotNull(dress.logo)).toSet()
 
 private const val MIN_KEPT_MS = 500L
+const val SLOWEST = 25
+const val FASTEST = 400
+const val SHORTEST_HOLD = 500L
+const val LONGEST_HOLD = 5 * SECOND
+const val MOST_SPILL = 3 * SECOND
+
+/** Where a take can be cut in two: each half stays long enough to be seen. */
+val Take.splits: LongRange get() = if (kind == TakeKind.PICTURE) LongRange.EMPTY else startMs + MIN_KEPT_MS..startMs + keptMs - MIN_KEPT_MS
+
+private fun Project.split(edit: Edit.Split): Project {
+    val section = section(edit.id) ?: return this
+    val take = section.take ?: return this
+    if (edit.atMs !in take.splits) return this
+    fun half(from: Long, to: Long, held: Boolean) = take.copy(startMs = from, keptMs = to - from, hold = take.hold.takeIf { held })
+    val early = take.hold?.let { it.atMs < edit.atMs } ?: true
+    val first = half(take.startMs, edit.atMs, early)
+    val second = half(edit.atMs, take.startMs + take.keptMs, !early).copy(id = newId())
+    fun planned(half: Take) = half.playedMs.coerceIn(SECOND, MAX_SECTION_MS)
+    val before = section.copy(takes = section.takes.map { if (it.id == take.id) first else it }, plannedMs = planned(first), soundAfterMs = 0)
+    // Nothing shows between the two, whatever the transition of the video.
+    val after = section.copy(id = edit.newId, name = edit.name, takes = listOf(second), takeId = second.id, plannedMs = planned(second), soundBeforeMs = 0, arrival = Passage(), filmLast = false)
+    return copy(sections = sections.flatMap { if (it.id == section.id) listOf(before, after) else listOf(it) })
+}
 
 private fun Section.withLength(ms: Long): Section {
     val wanted = ms.coerceIn(SECOND, MAX_SECTION_MS)
     val take = take ?: return copy(plannedMs = wanted)
-    val kept = if (take.kind == TakeKind.PICTURE) wanted else (wanted + take.keptMs - take.playedMs).coerceAtMost(maxMs)
+    val kept = if (take.kind == TakeKind.PICTURE) wanted else ((wanted - take.heldMs).coerceAtLeast(MIN_KEPT_MS) * take.speed / 100 + take.keptMs - take.sourceMs).coerceAtMost(take.lengthMs - take.startMs)
     val changed = copy(takes = takes.map { if (it.id == take.id) it.copy(keptMs = kept) else it })
     return if (take.kind == TakeKind.PICTURE) changed.copy(plannedMs = kept) else changed
 }

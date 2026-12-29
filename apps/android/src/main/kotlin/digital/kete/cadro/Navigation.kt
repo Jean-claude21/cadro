@@ -52,6 +52,7 @@ import digital.kete.cadro.features.media.Behind
 import digital.kete.cadro.features.media.Compare
 import digital.kete.cadro.features.media.FillSection
 import digital.kete.cadro.features.media.Library
+import digital.kete.cadro.features.media.Rework
 import digital.kete.cadro.features.media.Takes
 import digital.kete.cadro.features.media.TakesPaths
 import digital.kete.cadro.features.prepare.Ideas
@@ -111,6 +112,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class AddMediaRoute(val id: String)
 @Serializable data class FillRoute(val id: String, val section: String)
 @Serializable data class AdjustRoute(val id: String, val section: String)
+@Serializable data class ReworkRoute(val id: String, val section: String)
 @Serializable data class TakesRoute(val id: String, val section: String)
 @Serializable data class CompareRoute(val id: String, val section: String, val take: String)
 @Serializable data class TextRoute(val id: String, val section: String)
@@ -253,9 +255,11 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                     override fun retake(section: String) { nav.popBackStack(); film(to.id, section) }
                     override fun takes(section: String) { if (!nav.popBackStack(TakesRoute(to.id, section), false)) nav.navigate(TakesRoute(to.id, section)) }
                     override fun behind(section: String) { nav.navigate(BehindRoute(to.id, section)) }
+                    override fun rework(section: String) { nav.navigate(ReworkRoute(to.id, section)) }
                 }
             })
         }
+        composable<ReworkRoute> { entry -> entry.toRoute<ReworkRoute>().let { to -> Rework(to.id, to.section, { nav.popBackStack() }) { nav.toVideo(to.id, 0) } } }
         composable<TakesRoute> { entry ->
             val to = entry.toRoute<TakesRoute>()
             Takes(to.id, to.section, remember(to) {

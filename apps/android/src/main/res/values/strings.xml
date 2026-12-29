@@ -769,4 +769,44 @@
     <string name="transition_burn_text">The picture burns and shows what comes next</string>
     <string name="transition_glitch">Glitch</string>
     <string name="transition_glitch_text">A signal that jumps</string>
+    <string name="rework">Speed, cut and sound</string>
+    <string name="rework_text">Slow down, cut in two, hold a picture</string>
+    <string name="rework_times">%1$s×</string>
+    <string name="rework_second">%1$s 2</string>
+    <string name="rework_moment">A moment of the section</string>
+    <string name="rework_split">Cut here</string>
+    <string name="rework_hold">Hold here</string>
+    <string name="rework_hold_failed">This picture could not be read. Choose a moment right next to it.</string>
+    <string name="rework_held">Held picture</string>
+    <string name="rework_held_at">After %1$s of the take</string>
+    <string name="rework_held_less">Hold for less time</string>
+    <string name="rework_held_more">Hold for more time</string>
+    <string name="rework_unhold">Stop holding</string>
+    <string name="rework_speed">Speed</string>
+    <string name="rework_lasts">%1$s on screen</string>
+    <string name="rework_slow">At this speed the picture moves in small jumps.</string>
+    <string name="rework_sound">Sound around the picture</string>
+    <string name="rework_before">Starts before the picture</string>
+    <string name="rework_before_less">Start less early</string>
+    <string name="rework_before_more">Start earlier</string>
+    <string name="rework_after">Goes on after the picture</string>
+    <string name="rework_after_less">Go on for less time</string>
+    <string name="rework_after_more">Go on for more time</string>
+    <string name="rework_no_room">The take has no more sound on this side.</string>
+    <string name="rework_spilled">sound around</string>
+    <string name="beat">Cuts on the music</string>
+    <string name="beat_done">The cuts fall on the music</string>
+    <string name="beat_apply">Align</string>
+    <string name="pieces_title">For another editor</string>
+    <string name="pieces">Separate sections</string>
+    <string name="pieces_text">One file per section, without text or music</string>
+    <string name="pieces_go">Export</string>
+    <plurals name="beat_plan">
+        <item quantity="one">%1$d cut moves, by %2$s at most. The video goes from %3$s to %4$s.</item>
+        <item quantity="other">%1$d cuts move, by %2$s at most. The video goes from %3$s to %4$s.</item>
+    </plurals>
+    <plurals name="pieces_done">
+        <item quantity="one">%1$d file in your gallery</item>
+        <item quantity="other">%1$d files in your gallery</item>
+    </plurals>
 </resources>

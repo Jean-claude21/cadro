@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == packageName) return arrive(intent.data!!)
         if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_VIEW) return receive(intent)
         if (intent?.getBooleanExtra(EXPORT, false) != true) return
-        val project = when (val state = tools.exports.state.value) { is ExportState.Running -> state.projectId; is ExportState.Done -> state.projectId; is ExportState.Failed -> state.projectId; ExportState.Idle -> null }
+        val project = when (val state = tools.exports.state.value) { is ExportState.Running -> state.projectId; is ExportState.Done -> state.projectId; is ExportState.Failed -> state.projectId; is ExportState.Pieces -> state.projectId; ExportState.Idle -> null }
         if (project != null) jump.value = FinishRoute(project)
     }
 

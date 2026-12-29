@@ -29,6 +29,12 @@ object Thumbs {
         Unit
     }
 
+    /** The picture of a video at one moment, whole, in its own file: it can stand still in the montage. */
+    suspend fun still(take: Take, atMs: Long, to: File): Boolean = withContext(Dispatchers.IO) {
+        val picture = runCatching { frame(take.shownFile, atMs, 1_080) }.getOrNull() ?: return@withContext false
+        to.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+    }
+
     private fun small(file: String): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file, bounds)

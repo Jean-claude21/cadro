@@ -78,7 +78,14 @@ val Take.pieces: List<Span> get() {
     return pieces.filter { it.toMs - it.fromMs >= 100 }.ifEmpty { listOf(Span(startMs, end)) }
 }
 
-val Take.playedMs: Long get() = pieces.sumOf { it.toMs - it.fromMs }
+/** What is read from the file. */
+val Take.sourceMs: Long get() = pieces.sumOf { it.toMs - it.fromMs }
+
+/** The picture that stands still, when it is in a part that plays. */
+val Take.heldMs: Long get() = hold?.takeIf { held -> kind != TakeKind.PICTURE && pieces.any { held.atMs in it.fromMs..it.toMs } }?.ms ?: 0
+
+/** The time it takes on screen. */
+val Take.playedMs: Long get() = if (kind == TakeKind.PICTURE) keptMs else sourceMs * 100 / speed + heldMs
 
 /** How long a sentence takes to say, at an easy pace. */
 fun sayingMs(text: String): Long = text.split(Regex("\\s+")).count { word -> word.any { it.isLetterOrDigit() } } * 1_000L * 10 / 25

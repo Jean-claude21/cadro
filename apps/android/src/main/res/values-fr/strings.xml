@@ -768,4 +768,44 @@
     <string name="transition_burn_text">L’image brûle et laisse voir la suite</string>
     <string name="transition_glitch">Glitch</string>
     <string name="transition_glitch_text">Un signal qui saute</string>
+    <string name="rework">Vitesse, coupe et son</string>
+    <string name="rework_text">Ralentir, couper en deux, figer une image</string>
+    <string name="rework_times">%1$s×</string>
+    <string name="rework_second">%1$s 2</string>
+    <string name="rework_moment">Un moment de la section</string>
+    <string name="rework_split">Couper ici</string>
+    <string name="rework_hold">Figer ici</string>
+    <string name="rework_hold_failed">Cette image n’a pas pu être lue. Choisis un moment juste à côté.</string>
+    <string name="rework_held">Image figée</string>
+    <string name="rework_held_at">Après %1$s de la prise</string>
+    <string name="rework_held_less">Figer moins longtemps</string>
+    <string name="rework_held_more">Figer plus longtemps</string>
+    <string name="rework_unhold">Ne plus figer</string>
+    <string name="rework_speed">Vitesse</string>
+    <string name="rework_lasts">%1$s à l’écran</string>
+    <string name="rework_slow">À cette vitesse, l’image avance par petits sauts.</string>
+    <string name="rework_sound">Son autour de l’image</string>
+    <string name="rework_before">Commence avant l’image</string>
+    <string name="rework_before_less">Commencer moins tôt</string>
+    <string name="rework_before_more">Commencer plus tôt</string>
+    <string name="rework_after">Continue après l’image</string>
+    <string name="rework_after_less">Continuer moins longtemps</string>
+    <string name="rework_after_more">Continuer plus longtemps</string>
+    <string name="rework_no_room">La prise n’a pas de son en plus de ce côté.</string>
+    <string name="rework_spilled">son débordant</string>
+    <string name="beat">Coupes sur la musique</string>
+    <string name="beat_done">Les coupes tombent sur la musique</string>
+    <string name="beat_apply">Caler</string>
+    <string name="pieces_title">Pour un autre logiciel</string>
+    <string name="pieces">Sections séparées</string>
+    <string name="pieces_text">Un fichier par section, sans texte ni musique</string>
+    <string name="pieces_go">Exporter</string>
+    <plurals name="beat_plan">
+        <item quantity="one">%1$d coupe bouge, de %2$s au plus. La vidéo passe de %3$s à %4$s.</item>
+        <item quantity="other">%1$d coupes bougent, de %2$s au plus. La vidéo passe de %3$s à %4$s.</item>
+    </plurals>
+    <plurals name="pieces_done">
+        <item quantity="one">%1$d fichier dans ta galerie</item>
+        <item quantity="other">%1$d fichiers dans ta galerie</item>
+    </plurals>
 </resources>

@@ -209,4 +209,20 @@ class FinishTest {
         ui.waitUntil(5_000) { only().sections.last().arrival?.kind == Transition.IRIS && only().transition == Transition.WHIP }; app.shot("passage")
         app.tapIcon(R.string.back); app.see(R.string.transition_iris); app.shot("sections")
     }
+
+    @Test fun aSectionIsSlowedHeldCutAndSentApart() {
+        val take = video(false)
+        app.start { add(Project(title = "Film", createdAt = 1, sections = listOf(section("One", take), section("Two", take.copy(id = "2"))))) }
+        app.tap("Film"); app.tapFirst(hasText("One") and hasClickAction()); app.tap(R.string.section_adjust); app.tap(R.string.rework); app.shot("rework")
+        app.tap(R.string.rework_hold); ui.waitUntil(20_000) { only().sections[0].take!!.hold?.let { File(it.file).length() > 0 } == true }; app.shot("held")
+        app.tap(R.string.rework_unhold); ui.waitUntil(5_000) { only().sections[0].take!!.hold == null }
+        app.tap(app.text(R.string.rework_times, "0.5")); ui.waitUntil(5_000) { only().sections[0].take!!.speed == 50 }; app.shot("slow")
+        val whole = only().totalMs
+        app.tap(R.string.rework_split)
+        ui.waitUntil(5_000) { only().sections.size == 3 }
+        assertEquals(whole, only().totalMs); app.see(app.text(R.string.rework_second, "One")); app.shot("cut")
+        app.tapIcon(R.string.video_export); app.tap(R.string.pieces_go)
+        app.see(app.app.resources.getQuantityString(R.plurals.pieces_done, 3, 3), 180); app.shot("apart")
+        assertTrue("a delivery is the whole video", only().history.isEmpty())
+    }
 }

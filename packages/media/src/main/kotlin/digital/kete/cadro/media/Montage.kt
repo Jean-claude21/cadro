@@ -9,6 +9,8 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.SpeedParameters
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.util.Size
@@ -45,10 +47,14 @@ internal class Montage(context: Context, private val upright: Upright, private v
     fun compose(timeline: Timeline, size: Size): Composition {
         // Asking for both tracks fills pictures and silent videos with silence.
         val pictures = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)).apply { timeline.shots.forEachIndexed { i, shot -> addItem(item(timeline, shot, timeline.shots.getOrNull(i - 1), size)) } }.build()
-        val sounds = timeline.layers.map { layer ->
+        val sounds = lanes(timeline.layers).map { lane ->
             EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
-                if (layer.atMs > 0) addGap(layer.atMs * 1_000)
-                addItem(item(timeline, layer))
+                var at = 0L
+                lane.forEach { layer ->
+                    if (layer.atMs > at) addGap((layer.atMs - at) * 1_000)
+                    addItem(item(timeline, layer))
+                    at = layer.atMs + layer.lengthMs
+                }
             }.build()
         }
         return Composition.Builder(listOf(pictures) + sounds).setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL).build()
@@ -70,7 +76,7 @@ internal class Montage(context: Context, private val upright: Upright, private v
         }
         return EditedMediaItem.Builder(media)
             .setDurationUs((if (picture) shot.lengthMs else take.lengthMs) * 1_000)
-            .apply { if (picture) setFrameRate(FRAMES) }
+            .apply { if (picture) setFrameRate(FRAMES) else if (take.speed != 100) setSpeed(at(take.speed)) }
             .setRemoveAudio(!shot.audible)
             .setEffects(Effects(if (shot.audible) listOf(gain { timeline.filmedGain(shot.atMs + it) }) else emptyList(), effects))
             .build()
@@ -79,9 +85,21 @@ internal class Montage(context: Context, private val upright: Upright, private v
     private fun item(timeline: Timeline, layer: Layer): EditedMediaItem {
         val sound = layer.sound
         val media = MediaItem.Builder().setUri(Uri.fromFile(File(sound.file)))
-            .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(sound.fromMs).setEndPositionMs(sound.fromMs + layer.lengthMs).build()).build()
+            .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(sound.fromMs).setEndPositionMs(sound.fromMs + layer.lengthMs * layer.speed / 100).build()).build()
         return EditedMediaItem.Builder(media).setRemoveVideo(true).setDurationUs(sound.lengthMs * 1_000)
+            .apply { if (layer.speed != 100) setSpeed(at(layer.speed)) }
             .setEffects(Effects(listOf(gain { timeline.layerGain(layer, layer.atMs + it) }), emptyList())).build()
+    }
+
+    /** Faster or slower, with the same pitch. */
+    private fun at(percent: Int) = SpeedParameters(object : SpeedProvider {
+        override fun getSpeed(timeUs: Long) = percent / 100f
+        override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
+    }, true)
+
+    /** Sounds that do not overlap share a track: a phone mixes few of them at once. */
+    private fun lanes(layers: List<Layer>): List<List<Layer>> = mutableListOf<MutableList<Layer>>().apply {
+        layers.sortedBy { it.atMs }.forEach { layer -> (find { lane -> lane.last().let { it.atMs + it.lengthMs } <= layer.atMs } ?: mutableListOf<Layer>().also { add(it) }) += layer }
     }
 
     /** Loudness that changes with time, in milliseconds since the start of the item. */

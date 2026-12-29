@@ -19,6 +19,7 @@ import digital.kete.cadro.CadroApp
 import digital.kete.cadro.MainActivity
 import digital.kete.cadro.R
 import digital.kete.cadro.Tools
+import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Export
 import digital.kete.cadro.domain.Project
@@ -43,6 +44,8 @@ sealed interface ExportState {
     data object Idle : ExportState
     data class Running(val projectId: String, val percent: Int, val at: Int = 1, val of: Int = 1, val queue: Queue? = null) : ExportState
     data class Done(val projectId: String, val export: Export) : ExportState
+    /** Every section in its own file, for another editor. */
+    data class Pieces(val projectId: String, val count: Int) : ExportState
     data class Failed(val projectId: String, val withTexts: Boolean, val space: Boolean) : ExportState
 }
 
@@ -75,6 +78,29 @@ class Exports(private val context: Context, private val tools: Tools) {
                 }
                 _state.value = last
             } catch (e: CancellationException) { _state.value = ExportState.Idle; throw e }
+        }
+    }
+
+    /** One plain file per section: its picture and its own sound, without texts, music or transition. */
+    fun startPieces(project: Project) {
+        if (job?.isActive == true) return
+        val pieces = project.filled
+        val alone = pieces.map { Timeline.of(project.copy(sections = listOf(it), sounds = emptyList(), dress = Dress()), false) }
+        _state.value = ExportState.Running(project.id, 0, 1, pieces.size)
+        serve()
+        job = tools.scope.launch {
+            val draft = File(context.cacheDir, "export.mp4")
+            try {
+                if (tools.media.free() < alone.sumOf { tools.exporter.bytesFor(it) }) { _state.value = ExportState.Failed(project.id, false, true); return@launch }
+                alone.forEachIndexed { i, timeline ->
+                    tools.exporter.export(timeline, draft) { percent -> _state.value = ExportState.Running(project.id, (i * 100 + percent) / alone.size, i + 1, alone.size) }
+                    tools.gallery.save(draft, "%s - %02d - %s".format(project.title.take(40), i + 1, pieces[i].name))
+                }
+                _state.value = ExportState.Pieces(project.id, pieces.size)
+            } catch (e: CancellationException) { _state.value = ExportState.Idle; throw e } catch (e: Exception) {
+                Log.e("Cadro", "export of the sections failed", e)
+                _state.value = ExportState.Failed(project.id, false, tools.media.free() < SCARCE)
+            } finally { draft.delete() }
         }
     }
 
@@ -150,7 +176,7 @@ class ExportService : Service() {
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         val end = exports.state.value
-        if (end is ExportState.Done) show(OVER, notice(getString(R.string.notice_done), null)) else if (end is ExportState.Failed) show(OVER, notice(getString(R.string.notice_failed), null))
+        if (end is ExportState.Done || end is ExportState.Pieces) show(OVER, notice(getString(R.string.notice_done), null)) else if (end is ExportState.Failed) show(OVER, notice(getString(R.string.notice_failed), null))
         stopSelf()
     }
 
