@@ -32,6 +32,9 @@ data class Project(
     val history: List<Export> = emptyList(),
     /** What a client asked for, when the video comes from a request. */
     val brief: Brief? = null,
+    /** Title and description, ready to be copied where the video is published. */
+    val post: Post? = null,
+    val news: News? = null,
     val export: Export? = null,
     /** The other versions that came out at the same time. */
     val exports: List<Export> = emptyList(),

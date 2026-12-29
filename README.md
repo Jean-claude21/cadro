@@ -1,8 +1,8 @@
 # Cadro
 
-Filme des vidéos courtes par petites sections, à la voix ou au doigt. Android, sans compte ni réseau.
+Filme des vidéos courtes par petites sections, à la voix ou au doigt. Android, sans compte ni réseau. Un compte facultatif relie un assistant et partage des modèles.
 
-*Film short videos section by section, by voice or by touch. Android, no account, no network.*
+*Film short videos section by section, by voice or by touch. Android, no account, no network. An optional account links an assistant and shares templates.*
 
 - Produit : [PRODUCT.md](PRODUCT.md)
 - Architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

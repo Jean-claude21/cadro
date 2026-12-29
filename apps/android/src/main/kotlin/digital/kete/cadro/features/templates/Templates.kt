@@ -38,10 +38,12 @@ import digital.kete.cadro.design.Foot
 import digital.kete.cadro.design.Heading
 import digital.kete.cadro.design.Icon
 import digital.kete.cadro.design.IconAction
+import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Line
 import digital.kete.cadro.design.Look
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.Rhythm
+import digital.kete.cadro.design.Sheet
 import digital.kete.cadro.design.Tag
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
@@ -104,12 +106,14 @@ fun TemplatePage(id: String, onBack: () -> Unit, onUse: (Template, Boolean) -> U
     val template = Template.shipped.find { it.id == id } ?: mine?.find { it.id == id } ?: return
     var short by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    val linked by tools.link.linked.collectAsStateWithLifecycle()
     val steps = template.steps(short)
     val language = language()
     val context = LocalContext.current
     Page {
         TopLine(template.name.of(language), onBack, stringResource(R.string.back)) {
-            if (template.mine) IconAction(Icon.Share, stringResource(R.string.template_share), { share(context, template, template.name.of(language)) })
+            if (template.mine) IconAction(Icon.Share, stringResource(R.string.template_share), { if (linked == null) share(context, template, template.name.of(language)) else sharing = true })
             if (template.mine) IconAction(Icon.Trash, stringResource(R.string.template_delete), { deleting = true })
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp, 8.dp)) {
@@ -132,6 +136,12 @@ fun TemplatePage(id: String, onBack: () -> Unit, onUse: (Template, Boolean) -> U
             }
         }
         Foot { Action(stringResource(R.string.template_use), { onUse(template, short) }, Modifier.fillMaxWidth(), Look.PRIMARY) }
+    }
+    if (sharing) Sheet({ sharing = false }) {
+        Text(stringResource(R.string.template_share), Modifier.padding(bottom = 6.dp), style = Type.title)
+        Item(stringResource(R.string.template_link), detail = stringResource(R.string.template_link_text), icon = Icon.Share, onClick = { sharing = false; tools.scope.launch { shareLink(context, tools.link, template, template.name.of(language)) } }, minHeight = 70.dp)
+        Line()
+        Item(stringResource(R.string.template_as_file), detail = stringResource(R.string.template_as_file_text), icon = Icon.Layers, onClick = { sharing = false; share(context, template, template.name.of(language)) }, minHeight = 70.dp)
     }
     if (deleting) Ask(stringResource(R.string.template_delete_title, template.name.of(language)), stringResource(R.string.template_delete_text), { deleting = false }) {
         Action(stringResource(R.string.keep), { deleting = false }, Modifier.fillMaxWidth())

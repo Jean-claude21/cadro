@@ -4,13 +4,19 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import digital.kete.cadro.R
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.TemplateFile
+import digital.kete.cadro.link.Link
+import digital.kete.cadro.link.Refusal
+import digital.kete.cadro.link.Unlinked
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 const val TEMPLATE_TYPE = "application/vnd.cadro.template+json"
 
@@ -27,6 +33,16 @@ internal fun share(context: Context, template: Template, name: String) {
     val send = Intent(Intent.ACTION_SEND).setType(TEMPLATE_TYPE).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, context.getString(R.string.template_shared, name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
     context.startActivity(Intent.createChooser(send, null))
+}
+
+/** Puts the template behind an address, then lets the person choose who receives it. */
+internal suspend fun shareLink(context: Context, link: Link, template: Template, name: String) {
+    val address = try { link.share(template) } catch (e: IOException) {
+        Log.i("Cadro", "no link", e)
+        val text = when { e is Unlinked -> R.string.account_closed; e is Refusal && e.status == 409 -> R.string.template_link_many; else -> R.string.template_offline }
+        return Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    }
+    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, context.getString(R.string.template_link_shared, name, address)), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 /** Null when the file is not a template: nothing was changed. */

@@ -50,7 +50,7 @@ enum class Legal(val title: Int, val body: Int) {
 fun speak(language: String) = AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language))
 
 @Composable
-fun SettingsPage(onTryVoice: () -> Unit, onRead: (Legal) -> Unit) {
+fun SettingsPage(onAccount: () -> Unit, onTryVoice: () -> Unit, onRead: (Legal) -> Unit) {
     val tools = LocalTools.current
     val context = LocalContext.current
     val s by tools.settings.settings.collectAsStateWithLifecycle(null)
@@ -74,6 +74,9 @@ fun SettingsPage(onTryVoice: () -> Unit, onRead: (Legal) -> Unit) {
             Line()
             Pick(R.string.settings_new_section, listOf(3, 5, 8, 10), now.newSection) { change { v -> v.copy(newSection = it) } }
             Heading(stringResource(R.string.settings_app))
+            val linked by tools.link.linked.collectAsStateWithLifecycle()
+            Item(stringResource(R.string.account), detail = linked?.let { it.email.ifEmpty { stringResource(R.string.account_open) } } ?: stringResource(R.string.account_none), onClick = onAccount)
+            Line()
             Item(stringResource(R.string.settings_language), trail = { Choice(listOf("fr" to "FR", "en" to "EN"), language(), ::speak, Modifier.width(112.dp)) })
             Legal.entries.forEach { page -> Line(); Item(stringResource(page.title), onClick = { onRead(page) }, minHeight = 52.dp, bold = false) }
             Line()

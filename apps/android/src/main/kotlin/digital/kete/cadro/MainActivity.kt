@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +25,7 @@ import digital.kete.cadro.design.palette
 import digital.kete.cadro.features.finish.ExportState
 import digital.kete.cadro.features.templates.templateIn
 import digital.kete.cadro.ui.LocalTools
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -55,13 +57,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() { super.onStart(); tools.exchanges.opened() }
+
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) tools.exchanges.left() }
+
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); follow(intent) }
 
     private fun follow(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == packageName) return arrive(intent.data!!)
         if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_VIEW) return receive(intent)
         if (intent?.getBooleanExtra(EXPORT, false) != true) return
         val project = when (val state = tools.exports.state.value) { is ExportState.Running -> state.projectId; is ExportState.Done -> state.projectId; is ExportState.Failed -> state.projectId; ExportState.Idle -> null }
         if (project != null) jump.value = FinishRoute(project)
+    }
+
+    /** The browser gives the hand back: an account was opened, or a link to a template was touched. */
+    private fun arrive(address: Uri) {
+        fun say(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+        when (address.host) {
+            "back" -> { jump.value = AccountRoute; tools.scope.launch { if (!tools.exchanges.linked(address)) say(R.string.account_not_open) } }
+            "template" -> lifecycleScope.launch {
+                val template = try { tools.link.template(address.lastPathSegment.orEmpty()) } catch (e: IOException) { Log.i("Cadro", "no template", e); return@launch say(R.string.template_offline) }
+                if (template == null) say(R.string.template_gone) else { tools.store.save(template); jump.value = TemplateRoute(template.id) }
+            }
+        }
     }
 
     /** A text or a template sent by another app. */

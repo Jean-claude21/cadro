@@ -22,15 +22,17 @@ import digital.kete.cadro.design.Icon
 import digital.kete.cadro.domain.BatchOrder
 import digital.kete.cadro.domain.Brand
 import digital.kete.cadro.domain.Edit
-import digital.kete.cadro.domain.apply
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
+import digital.kete.cadro.domain.apply
 import digital.kete.cadro.domain.batch
 import digital.kete.cadro.domain.plan
 import digital.kete.cadro.features.batch.BatchPage
 import digital.kete.cadro.features.brands.BrandPage
 import digital.kete.cadro.features.brands.BrandPaths
 import digital.kete.cadro.features.brands.Brands
+import digital.kete.cadro.features.connect.AccountPage
+import digital.kete.cadro.features.connect.PostPage
 import digital.kete.cadro.features.filming.Access
 import digital.kete.cadro.features.filming.Batched
 import digital.kete.cadro.features.filming.Film
@@ -82,6 +84,8 @@ import kotlinx.serialization.Serializable
 @Serializable object HomeRoute
 @Serializable object TemplatesRoute
 @Serializable object SettingsRoute
+@Serializable object AccountRoute
+@Serializable data class PostRoute(val id: String)
 @Serializable data class TemplateRoute(val id: String)
 @Serializable data class VideoRoute(val id: String)
 @Serializable data class LegalRoute(val page: String)
@@ -163,7 +167,9 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 tools.scope.launch { start(idea.plan(tools.settings.get().newSection).start(blankTitle, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
             }
         }
-        composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ nav.navigate(TryVoiceRoute()) }, { nav.navigate(LegalRoute(it.name)) }) } }
+        composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ nav.navigate(AccountRoute) }, { nav.navigate(TryVoiceRoute()) }, { nav.navigate(LegalRoute(it.name)) }) } }
+        composable<AccountRoute> { AccountPage { nav.popBackStack() } }
+        composable<PostRoute> { entry -> PostPage(entry.toRoute<PostRoute>().id) { nav.popBackStack() } }
         composable<TemplateRoute> { entry ->
             TemplatePage(entry.toRoute<TemplateRoute>().id, { nav.popBackStack() }) { template, short ->
                 start(template.start(short, language, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } }
@@ -265,6 +271,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                     override fun saveAsTemplate() { nav.navigate(SaveTemplateRoute(id)) }
                     override fun captions() { nav.navigate(CaptionsRoute(id)) }
                     override fun asks() { nav.navigate(AsksRoute(id)) }
+                    override fun post() { nav.navigate(PostRoute(id)) }
                 }
             })
         }
@@ -292,6 +299,7 @@ private class Paths(private val nav: NavController, private val id: String, priv
     override fun saveAsTemplate() = nav.navigate(SaveTemplateRoute(id))
     override fun brand(id: String) = nav.navigate(BrandRoute(id))
     override fun asks() = nav.navigate(AsksRoute(id))
+    override fun post() = nav.navigate(PostRoute(id))
 }
 
 private const val TAB = "tab"

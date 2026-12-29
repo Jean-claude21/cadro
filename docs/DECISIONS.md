@@ -7,7 +7,7 @@
 | D-001 | Plateforme | Android d'abord, en Kotlin et Jetpack Compose | Décidé 25/12/2026 |
 | D-002 | Style | Noir et blanc, rouge pour l'enregistrement, orange pour le dépassement | Décidé 25/12/2026 |
 | D-003 | V1 | Images et vidéos mélangées, voix pendant et après, musique importée | Décidé 25/12/2026 |
-| D-004 | Réseau | Aucune permission Internet, aucun compte | Décidé 24/12/2026 |
+| D-004 | Réseau | Aucune permission Internet, aucun compte | Décidé 24/12/2026, remplacé par D-024 |
 | D-005 | Données | Un projet est un document JSON dans Room : un nouvel élément ne demande pas de migration | Pris en autonomie |
 | D-006 | Lecture | La lecture joue la composition de l'export (`CompositionPlayer`), en plus petit : ce qu'on voit est ce qui sort | Pris en autonomie |
 | D-007 | Voix | Vosk dans un processus séparé : un plantage de la voix ne perd pas une prise | Pris en autonomie |
@@ -27,3 +27,8 @@
 | D-021 | Marques | L'habillage est copié dans la vidéo ; effacer une marque n'efface aucune vidéo | Pris en autonomie |
 | D-022 | Arrière-plan | Un nouveau fichier à côté de l'original, fait sur le téléphone, seulement sur demande | Pris en autonomie |
 | D-023 | Contrôle | Il compare et prévient ; il ne bloque jamais un export | Pris en autonomie |
+| D-024 | Compte facultatif | Décidé 25/12/2026 : un compte relie un assistant et partage un modèle. Sans lui, rien ne part. Images et sons ne partent jamais | Décidé 25/12/2026 |
+| D-025 | Un seul passage | Le réseau n'existe que dans `packages/link` ; un essai refuse tout autre usage | Pris en autonomie |
+| D-026 | Qui a raison | Le téléphone garde la vérité ; un changement reçu devient des `Edit`, annulées en un geste, et ne supprime rien | Pris en autonomie |
+| D-027 | Quand | L'échange se fait quand on ouvre ou quitte l'application, jamais en boucle : la base peut dormir | Pris en autonomie |
+| D-028 | Entrée | OAuth 2.1 avec PKCE dans le navigateur : l'application ne voit jamais le mot de passe | Pris en autonomie |

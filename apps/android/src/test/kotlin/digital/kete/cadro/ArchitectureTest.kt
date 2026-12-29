@@ -23,6 +23,9 @@ class ArchitectureTest {
         assertEquals(emptyList<String>(), offenders { f, i -> homes.any { (tool, home) -> i.startsWith(tool) && !f.where.startsWith(home) } })
     }
 
+    /** One door to the network: whoever wants to know what leaves the phone reads one package. */
+    @Test fun onlyTheLinkUsesTheNetwork() = assertEquals(emptyList<String>(), offenders { f, i -> !f.where.startsWith("packages/link") && (i.startsWith("java.net.") || i.startsWith("javax.net.") || i.startsWith("okhttp3.") || i.startsWith("android.webkit.")) })
+
     @Test fun featuresIgnoreEachOther() {
         val feature = Regex("features[./]([a-z]+)[./]")
         assertEquals(emptyList<String>(), offenders { f, i -> feature.find(f.where)?.groupValues?.get(1)?.let { own -> feature.find(i)?.groupValues?.get(1)?.let { it != own } } ?: false })
