@@ -288,17 +288,18 @@ class MontageTest {
         val film = export(project(*sections.toTypedArray()))
         assertTrue("length ${length(film)}", abs(length(film) - sections.size * 1_000L) < 200)
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
-        fun near(wanted: Int, found: Int) = abs(Color.red(wanted) - Color.red(found)) < 80 && abs(Color.green(wanted) - Color.green(found)) < 80 && abs(Color.blue(wanted) - Color.blue(found)) < 80
+        fun near(wanted: Int, found: Int, most: Int = 80) = listOf(Color.red(wanted) - Color.red(found), Color.green(wanted) - Color.green(found), Color.blue(wanted) - Color.blue(found)).all { abs(it) < most }
+        // The picture with three colours, as it is when nothing happens to it.
+        fun alone(x: Int, y: Int) = if (y == 1) Color.GREEN else if (x < 5) Color.RED else Color.BLUE
         val wrong = mutableListOf<String>()
         kinds.forEachIndexed { i, kind ->
             val at = (i + 1) * 1_000L
             val half = frame(film, at + 250)
             folder?.let { half.compress(Bitmap.CompressFormat.JPEG, 80, File(it.apply { mkdirs() }, "transition.${i + 1}.${kind.name}.jpg").outputStream()) }
-            val points = (1..9).flatMap { x -> (1..9).map { y -> half.at(x / 10f, y / 10f) } }
-            // Either both are there side by side, or every point is between the two.
-            val yellow = points.count { near(Color.YELLOW, it) }
-            val blue = points.count { near(Color.BLUE, it) }
-            if (yellow == points.size || blue > 30) wrong += "$kind halfway: $yellow yellow, $blue blue"
+            // Halfway is neither of the two pictures alone. The middle column is left out: it is an edge.
+            val points = (1..9).filter { it != 5 }.flatMap { x -> (1..9).map { y -> Triple(x, y, half.at(x / 10f, y / 10f)) } }
+            if (points.all { near(Color.YELLOW, it.third, 30) }) wrong += "$kind halfway is one picture alone"
+            if (points.all { near(alone(it.first, it.second), it.third, 30) }) wrong += "$kind halfway is the other picture alone"
             // Once over, the picture is alone and untouched.
             frame(film, at + 700).let { after -> if (i % 2 == 0) { if (!near(Color.YELLOW, after.at(.3f, .6f))) wrong += "$kind after" } else if (!near(Color.RED, after.at(.1f, .6f)) || !near(Color.BLUE, after.at(.9f, .6f)) || !near(Color.GREEN, after.at(.5f, .05f))) wrong += "$kind after" }
         }
