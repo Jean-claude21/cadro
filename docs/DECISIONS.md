@@ -32,3 +32,9 @@
 | D-026 | Qui a raison | Le téléphone garde la vérité ; un changement reçu devient des `Edit`, annulées en un geste, et ne supprime rien | Pris en autonomie |
 | D-027 | Quand | L'échange se fait quand on ouvre ou quitte l'application, jamais en boucle : la base peut dormir | Pris en autonomie |
 | D-028 | Entrée | OAuth 2.1 avec PKCE dans le navigateur : l'application ne voit jamais le mot de passe | Pris en autonomie |
+| D-029 | Séries | Chaque vidéo d'une série reste une vidéo ordinaire ; `[nom]` devient son nom dans les textes et les phrases | Validé 29/12/2026 |
+| D-030 | Transitions mêlées | La dernière image d'avant est figée sous le début de la suivante : la durée ne bouge pas (étend D-020) | Pris en autonomie |
+| D-031 | Vitesse | Les instants restent ceux du fichier ; la vitesse, les textes et les sons sont calculés à la lecture | Pris en autonomie |
+| D-032 | Coupes sur la musique | Cadro propose et dit ce qui change ; sans pouls clair, il ne dit rien | Pris en autonomie |
+| D-033 | Ce que l'assistant habille | Seulement si le téléphone a annoncé ses marques, donc s'il sait le comprendre ; un nom inconnu reçoit la liste | Pris en autonomie |
+| D-034 | Méthode Cadro | Un texte court dans une Skill, servi par le site ; les outils suffisent sans elle | Pris en autonomie |

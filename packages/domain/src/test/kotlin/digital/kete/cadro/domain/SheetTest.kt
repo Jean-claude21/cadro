@@ -61,4 +61,14 @@ class SheetTest {
     }
 
     @Test fun nothingToDoSaysNothing() = assertEquals(emptyList<Edit>(), project.answer(listOf(Received(3, "p", "Helper", Received.IDEA, text = "x"))))
+
+    @Test fun anAssistantDressesAVideo() {
+        val brand = Brand(id = "n", name = "Nord")
+        val look = Received(4, "p", "Helper", Received.LOOK, transition = Transition.CROSSFADE, format = Format.HORIZONTAL, brand = "nord", sections = listOf(Received.Words("b", transition = Transition.WHIP), Received.Words("gone", transition = Transition.FADE)))
+        val after = project.with(project.answer(listOf(look), listOf(brand)))
+        assertEquals(Transition.CROSSFADE, after.transition); assertEquals(Format.HORIZONTAL, after.format); assertEquals("n", after.brandId)
+        assertEquals(Transition.WHIP, after.section("b")!!.arrival!!.kind); assertEquals(1, after.news!!.lost)
+        assertEquals(Transition.WHIP, after.sheet("Nord").sections.first { it.id == "b" }.transition)
+        assertEquals("an unknown brand changes nothing", project.brandId, project.with(project.answer(listOf(look))).brandId)
+    }
 }

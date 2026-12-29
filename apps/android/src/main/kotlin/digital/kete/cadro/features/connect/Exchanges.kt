@@ -82,9 +82,10 @@ class Exchanges(context: Context, private val tools: Tools) {
     private suspend fun say(sheets: List<Sheet>): List<Received> {
         val gone = gone().take(1_000)
         val taken = known.taken.take(1_000)
+        val brands = tools.store.brands.first().map { it.name.trim().take(200) }.filter { it.isNotEmpty() }.distinct().take(200)
         var answer = emptyList<Received>()
         sheets.chunked(50).ifEmpty { listOf(emptyList()) }.forEachIndexed { i, some ->
-            answer = link.exchange(some, if (i == 0) gone else emptyList(), if (i == 0) taken else emptyList())
+            answer = link.exchange(some, if (i == 0) gone else emptyList(), if (i == 0) taken else emptyList(), brands)
             known = known.run { copy(sent = sent - (if (i == 0) gone.toSet() else emptySet()) + some.associate { it.id to it.mark() }, taken = if (i == 0) this.taken - taken.toSet() else this.taken) }
         }
         return answer
@@ -96,7 +97,7 @@ class Exchanges(context: Context, private val tools: Tools) {
         val fresh = received.filter { it.id !in before }
         val done = mutableSetOf<Long>()
         fresh.filter { it.kind == Received.CREATE }.forEach { change ->
-            change.video(System.currentTimeMillis())?.let { if (tools.store.get(it.id) == null) tools.store.add(it) }
+            change.video(System.currentTimeMillis() + change.id % 1_000)?.let { if (tools.store.get(it.id) == null) tools.store.add(it) }
             done += change.id
         }
         fresh.filter { it.kind == Received.IDEA }.forEach { change ->
@@ -105,7 +106,7 @@ class Exchanges(context: Context, private val tools: Tools) {
         }
         fresh.filter { it.id !in done }.groupBy { it.video }.forEach { (id, changes) ->
             val video = id?.let { tools.store.get(it) } ?: return@forEach
-            tools.store.edit(video.id, *video.answer(changes).toTypedArray())
+            tools.store.edit(video.id, *video.answer(changes, tools.store.brands.first()).toTypedArray())
             done += changes.map { it.id }
         }
         if (done.isNotEmpty()) known = known.run { copy(taken = taken + done) }

@@ -64,8 +64,8 @@ class Link(context: Context, var server: String) {
     }
 
     /** Sends the sheets that changed and what was taken; brings back what waits for this phone. */
-    suspend fun exchange(videos: List<Sheet>, gone: List<String>, taken: List<Long>): List<Received> {
-        val answer = Sheet.wire.decodeFromString<Answer>(asked("/api/exchange", Sheet.wire.encodeToString(Exchange(videos, gone, taken))))
+    suspend fun exchange(videos: List<Sheet>, gone: List<String>, taken: List<Long>, brands: List<String>): List<Received> {
+        val answer = Sheet.wire.decodeFromString<Answer>(asked("/api/exchange", Sheet.wire.encodeToString(Exchange(videos, gone, taken, brands))))
         if (_linked.value != null && _linked.value?.email != answer.email) { vault.write(EMAIL, answer.email); _linked.value = Linked(answer.email) }
         return answer.changes
     }
@@ -127,7 +127,7 @@ class Link(context: Context, var server: String) {
     private fun random() = ByteArray(32).also(SecureRandom()::nextBytes).let { Base64.encodeToString(it, FLAT) }
 
     @Serializable private data class Tokens(@SerialName("access_token") val access: String, @SerialName("refresh_token") val refresh: String)
-    @Serializable private data class Exchange(val videos: List<Sheet>, val gone: List<String>, val taken: List<Long>)
+    @Serializable private data class Exchange(val videos: List<Sheet>, val gone: List<String>, val taken: List<Long>, val brands: List<String>)
     @Serializable private data class Answer(val email: String, val changes: List<Received> = emptyList())
     @Serializable private data class Address(val url: String)
 

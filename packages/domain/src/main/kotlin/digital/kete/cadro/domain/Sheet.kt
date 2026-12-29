@@ -24,11 +24,15 @@ data class Sheet(
     val request: Request? = null,
     val corrections: List<Correction> = emptyList(),
     val post: Post? = null,
+    val transition: Transition? = null,
+    val series: Series? = null,
 ) {
     @Serializable
     data class Row(
         val id: String, val name: String, val seconds: Double, val tip: String = "", val script: String = "",
         val text: String = "", val place: String = "", val part: Part = Part.CORE, val filmed: Boolean = false,
+        /** Only when the passage to this section has its own. */
+        val transition: Transition? = null,
     )
 
     @Serializable
@@ -48,10 +52,11 @@ data class Sheet(
 /** The sheet of a video. Longer words than the server takes are cut there, never on the phone. */
 fun Project.sheet(brand: String?): Sheet = Sheet(
     id, title.take(200), format, brand?.take(200),
-    sections.take(200).map { Sheet.Row(it.id, it.name.take(200), (it.lengthMs / 1_000.0).coerceIn(0.0, 600.0), it.tip.take(2_000), it.script.take(2_000), it.text.take(1_000), it.place.take(200), it.part, it.take != null) },
+    sections.take(200).map { Sheet.Row(it.id, it.name.take(200), (it.lengthMs / 1_000.0).coerceIn(0.0, 600.0), it.tip.take(2_000), it.script.take(2_000), it.text.take(1_000), it.place.take(200), it.part, it.take != null, it.arrival?.kind) },
     brief?.run { Sheet.Request(text.take(20_000), minSeconds, maxSeconds, say.take(50).map { it.take(1_000) }, avoid.take(50).map { it.take(1_000) }, tags.take(50).map { it.take(200) }) },
     asks.take(200).map { Sheet.Correction(it.text.take(1_000), it.done) },
     post?.run { Post(title.take(200), description.take(5_000)) },
+    transition, series?.run { copy(name = name.take(80)) },
 )
 
 /** Something an assistant asked for, waiting for the phone. */
@@ -67,15 +72,19 @@ data class Received(
     val add: List<Added> = emptyList(),
     val post: Post? = null,
     val text: String? = null,
+    val transition: Transition? = null,
+    val format: Format? = null,
+    /** The name of a brand of this phone. */
+    val brand: String? = null,
 ) {
     /** Only what changes in a section. */
     @Serializable
-    data class Words(val id: String, val name: String? = null, val seconds: Double? = null, val tip: String? = null, val script: String? = null, val text: String? = null, val place: String? = null, val part: Part? = null)
+    data class Words(val id: String, val name: String? = null, val seconds: Double? = null, val tip: String? = null, val script: String? = null, val text: String? = null, val place: String? = null, val part: Part? = null, val transition: Transition? = null)
 
     @Serializable
     data class Added(val after: String? = null, val section: Sheet.Row)
 
-    companion object { const val CREATE = "create"; const val CHANGE = "change"; const val POST = "post"; const val IDEA = "idea" }
+    companion object { const val CREATE = "create"; const val CHANGE = "change"; const val POST = "post"; const val IDEA = "idea"; const val LOOK = "look" }
 }
 
 private fun planned(seconds: Double) = (seconds * SECOND).toLong().coerceIn(SECOND, MAX_SECTION_MS)
@@ -86,20 +95,28 @@ fun Received.video(now: Long): Project? {
     val from = sheet?.takeIf { kind == Received.CREATE && it.id.isNotBlank() } ?: return null
     val rows = from.sections.filter { it.name.isNotBlank() && it.id.isNotBlank() }.distinctBy { it.id }.take(60)
     if (rows.isEmpty() || from.title.isBlank()) return null
-    return Project(from.id, from.title.trim().take(80), now, sections = rows.map { it.section() }.sortedBy { it.part }, format = from.format, post = from.post, news = News(author, made = true))
+    return Project(from.id, from.title.trim().take(80), now, sections = rows.map { it.section() }.sortedBy { it.part }, format = from.format, series = from.series?.let { it.copy(name = it.name.trim().take(80)) }, post = from.post, news = News(author, made = true))
 }
 
 /**
  * What received changes become, all together: ordinary edits, undone in one gesture. They never remove anything,
  * never touch a take, and a section that is gone is counted instead of being put back.
  */
-fun Project.answer(changes: List<Received>): List<Edit> {
+fun Project.answer(changes: List<Received>, brands: List<Brand> = emptyList()): List<Edit> {
     var now = this
     var lost = 0
     val edits = mutableListOf<Edit>()
     fun act(edit: Edit) { edits += edit; now = now.apply(edit) }
     changes.forEach { change ->
         if (change.kind == Received.POST) change.post?.let { act(Edit.SetPost(Post(it.title.take(200), it.description.take(5_000)))) }
+        if (change.kind == Received.LOOK) {
+            change.brand?.let { name -> brands.firstOrNull { it.name.equals(name, ignoreCase = true) }.let { if (it == null) lost++ else act(Edit.SetBrand(it)) } }
+            change.format?.let { act(Edit.SetFormat(it)) }
+            change.transition?.let { act(Edit.SetPassage(Passage(it, now.pace))) }
+            change.sections.forEach { words ->
+                if (now.section(words.id) == null) lost++ else words.transition?.let { act(Edit.SetPassage(Passage(it, now.pace), words.id)) }
+            }
+        }
         if (change.kind != Received.CHANGE) return@forEach
         change.title?.takeIf { it.isNotBlank() }?.let { act(Edit.Rename(it.trim().take(80))) }
         change.sections.forEach { words ->

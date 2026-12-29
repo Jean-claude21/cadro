@@ -4,6 +4,8 @@ import { build } from '../src/app.ts';
 import { open, type Db } from '../src/db.ts';
 import type { Mail } from '../src/mail.ts';
 import { challengeOf } from '../src/secrets.ts';
+import { TRANSITIONS } from '../src/videos.ts';
+import { readFileSync } from 'node:fs';
 
 const URL_ = 'http://cadro.test';
 let db: Db;
@@ -178,6 +180,55 @@ test('from the phone to the assistant and back', async () => {
   await b.go('/account/disconnect', { id: grant });
   assert.equal((await post('/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/list' }, helper.access_token)).status, 401);
   assert.equal((await post('/oauth/token', { grant_type: 'refresh_token', refresh_token: helper.refresh_token, client_id: 'x' })).status, 400);
+});
+
+test('an assistant dresses videos and prepares a series', async () => {
+  const b = await person('series@example.com');
+  const phone = await connect(b);
+  const helper = await assistant(b);
+  const exchange = async (body: unknown) => (await (await post('/api/exchange', body, phone.access_token)).json()) as any;
+  await exchange({ videos: [sheet('look')] });
+  // A phone that does not know looks never receives one.
+  assert.match((await helper.use('dress_videos', { ids: ['look'], transition: 'FADE' })).text, /^No phone .* updated/);
+  assert.equal(JSON.parse((await helper.use('list_looks')).text).brands, null);
+  await exchange({ videos: [{ ...sheet('look'), transition: 'CUT', logo: '/x.png' }], brands: ['Atelier Nord'] });
+  assert.deepEqual(JSON.parse((await helper.use('list_looks')).text).brands, ['Atelier Nord']);
+  assert.match((await helper.use('dress_videos', { ids: ['look'], transition: 'star' })).text, /No transition "star".*CUT, FADE/);
+  assert.match((await helper.use('dress_videos', { ids: ['look'], brand: 'Else' })).text, /No brand "Else".*Atelier Nord/);
+  assert.match((await helper.use('dress_videos', { ids: ['nope'], transition: 'FADE' })).text, /No video/);
+  assert.match((await helper.use('dress_videos', { ids: ['look'], passages: [{ section: 'zz', transition: 'FADE' }] })).text, /No section zz/);
+  assert.equal((await exchange({})).changes.length, 0);
+  assert.equal((await helper.use('dress_videos', { ids: ['look'], transition: 'crossfade', format: 'HORIZONTAL', brand: 'atelier nord', passages: [{ section: 's2', transition: 'WHIP' }] })).wrong, false);
+  const seen = JSON.parse((await helper.use('read_video', { id: 'look' })).text);
+  assert.deepEqual([seen.transition, seen.format, seen.brand, seen.sections.map((one: any) => one.transition)], ['CROSSFADE', 'HORIZONTAL', 'Atelier Nord', [undefined, 'WHIP']]);
+
+  const made = await helper.use('create_series', { name: 'Team', names: ['Ada', 'Lin', 'ada'], sections: [{ name: '[name] at work', script: 'I am [ Name ]' }, { name: 'Tools' }] });
+  assert.match(made.text, /2 videos/);
+  const { changes } = await exchange({});
+  assert.deepEqual(changes.map((one: any) => one.kind), ['look', 'create', 'create']);
+  const [, one, two] = changes;
+  // The same name twice, whatever its capitals, makes one video.
+  assert.deepEqual([one.sheet.title, two.sheet.title, two.sheet.sections[0].script], ['Ada', 'Lin', 'I am Lin']);
+  assert.equal(one.sheet.series.id, two.sheet.series.id);
+  assert.notEqual(one.sheet.sections[0].id, two.sheet.sections[0].id);
+  assert.match((await helper.use('create_series', { name: 'Again', names: ['Kim'], like: 'look' })).text, /1 videos/);
+  assert.match((await helper.use('create_series', { name: 'Both', names: ['x'] })).text, /either sections or like/);
+
+  const other = await assistant(await person('elsewhere@example.com'));
+  assert.equal(JSON.parse((await other.use('list_looks')).text).brands, null);
+});
+
+test('the assistant and the phone know the same transitions', () => {
+  const phone = readFileSync(new URL('../../../packages/domain/src/main/kotlin/digital/kete/cadro/domain/Motion.kt', import.meta.url), 'utf8');
+  assert.deepEqual([...phone.matchAll(/^    ([A-Z]+)\(Family\./gm)].map((one) => one[1]), [...TRANSITIONS]);
+});
+
+test('the method can be downloaded', async () => {
+  const answer = await app.request(`${URL_}/public/cadro-skill.zip`);
+  const file = Buffer.from(await answer.arrayBuffer());
+  assert.equal(answer.headers.get('content-type'), 'application/zip');
+  assert.equal(file.subarray(0, 4).toString('latin1'), 'PK\x03\x04');
+  assert.ok(file.includes('cadro/SKILL.md') && file.includes('name: cadro'));
 });
 
 test('an assistant finds its way in, and a strange one goes nowhere', async () => {

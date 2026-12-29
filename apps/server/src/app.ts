@@ -16,6 +16,11 @@ import { write, type Post } from './mail.ts';
 import * as pages from './pages.ts';
 import { Exchange, sheets, trade, forget } from './videos.ts';
 import { WORDS } from './words.ts';
+import { zipped } from './zip.ts';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const skill = zipped('cadro/SKILL.md', readFileSync(join(import.meta.dirname, '../public/skill/cadro/SKILL.md')));
 
 export interface Options { db: Db; url: string; post: Post; admins: string[]; version: string; scheme: string; log?: (line: string, error?: unknown) => void }
 type Env = { Variables: { sight: pages.Sight; key: string } };
@@ -33,6 +38,7 @@ export function build({ db, url, post, admins, version, scheme, log = console.er
   app.get('/health', (c) => c.json({ ok: true, version }));
   app.get('/health/db', async (c) => { limits.check('health', 30, 1); await db.run(null, (query) => query('select 1')); return c.json({ ok: true }); });
   app.use('*', bodyLimit({ maxSize: 4 * 1024 * 1024 }));
+  app.get('/public/cadro-skill.zip', (c) => c.body(new Uint8Array(skill), 200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="cadro-skill.zip"', 'cache-control': 'public, max-age=3600' }));
   app.use('/public/*', serveStatic({ root: './', rewriteRequestPath: (path) => path, onFound: (_, c) => c.header('cache-control', 'public, max-age=86400') }));
 
   app.use('*', async (c, next) => {

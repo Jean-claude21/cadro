@@ -24,7 +24,7 @@ export const LEGAL: Record<Locale, Record<LegalName, Page>> = {
     privacy: { title: 'Politique de confidentialité', parts: [
       ['En bref', 'Tes images, tes vidéos et tes sons ne sont jamais envoyés à Cadro. Sans compte, l’application n’envoie rien. Avec un compte, seuls des textes partent.'],
       ['Responsable', 'Kete. Pour toute question ou demande : contact@kete.digital.'],
-      ['Avec un compte', 'Ton e-mail, l’empreinte de ton mot de passe, ta langue, la date de ton accord et celle de ta dernière visite.\nPour chaque vidéo : son titre, sa marque, et pour chaque section le nom, le temps, le conseil, la phrase, le texte et le lieu ; la demande, les corrections, le titre et la description de publication.\nLes modèles que tu envoies par un lien et le nombre de fois où ils ont été ouverts.'],
+      ['Avec un compte', 'Ton e-mail, l’empreinte de ton mot de passe, ta langue, la date de ton accord et celle de ta dernière visite.\nPour chaque vidéo : son titre, sa marque, sa série, son format, et pour chaque section le nom, le temps, le conseil, la phrase, le texte, le lieu et la transition ; la demande, les corrections, le titre et la description de publication.\nLes noms des marques créées dans Cadro, sans leur logo.\nLes modèles que tu envoies par un lien et le nombre de fois où ils ont été ouverts.'],
       ['Ton assistant', 'Quand tu le relies, il lit et écrit ces textes. L’entreprise qui le fournit les reçoit et les traite selon ses propres règles.'],
       ['Si tu ouvres un lien de modèle', 'L’application demande le modèle au serveur. Aucun compte n’est créé.'],
       ['Inscription à l’essai', 'Ton e-mail, ton téléphone et ce que tu filmes, seulement pour t’inviter. Gardés jusqu’à la fin de l’essai, ou jusqu’à ce que tu demandes leur retrait.'],
@@ -54,7 +54,7 @@ export const LEGAL: Record<Locale, Record<LegalName, Page>> = {
     privacy: { title: 'Privacy policy', parts: [
       ['In short', 'Your pictures, videos and sounds are never sent to Cadro. Without an account, the app sends nothing. With an account, only words leave.'],
       ['Who is responsible', 'Kete. For any question or request: contact@kete.digital.'],
-      ['With an account', 'Your e-mail, the fingerprint of your password, your language, the date of your agreement and of your last visit.\nFor each video: its title, its brand, and for each section the name, time, tip, line, text and place; the request, the corrections, the title and description for publishing.\nThe templates you send with a link and how many times they were opened.'],
+      ['With an account', 'Your e-mail, the fingerprint of your password, your language, the date of your agreement and of your last visit.\nFor each video: its title, its brand, its series, its format, and for each section the name, time, tip, line, text, place and transition; the request, the corrections, the title and description for publishing.\nThe names of the brands created in Cadro, without their logo.\nThe templates you send with a link and how many times they were opened.'],
       ['Your assistant', 'Once you connect it, it reads and writes these words. The company that provides it receives them and handles them under its own rules.'],
       ['If you open a template link', 'The app asks the server for the template. No account is created.'],
       ['Joining the trial', 'Your e-mail, your phone and what you film, only to invite you. Kept until the trial ends, or until you ask us to remove them.'],

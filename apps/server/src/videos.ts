@@ -14,16 +14,18 @@ export const Words = z.object({
   place: line(40).describe('Where it is filmed, to group what shares a set'),
   part: z.enum(['START', 'CORE', 'END']).describe('Several STARTs and ENDs make several versions of the video, one per pair'),
 });
+export const TRANSITIONS = ['CUT', 'FADE', 'FLASH', 'CROSSFADE', 'ZOOM', 'WHIP', 'SLIDE', 'SPIN', 'IRIS', 'SPLIT', 'WIPE', 'BLUR', 'LEAK', 'BURN', 'GLITCH'] as const;
 const NewSection = Words.partial().required({ name: true });
 const Section = z.object({
   id: line(80).min(1), name: line(200), seconds: z.number().min(0).max(600), tip: line(2000).default(''), script: line(2000).default(''),
   text: line(1000).default(''), place: line(200).default(''), part: Words.shape.part.default('CORE'), filmed: z.boolean().default(false),
+  transition: line(20).optional(),
 });
 const Post = z.object({ title: line(200), description: line(5000) });
 
 /** The sheet of a video: what the phone sends, and all that an assistant can read. */
 export const Sheet = z.object({
-  id: line(80).min(1), title: line(200), format: z.enum(['VERTICAL', 'HORIZONTAL']).default('VERTICAL'), brand: line(200).optional(),
+  id: line(80).min(1), title: line(200), format: z.enum(['VERTICAL', 'HORIZONTAL']).default('VERTICAL'), brand: line(200).optional(), transition: line(20).optional(), series: z.object({ id: line(80).min(1), name: line(80) }).optional(),
   sections: z.array(Section).max(200),
   request: z.object({ text: line(20_000), minSeconds: z.number().int().optional(), maxSeconds: z.number().int().optional(), say: z.array(line(1000)).max(50).default([]), avoid: z.array(line(1000)).max(50).default([]), tags: z.array(line(200)).max(50).default([]) }).optional(),
   corrections: z.array(z.object({ text: line(1000), done: z.boolean() })).max(200).default([]),
@@ -38,11 +40,26 @@ export const Change = z.object({
   sections: z.array(Words.partial().extend({ id: line(80).min(1).describe('Id of the section') })).max(60).optional().describe('Only the fields to change'),
   add: z.array(NewSection.extend({ after: line(80).optional().describe('Id of the section before it; at the end otherwise') })).max(60).optional(),
 });
+const Names = z.array(line(80).min(1)).min(1).max(30);
+export const Series = z.object({
+  name: line(80).min(1).describe('Name of the series'), names: Names.describe('One video is made per name, in this order'),
+  sections: z.array(NewSection).min(1).max(60).optional().describe('The shots, the same for every video. Write [name] where its name must appear'),
+  like: line(80).optional().describe('Id of a video whose shots are taken instead of giving sections'),
+  horizontal: Create.shape.horizontal,
+}).refine((input) => (input.sections === undefined) !== (input.like === undefined), 'Give either sections or like');
+/** Names are checked against what exists, to answer with the list. */
+export const Look = z.object({
+  ids: z.array(line(80).min(1)).min(1).max(30).describe('Ids of the videos'),
+  transition: line(20).optional().describe(`Between all the sections. One of ${TRANSITIONS.join(', ')}`),
+  passages: z.array(z.object({ section: line(80).min(1).describe('Id of the section it leads to'), transition: line(20) })).max(60).optional().describe('One passage only; with a single video'),
+  format: z.enum(['VERTICAL', 'HORIZONTAL']).optional(), brand: line(200).optional().describe('Name of a brand kept in Cadro'),
+});
 export const Publish = Post.extend({ id: line(80).min(1).describe('Id of the video') });
 
 export type Asked =
   | { kind: 'create'; sheet: Sheet }
   | { kind: 'change'; title?: string; sections: z.infer<typeof Change>['sections']; add: { after?: string; section: Sheet['sections'][number] }[] }
+  | { kind: 'look'; transition?: string; format?: Sheet['format']; brand?: string; sections: { id: string; transition: string }[] }
   | { kind: 'post'; post: z.infer<typeof Post> }
   | { kind: 'idea'; text: string };
 
@@ -52,6 +69,11 @@ const fresh = (words: z.infer<typeof NewSection>) => ({ ...DEFAULTS, ...words, i
 /** The sheet once a change is taken. The phone does the same with its own video. */
 export function after(sheet: Sheet, asked: Asked): Sheet {
   if (asked.kind === 'post') return { ...sheet, post: asked.post };
+  if (asked.kind === 'look') return {
+    ...sheet, transition: asked.transition ?? sheet.transition, format: asked.format ?? sheet.format, brand: asked.brand ?? sheet.brand,
+    // A transition for the whole video replaces those of its passages, as on the phone.
+    sections: sheet.sections.map(({ transition, ...section }) => ({ ...section, transition: asked.sections.find((one) => one.id === section.id)?.transition ?? (asked.transition ? undefined : transition) })),
+  };
   if (asked.kind !== 'change') return sheet;
   const sections = sheet.sections.map((section) => {
     const { id, ...words } = asked.sections?.find((one) => one.id === section.id) ?? { id: '' };
@@ -98,6 +120,50 @@ export async function change(db: Db, account: string, author: string, input: z.i
   return after(sheet, asked);
 }
 
+/** One video per name, the same shots in each. */
+export async function series(db: Db, account: string, author: string, input: z.infer<typeof Series>): Promise<Sheet[] | null> {
+  const model = input.like ? (await sheets(db, account)).find((one) => one.id === input.like) : undefined;
+  if (input.like && !model) return null;
+  const shots = model ? model.sections.map((one) => ({ ...one, seconds: Math.min(60, Math.max(1, Math.round(one.seconds))) })) : input.sections!;
+  const names = input.names.filter((name, i) => input.names.findIndex((one) => one.toLowerCase() === name.toLowerCase()) === i);
+  const group = { id: randomUUID(), name: input.name };
+  const all = names.map((name) => {
+    const filled = (text?: string) => text?.replace(/\[\s*(?:nom|name)\s*\]/gi, () => name);
+    return Sheet.parse({
+      id: randomUUID(), title: name, series: group, format: model ? model.format : input.horizontal ? 'HORIZONTAL' : 'VERTICAL',
+      sections: shots.map((one) => fresh({ name: filled(one.name)!.slice(0, 60), seconds: one.seconds ?? DEFAULTS.seconds, tip: filled(one.tip) ?? '', script: filled(one.script) ?? '', text: filled(one.text) ?? '', place: one.place ?? '', part: one.part ?? DEFAULTS.part })),
+    });
+  });
+  await db.run(account, async (query) => {
+    for (const sheet of all) await query('insert into changes (account_id, video_id, author, change) values ($1, $2, $3, $4)', [account, sheet.id, author, JSON.stringify({ kind: 'create', sheet })]);
+  });
+  return all;
+}
+
+/** Null while no phone has said its brands: that one would not understand a look. */
+export const brands = async (db: Db, account: string): Promise<string[] | null> =>
+  (await db.run(account, (query) => query<{ names: string[] }>('select names from brands')))[0]?.names ?? null;
+
+export async function dress(db: Db, account: string, author: string, input: z.infer<typeof Look>): Promise<Sheet[] | null> {
+  const known = await brands(db, account);
+  if (!known) throw new Error('No phone with this setting yet: Cadro must be updated there, then opened once.');
+  const kind = (name: string) => TRANSITIONS.find((one) => one === name.toUpperCase()) ?? never(`No transition "${name}". There are: ${TRANSITIONS.join(', ')}.`);
+  const brand = input.brand && (known.find((one) => one.toLowerCase() === input.brand!.toLowerCase()) ?? never(`No brand "${input.brand}". ${known.length ? `There are: ${known.join(', ')}.` : 'None is kept in Cadro yet; the person creates it there.'}`));
+  const all = await sheets(db, account);
+  const chosen = [...new Set(input.ids)].map((id) => all.find((one) => one.id === id));
+  if (chosen.some((one) => !one)) return null;
+  if (input.passages?.length && chosen.length > 1) never('No single passage can be set on several videos at once. Give one id.');
+  const sections = (input.passages ?? []).map(({ section, transition }) => ({ id: section, transition: kind(transition) }));
+  const lost = sections.find(({ id }) => !chosen[0]!.sections.some((one) => one.id === id));
+  if (lost) never(`No section ${lost.id} in this video. Read the video again.`);
+  const asked: Asked = { kind: 'look', transition: input.transition && kind(input.transition), format: input.format, brand, sections };
+  await db.run(account, async (query) => {
+    for (const sheet of chosen) await query('insert into changes (account_id, video_id, author, change) values ($1, $2, $3, $4)', [account, sheet!.id, author, JSON.stringify(asked)]);
+  });
+  return chosen.map((sheet) => after(sheet!, asked));
+}
+function never(why: string): never { throw new Error(why); }
+
 export async function publish(db: Db, account: string, author: string, { id, ...post }: z.infer<typeof Publish>): Promise<boolean> {
   if (!(await sheets(db, account)).some((one) => one.id === id)) return false;
   await keep(db, account, author, id, { kind: 'post', post });
@@ -115,10 +181,12 @@ export const forget = (db: Db, account: string, id: string) => db.run(account, a
 /** What the phone says when it is opened or left: its sheets that changed, what is gone, and what it took. */
 export const Exchange = z.object({
   videos: z.array(Sheet).max(200).default([]), gone: z.array(line(80)).max(1000).default([]), taken: z.array(z.number().int()).max(1000).default([]),
+  brands: z.array(line(200)).max(200).optional(),
 });
 
 export const trade = (db: Db, account: string, input: z.infer<typeof Exchange>) => db.run(account, async (query) => {
   if (input.taken.length) await query('delete from changes where id = any($1::bigint[])', [input.taken]);
+  if (input.brands) await query('insert into brands (account_id, names) values ($1, $2) on conflict (account_id) do update set names = excluded.names where brands.names <> excluded.names', [account, input.brands]);
   if (input.gone.length) {
     await query('delete from videos where id = any($1::text[])', [input.gone]);
     await query('delete from changes where video_id = any($1::text[])', [input.gone]);

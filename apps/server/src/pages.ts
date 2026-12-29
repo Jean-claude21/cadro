@@ -96,6 +96,7 @@ export const assistant = (sight: Sight, url: string, all: { id: string; name: st
   const t = words(sight);
   return own(sight, t.assistants, html`<p>${t.assistantsText}</p><ul class="logos" aria-label="${t.works}">${[['claude', 'Claude'], ['openai', 'ChatGPT'], ['mistralai', 'Mistral']].map(([file, name]) => html`<li><img src="/public/logos/${file}.svg" alt="" width="22" height="22">${name}</li>`)}<li><img src="/public/logos/modelcontextprotocol.svg" alt="" width="22" height="22">${t.works}</li></ul>
     <h2>${t.address}</h2><div class="copy"><code id="address">${url}</code><button type="button" class="btn main" data-copy="address" data-done="${t.copied}">${t.copy}</button></div><h2>${t.how}</h2><ol>${t.steps.map((one) => html`<li>${one}</li>`)}</ol><p class="hint">${t.paid}</p>
+    <h2>${t.skill}</h2><p>${t.skillText}</p><p><a class="btn" href="/public/cadro-skill.zip" download>${t.skillGet}</a></p><p class="hint">${t.skillHow}</p>
     <h2>${t.connected}</h2>${all.length ? html`<ul class="rows">${all.map((one) => html`<li><div><b>${one.app ? t.thisPhone : one.name}</b><span>${t.used(day(one.used_at, sight.locale))}</span></div><form method="post" action="/account/disconnect"><input type="hidden" name="id" value="${one.id}"><button class="btn">${t.disconnect}</button></form></li>`)}</ul>` : html`<p class="empty">${t.connectedNone}</p>`}`);
 };
 const nameOf = (file: TemplateFile, locale: Locale) => file.template.name[locale] || file.template.name[other(locale)];
