@@ -56,6 +56,8 @@ import digital.kete.cadro.features.media.Takes
 import digital.kete.cadro.features.media.TakesPaths
 import digital.kete.cadro.features.prepare.Ideas
 import digital.kete.cadro.features.prepare.Import
+import digital.kete.cadro.features.series.NewSeries
+import digital.kete.cadro.features.series.SeriesPage
 import digital.kete.cadro.features.settings.Legal
 import digital.kete.cadro.features.settings.LegalPage
 import digital.kete.cadro.features.settings.SettingsPage
@@ -94,7 +96,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class BatchFilmRoute(val ids: String, val order: String, val id: String, val section: String, val title: String, val handled: String, val at: Int, val of: Int, val chained: Boolean = false)
 @Serializable data class ImportRoute(val text: String = "")
 @Serializable object IdeasRoute
-@Serializable object BatchRoute
+/** [series]: only the videos of one series. */
+@Serializable data class BatchRoute(val series: String? = null)
+@Serializable data class NewSeriesRoute(val template: String, val short: Boolean)
+@Serializable data class SeriesRoute(val id: String)
 @Serializable object BrandsRoute
 @Serializable data class BrandRoute(val id: String)
 @Serializable data class AsksRoute(val id: String)
@@ -145,7 +150,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 onPrivacy = { nav.navigate(LegalRoute(Legal.PRIVACY.name)) },
             )
         }
-        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(ImportRoute()) }, { nav.navigate(IdeasRoute) }, { nav.navigate(BrandsRoute) }, { nav.navigate(BatchRoute) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }) } }
+        composable<HomeRoute> { Tabbed(nav, 0) { Home(blank, { nav.tab(1) }, { nav.navigate(ImportRoute()) }, { nav.navigate(IdeasRoute) }, { nav.navigate(BrandsRoute) }, { nav.navigate(BatchRoute()) }, { nav.navigate(VideoRoute(it)) }, { id -> nav.navigate(VideoRoute(id)); film(id) }, { nav.navigate(SeriesRoute(it)) }) } }
         composable<TemplatesRoute> { Tabbed(nav, 1) { Templates { nav.navigate(TemplateRoute(it)) } } }
         composable<ImportRoute> { entry ->
             Import(entry.toRoute<ImportRoute>().text, { nav.popBackStack() }) { plan -> start(plan.start(blankTitle, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
@@ -171,9 +176,17 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
         composable<AccountRoute> { AccountPage { nav.popBackStack() } }
         composable<PostRoute> { entry -> PostPage(entry.toRoute<PostRoute>().id) { nav.popBackStack() } }
         composable<TemplateRoute> { entry ->
-            TemplatePage(entry.toRoute<TemplateRoute>().id, { nav.popBackStack() }) { template, short ->
-                start(template.start(short, language, System.currentTimeMillis())) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } }
+            val id = entry.toRoute<TemplateRoute>().id
+            TemplatePage(id, { nav.popBackStack() }, { short -> nav.navigate(NewSeriesRoute(id, short)) }) { template, short ->
+                tools.scope.launch { start(tools.store.start(template, short, language)) { nav.navigate(VideoRoute(it)) { popUpTo(HomeRoute) } } }
             }
+        }
+        composable<NewSeriesRoute> { entry ->
+            entry.toRoute<NewSeriesRoute>().let { to -> NewSeries(to.template, to.short, { nav.popBackStack() }) { nav.navigate(SeriesRoute(it)) { popUpTo(HomeRoute) } } }
+        }
+        composable<SeriesRoute> { entry ->
+            val id = entry.toRoute<SeriesRoute>().id
+            SeriesPage(id, { nav.popBackStack(HomeRoute, false) }, { nav.navigate(VideoRoute(it)) }) { nav.navigate(BatchRoute(id)) }
         }
         composable<VideoRoute> { entry ->
             val id = entry.toRoute<VideoRoute>().id
@@ -208,7 +221,7 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
                 })
             }
         }
-        composable<BatchRoute> { BatchPage({ nav.popBackStack() }) { ids, order -> tools.scope.launch { nav.filmNext(tools, ids, order, emptyList(), 1, false) } } }
+        composable<BatchRoute> { entry -> BatchPage(entry.toRoute<BatchRoute>().series, { nav.popBackStack() }) { ids, order -> tools.scope.launch { nav.filmNext(tools, ids, order, emptyList(), 1, false) } } }
         composable<BatchFilmRoute> { entry ->
             val to = entry.toRoute<BatchFilmRoute>()
             Access({ nav.popBackStack() }) {
@@ -283,8 +296,12 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
 /** The next section of a session, whichever video it belongs to; back to the list when nothing is left. */
 private suspend fun NavController.filmNext(tools: Tools, ids: List<String>, order: BatchOrder, handled: List<String>, at: Int, chained: Boolean) {
     val left = batch(ids.mapNotNull { tools.store.get(it) }, order).filter { it.section.id !in handled }
-    val next = left.firstOrNull() ?: return popBackStack(BatchRoute, false).let { }
-    navigate(BatchFilmRoute(ids.joinToString(","), order.name, next.project.id, next.section.id, next.project.title, handled.joinToString(","), at, at + left.size - 1, chained)) { popUpTo(BatchRoute) }
+    val next = left.firstOrNull() ?: return run {
+        popBackStack<BatchRoute>(false)
+        // A series goes back to its own page, where everything can be exported.
+        if (currentBackStackEntry?.toRoute<BatchRoute>()?.series != null) popBackStack()
+    }
+    navigate(BatchFilmRoute(ids.joinToString(","), order.name, next.project.id, next.section.id, next.project.title, handled.joinToString(","), at, at + left.size - 1, chained)) { popUpTo<BatchRoute>() }
 }
 
 private class Paths(private val nav: NavController, private val id: String, private val onFilm: (String?, Boolean) -> Unit) : VideoPaths {

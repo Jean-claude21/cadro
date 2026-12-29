@@ -694,4 +694,39 @@
         <item quantity="one">%1$d section no longer exists: that change is ignored</item>
         <item quantity="other">%1$d sections no longer exist: those changes are ignored</item>
     </plurals>
+    <string name="series">Series</string>
+    <string name="series_several">Several videos</string>
+    <string name="series_new">New series</string>
+    <string name="series_names">One name per line</string>
+    <string name="series_names_hint">Red bag\nBlue bag\nBlack bag</string>
+    <string name="series_slot">Write [name] in a text, a line to say or a tip of the template: it becomes the name of each video.</string>
+    <string name="series_name">Name of the series</string>
+    <string name="series_to_film">%1$s, %2$s to film</string>
+    <string name="series_create_none">Create the videos</string>
+    <string name="series_film">Film what is left</string>
+    <string name="series_empty">This series has no video left.</string>
+    <string name="series_missed">The export did not work. Your sections are kept.</string>
+    <string name="series_waiting">Waiting to be exported</string>
+    <string name="template_keep_look">Keep the look</string>
+    <string name="template_keep_look_text">Transition, format, brand and music</string>
+    <plurals name="series_create">
+        <item quantity="one">Create %1$d video</item>
+        <item quantity="other">Create %1$d videos</item>
+    </plurals>
+    <plurals name="series_export">
+        <item quantity="one">Export %1$d video</item>
+        <item quantity="other">Export %1$d videos</item>
+    </plurals>
+    <plurals name="series_repeated">
+        <item quantity="one">%1$d repeated name, kept once</item>
+        <item quantity="other">%1$d repeated names, kept once</item>
+    </plurals>
+    <plurals name="series_beyond">
+        <item quantity="one">A series holds %1$d videos at most: %2$d name is left out</item>
+        <item quantity="other">A series holds %1$d videos at most: %2$d names are left out</item>
+    </plurals>
+    <plurals name="series_done">
+        <item quantity="one">%1$d of %2$d filmed</item>
+        <item quantity="other">%1$d of %2$d filmed</item>
+    </plurals>
 </resources>

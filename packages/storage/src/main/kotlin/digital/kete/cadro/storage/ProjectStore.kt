@@ -85,6 +85,13 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
         clean()
     }
 
+    /** An empty video from a template, dressed as it asks. A brand or a music erased since is simply left out. */
+    suspend fun start(template: Template, short: Boolean, language: String): Project {
+        val plain = template.start(short, language, now()).let { it.copy(sounds = it.sounds.filter { sound -> File(sound.file).exists() }) }
+        // The look of the brand as it is today; the shape asked by the template stays.
+        return brand(template.look?.brandId)?.let { plain.apply(Edit.SetBrand(it)).copy(format = plain.format) } ?: plain
+    }
+
     suspend fun save(template: Template) = rows.put(TemplateRow(template.id, now(), json.encodeToString(template)))
     suspend fun deleteTemplate(id: String) = rows.dropTemplate(id)
 
@@ -104,7 +111,8 @@ class ProjectStore private constructor(private val database: CadroDatabase, priv
         // A document that cannot be read may need any file: erase nothing.
         if (documents.any { it == null }) return@withContext 0L
         val logos = rows.allBrands().map { readBrand(it.document) ?: return@withContext 0L }.mapNotNull { it.dress.logo }
-        media.eraseExcept(documents.flatMap { it!!.files() }.toSet() + logos, now() - minAgeMs)
+        val musics = rows.allTemplates().map { row -> runCatching { json.decodeFromString<Template>(row.document) }.getOrNull() ?: return@withContext 0L }.mapNotNull { it.look?.music?.file }
+        media.eraseExcept(documents.flatMap { it!!.files() }.toSet() + logos + musics, now() - minAgeMs)
     }
 
     private suspend fun write(project: Project, previous: String?): Project {

@@ -22,7 +22,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import digital.kete.cadro.design.CadroTheme
 import digital.kete.cadro.design.palette
-import digital.kete.cadro.features.finish.ExportState
+import digital.kete.cadro.exports.ExportState
 import digital.kete.cadro.features.templates.templateIn
 import digital.kete.cadro.ui.LocalTools
 import java.io.IOException

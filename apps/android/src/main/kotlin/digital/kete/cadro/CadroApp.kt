@@ -10,7 +10,7 @@ import digital.kete.cadro.camera.leaning
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.filming.Projects
 import digital.kete.cadro.features.connect.Exchanges
-import digital.kete.cadro.features.finish.Exports
+import digital.kete.cadro.exports.Exports
 import digital.kete.cadro.link.Link
 import digital.kete.cadro.media.Exporter
 import digital.kete.cadro.media.Gallery

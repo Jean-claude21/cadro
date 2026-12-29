@@ -12,7 +12,7 @@ data class TemplateFile(val cadro: Int, val template: Template) {
         const val MOST_BYTES = 256 * 1024
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; prettyPrint = true }
 
-        fun write(template: Template): String = json.encodeToString(TemplateFile(VERSION, template))
+        fun write(template: Template): String = json.encodeToString(TemplateFile(VERSION, template.copy(look = template.look?.shared())))
 
         /** Null when this is not a template Cadro can trust. It always becomes a new one, belonging to the person. */
         fun read(text: String): Template? {
@@ -24,7 +24,7 @@ data class TemplateFile(val cadro: Int, val template: Template) {
             if (template.steps.any { it.seconds !in 1..60 || (it.shortSeconds ?: 1) !in 1..60 }) return null
             fun Words.safe(most: Int) = Words(fr.ifBlank { en }.take(most), en.ifBlank { fr }.take(most))
             return template.copy(
-                id = newId(), mine = true, name = template.name.safe(80),
+                id = newId(), mine = true, look = template.look?.shared(), name = template.name.safe(80),
                 steps = template.steps.map { it.copy(name = it.name.safe(60), tip = it.tip.safe(600), text = it.text.safe(160), script = it.script.safe(600), place = it.place.safe(40)) },
             )
         }

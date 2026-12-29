@@ -23,7 +23,7 @@ import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Template
-import digital.kete.cadro.features.finish.ExportState
+import digital.kete.cadro.exports.ExportState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

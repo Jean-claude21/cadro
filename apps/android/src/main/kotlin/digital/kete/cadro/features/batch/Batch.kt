@@ -47,10 +47,10 @@ import digital.kete.cadro.ui.short
 
 /** One session for several videos: choose them, see what comes, film. Coming back later starts from what is missing. */
 @Composable
-fun BatchPage(onBack: () -> Unit, onStart: (List<String>, BatchOrder) -> Unit) {
+fun BatchPage(series: String?, onBack: () -> Unit, onStart: (List<String>, BatchOrder) -> Unit) {
     val tools = LocalTools.current
     val projects = remember { tools.store.projects }.collectAsStateWithLifecycle(null).value ?: return
-    val open = projects.filter { project -> project.sections.any { it.take == null } }
+    val open = projects.filter { project -> (series == null || project.series?.id == series) && project.sections.any { it.take == null } }.let { list -> if (series == null) list else list.sortedBy { it.createdAt } }
     // Everything is taken at first: setting one aside is rarer than filming it.
     var aside by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var order by rememberSaveable { mutableStateOf(BatchOrder.PLACE) }

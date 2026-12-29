@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,7 +54,9 @@ import digital.kete.cadro.design.Slides
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.thumbOf
+import digital.kete.cadro.domain.Entry
 import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.entries
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.media.LoopingVideo
 import digital.kete.cadro.ui.LocalTools
@@ -64,7 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onText: () -> Unit, onIdeas: () -> Unit, onBrands: () -> Unit, onBatch: () -> Unit, onOpen: (String) -> Unit, onContinue: (String) -> Unit) {
+fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onText: () -> Unit, onIdeas: () -> Unit, onBrands: () -> Unit, onBatch: () -> Unit, onOpen: (String) -> Unit, onContinue: (String) -> Unit, onSeries: (String) -> Unit) {
     val tools = LocalTools.current
     val projects by remember { tools.store.projects }.collectAsStateWithLifecycle(null)
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -86,11 +89,11 @@ fun Home(onBlank: () -> Unit, onTemplates: () -> Unit, onText: () -> Unit, onIde
                 }
             }
         } else {
-            val best = list.firstOrNull { it.isComplete || it.export != null }
+            val best = list.firstOrNull { it.series == null && (it.isComplete || it.export != null) }
             LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp)) {
                 if (best != null) item(best.id) { Hero(best) { onOpen(best.id) } }
-                items(list.filter { it.id != best?.id }, { it.id }) { project ->
-                    Column(Modifier.animateItem()) { Row(project, onOpen, onContinue); Line() }
+                items(entries(list.filter { it.id != best?.id }), { it.id }) { entry ->
+                    Column(Modifier.animateItem()) { when (entry) { is Entry.One -> Row(entry.project, onOpen, onContinue); is Entry.Many -> Many(entry) { onSeries(entry.id) } }; Line() }
                 }
             }
             Action(stringResource(R.string.home_new), { asking = true }, Modifier.fillMaxWidth().padding(20.dp, 12.dp), Look.PRIMARY, Icon.Plus)
@@ -143,3 +146,11 @@ private fun Row(project: Project, onOpen: (String) -> Unit, onContinue: (String)
         if (project.isComplete || project.export != null) Glyph(Icon.Chevron, 18.dp)
     }
 }
+
+/** A whole series on one line. */
+@Composable
+private fun Many(entry: Entry.Many, onClick: () -> Unit) = Item(
+    entry.series.name, detail = pluralStringResource(R.plurals.series_done, entry.done, entry.done, entry.projects.size),
+    lead = { Picture(entry.projects.firstNotNullOfOrNull { it.filled.firstOrNull()?.take }?.let { thumbOf(it.shownFile) }, Modifier.size(52.dp, 66.dp).clip(Medium)) },
+    trail = { Glyph(Icon.Chevron, 18.dp) }, minHeight = 66.dp, onClick = onClick,
+)
