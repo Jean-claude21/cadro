@@ -65,7 +65,7 @@ fun BatchPage(onBack: () -> Unit, onStart: (List<String>, BatchOrder) -> Unit) {
                 val left = project.sections.count { it.take == null }
                 Item(
                     project.title, detail = pluralStringResource(R.plurals.batch_left, left, left),
-                    lead = { Picture(project.filled.firstOrNull()?.take?.let { thumbOf(it.file) }, Modifier.size(44.dp, 56.dp).clip(Medium)) },
+                    lead = { Picture(project.filled.firstOrNull()?.take?.let { thumbOf(it.shownFile) }, Modifier.size(44.dp, 56.dp).clip(Medium)) },
                     trail = { Toggle(project.id !in aside, project.title, { on -> aside = if (on) aside - project.id else aside + project.id }) },
                 )
                 Line()

@@ -20,10 +20,10 @@ class PlanTest {
     @Test fun momentsBecomeLengths() = assertEquals(listOf("Hook" to 3, "Problem" to 5, "Call to action" to 7), readPlan("[0:00-0:03] Hook\n0:03 - 0:08: Problem\n(0:08–0:15) Call to action").line())
 
     @Test fun aTableFromAnAssistant() {
-        val plan = readPlan("## Video plan\n\n| Name | Time | Tip | Text | Say |\n|---|---|---|---|---|\n| Intro | 4 s | Look at the lens | \"Three tips\" | Hello everyone |\n| Detail | 6 s | Get close | - | |")
+        val plan = readPlan("## Video plan\n\n| Name | Time | Tip | Text | Say |\n|---|---|---|---|---|\n| Intro | 4 s | Dress at the lens | \"Three tips\" | Hello everyone |\n| Detail | 6 s | Get close | - | |")
         assertEquals("Video plan", plan.title)
         assertEquals(listOf("Intro" to 4, "Detail" to 6), plan.line())
-        plan.sections[0].let { assertEquals("Look at the lens", it.tip); assertEquals("Three tips", it.text); assertEquals("Hello everyone", it.script) }
+        plan.sections[0].let { assertEquals("Dress at the lens", it.tip); assertEquals("Three tips", it.text); assertEquals("Hello everyone", it.script) }
         plan.sections[1].let { assertEquals("Get close", it.tip); assertEquals("", it.text) }
     }
 

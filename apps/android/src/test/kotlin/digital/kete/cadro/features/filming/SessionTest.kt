@@ -39,6 +39,8 @@ class SessionTest {
         var dropped = 0
         var running = 0
         var broken = false
+        /** How late the file is on the clock. */
+        var late = 0L
         override suspend fun start(): Shooting {
             if (broken) error("camera taken by another app")
             check(running == 0) { "two recordings at once" }
@@ -47,7 +49,7 @@ class SessionTest {
             val began = test.currentTime
             return object : Shooting {
                 override fun positionMs() = test.currentTime - began
-                override suspend fun stop(): Footage { val length = positionMs(); delay(300); running--; return Footage("take$number.mp4", length, true) }
+                override suspend fun stop(): Footage { val length = positionMs() - late; delay(300); running--; return Footage("take$number.mp4", length, true) }
                 override suspend fun drop() { running--; dropped++ }
             }
         }
@@ -182,6 +184,18 @@ class SessionTest {
         s.session.stop()
         s.pass(1_000)
         assertEquals(2_500.0, s.section(0).take!!.keptMs.toDouble(), 150.0)
+    }
+
+    @Test fun movingOnAtOnceKeepsTheWholeTime() = runTest {
+        val s = Set(this, plan)
+        s.camera.late = 200
+        s.session.open()
+        s.session.film()
+        while (s.stage !is Stage.Kept) s.pass(10)
+        s.session.next()
+        s.pass(1_000)
+        assertEquals(5_000L, s.section(0).take!!.keptMs)
+        assertEquals("c", s.session.state.value.sectionId)
     }
 
     @Test fun cancellingTheCountdownLeavesNothing() = runTest {

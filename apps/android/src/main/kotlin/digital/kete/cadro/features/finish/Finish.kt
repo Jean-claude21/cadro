@@ -68,18 +68,23 @@ import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.Type
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.design.thumbOf
+import digital.kete.cadro.domain.Control
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Part
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.SoundRole
 import digital.kete.cadro.domain.Template
 import digital.kete.cadro.domain.TextIssue
+import digital.kete.cadro.domain.Verdict
+import digital.kete.cadro.domain.controls
 import digital.kete.cadro.domain.of
 import digital.kete.cadro.domain.shownText
 import digital.kete.cadro.domain.textIssue
 import digital.kete.cadro.domain.varies
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
+import digital.kete.cadro.media.LogoOnVideo
 import digital.kete.cadro.media.TextOnVideo
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
@@ -99,6 +104,8 @@ interface FinishPaths {
     fun adjust(section: String)
     fun film()
     fun saveAsTemplate()
+    fun captions()
+    fun asks()
 }
 
 /** Export, from the choice to the share. The page follows the export, wherever it was started from. */
@@ -112,7 +119,7 @@ fun Finish(id: String, paths: FinishPaths) {
     val start = { withTexts: Boolean -> asked = true; tools.exports.start(project, withTexts, without.toSet()) }
     when (val now = state) {
         is ExportState.Running -> if (now.projectId == id) return Working(project, now)
-        is ExportState.Done -> if (now.projectId == id && now.export == project.export) return Ready(project, paths)
+        is ExportState.Done -> if (now.projectId == id && now.export.uri == project.export?.uri) return Ready(project, paths)
         is ExportState.Failed -> if (now.projectId == id && asked) return Stopped(project, now, paths) { start(now.withTexts) }
         ExportState.Idle -> Unit
     }
@@ -146,7 +153,7 @@ private fun Choose(whole: Project, busy: Boolean, paths: FinishPaths, without: L
             Column(Modifier.padding(top = 14.dp)) {
                 Item(stringResource(R.string.export_length), bold = false, minHeight = 48.dp, trail = { Figure(short(project.filledMs)) })
                 Line()
-                Item(stringResource(R.string.export_format), bold = false, minHeight = 48.dp, trail = { Figure(stringResource(R.string.export_size)) })
+                Item(stringResource(if (project.format == Format.VERTICAL) R.string.export_format else R.string.export_format_wide), bold = false, minHeight = 48.dp, trail = { Figure(stringResource(if (project.format == Format.VERTICAL) R.string.export_size else R.string.export_size_wide)) })
                 Line()
                 val heard = listOfNotNull(
                     stringResource(R.string.export_recorded).takeIf { project.filled.any { it.take!!.hasSound && !it.muted } },
@@ -155,6 +162,7 @@ private fun Choose(whole: Project, busy: Boolean, paths: FinishPaths, without: L
                 )
                 Item(stringResource(R.string.sound), bold = false, minHeight = 48.dp, onClick = paths::sound, trail = { Quiet(heard.joinToString(", ").ifEmpty { stringResource(R.string.sound_off) }) })
             }
+            Controls(whole, without, texts, paths)
             Review(whole, texts, paths)
         }
         Foot {
@@ -180,7 +188,35 @@ private fun Option(on: Boolean, label: String, modifier: Modifier, onPick: () ->
 @Composable
 private fun Preview(project: Project, text: String, height: Int = 170) {
     val section = project.filled.firstOrNull { it.shownText.isNotEmpty() } ?: project.filled.first()
-    Frame(section.take?.let { thumbOf(it.file) }, height.dp) { if (text.isNotEmpty()) TextOnVideo(text, section.textStyle ?: project.textStyle, section.textPosition) }
+    Frame(section.take?.let { thumbOf(it.shownFile) }, height.dp, format = project.format) { if (text.isNotEmpty()) TextOnVideo(text, section.textStyle ?: project.textStyle, section.textPosition, dress = project.dress); LogoOnVideo(project.dress) }
+}
+
+/** The video against what was asked for. It never blocks. */
+@Composable
+private fun Controls(whole: Project, without: List<String>, texts: Boolean, paths: FinishPaths) {
+    // Every version leaves: the worst one counts.
+    val controls = remember(whole, without, texts) {
+        val versions = (if (whole.varies) whole.versions(without.toSet()).map { it.project } else listOf(whole.version())).map { it.copy(showTexts = texts).controls() }
+        versions.firstOrNull().orEmpty().indices.map { i -> versions.map { it[i] }.maxBy { listOf(Verdict.GOOD, Verdict.UNSURE, Verdict.WRONG).indexOf(it.verdict) } }
+    }
+    if (controls.isEmpty()) return
+    Heading(stringResource(R.string.control))
+    controls.forEachIndexed { i, control ->
+        if (i > 0) Line()
+        val good = control.verdict == Verdict.GOOD
+        val lead: @Composable () -> Unit = { Glyph(if (good) Icon.Check else if (control.verdict == Verdict.WRONG) Icon.Alert else Icon.Eye, 22.dp) }
+        when (control) {
+            is Control.Length -> Item(
+                stringResource(if (good) R.string.control_length_good else if (control.lengthMs > (control.maxSeconds ?: Int.MAX_VALUE) * SECOND) R.string.control_length_over else R.string.control_length_under), bold = false, lead = lead,
+                detail = stringResource(R.string.control_length, short(control.lengthMs), control.maxSeconds?.let { most -> control.minSeconds?.let { stringResource(R.string.brief_between, it, most) } ?: stringResource(R.string.brief_most, most) }.orEmpty()), onClick = if (good) null else paths::film,
+            )
+            is Control.Sentence -> Item(
+                control.text, bold = false, lead = lead, detail = stringResource(when (control.verdict) { Verdict.GOOD -> R.string.control_said; Verdict.WRONG -> R.string.control_unsaid; Verdict.UNSURE -> R.string.control_unsure }),
+                onClick = if (good) null else paths::captions,
+            )
+            is Control.Asks -> Item(if (good) stringResource(R.string.control_asks_good) else pluralStringResource(R.plurals.control_asks, control.left, control.left), bold = false, lead = lead, onClick = paths::asks)
+        }
+    }
 }
 
 /** What deserves a look. It never blocks. */
@@ -245,7 +281,7 @@ private fun Ready(project: Project, paths: FinishPaths) {
     }
 }
 
-private fun Context.open(uri: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri.toUri(), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }
+internal fun Context.open(uri: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri.toUri(), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }
 
 private fun Context.share(uris: List<String>) {
     val all = uris.map { it.toUri() }

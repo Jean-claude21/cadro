@@ -3,10 +3,10 @@ package digital.kete.cadro.design
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
 import java.io.File
 import kotlin.math.max
@@ -84,11 +85,11 @@ fun Wave(levels: List<Float>, modifier: Modifier = Modifier, bars: Int = 72, col
 
 /** A picture filling a vertical frame, moved with one finger and enlarged with two. Same rule as the export. */
 @Composable
-fun Crop(file: File?, framing: Framing, onChange: (Framing) -> Unit, onDone: () -> Unit, label: String, height: Dp, modifier: Modifier = Modifier) {
+fun Crop(file: File?, framing: Framing, onChange: (Framing) -> Unit, onDone: () -> Unit, label: String, height: Dp, modifier: Modifier = Modifier, format: Format = Format.VERTICAL) {
     val now by rememberUpdatedState(framing)
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
-    BoxWithConstraints(modifier.width(height * 9 / 16).height(height).clip(Medium).background(Color(0xFF111111)).semantics { contentDescription = label }) {
+    BoxWithConstraints(modifier.framed(format, height).clip(Medium).background(Color(0xFF111111)).semantics { contentDescription = label }) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val size = pictureSize(file) ?: return@BoxWithConstraints Box(Modifier.fillMaxSize().background(palette.soft))

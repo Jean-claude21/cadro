@@ -23,3 +23,7 @@
 | D-017 | Bibliothèque | Les plans sont ceux des vidéos existantes ; un fichier reste tant qu'une vidéo s'en sert | Pris en autonomie |
 | D-018 | Coupe des silences | Proposée avec le temps gagné, jamais appliquée seule ; les moments retirés sont notés, le fichier ne change pas | Pris en autonomie |
 | D-019 | Lecture d'un plan | Des règles sur le téléphone, sans intelligence artificielle ; ce qui n'est pas compris reste dans le conseil | Pris en autonomie |
+| D-020 | Transitions | Un effet au bord de chaque plan, sans chevauchement : durée, son et sous-titres ne bougent pas | Pris en autonomie |
+| D-021 | Marques | L'habillage est copié dans la vidéo ; effacer une marque n'efface aucune vidéo | Pris en autonomie |
+| D-022 | Arrière-plan | Un nouveau fichier à côté de l'original, fait sur le téléphone, seulement sur demande | Pris en autonomie |
+| D-023 | Contrôle | Il compare et prévient ; il ne bloque jamais un export | Pris en autonomie |

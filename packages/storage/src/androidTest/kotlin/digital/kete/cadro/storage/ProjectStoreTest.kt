@@ -2,6 +2,8 @@ package digital.kete.cadro.storage
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import digital.kete.cadro.domain.Brand
+import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Idea
 import digital.kete.cadro.domain.Project
@@ -9,6 +11,7 @@ import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.Template
+import digital.kete.cadro.domain.apply
 import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -58,7 +61,25 @@ class ProjectStoreTest {
             opened.save(idea); assertEquals(listOf(idea), opened.ideas.first())
             opened.save(idea.copy(text = "Else")); assertEquals("Else", opened.ideas.first().single().text)
             opened.deleteIdea(idea.id); assertTrue(opened.ideas.first().isEmpty())
+            opened.save(Brand(id = "b", name = "Aqua")); assertEquals("Aqua", opened.brand("b")!!.name)
         } finally { opened.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun aBrandLeadsItsVideosAndLeavesThemWhole() = runBlocking {
+        val brand = Brand(id = "b", name = "Aqua", dress = Dress(tint = 0x1C4ED8))
+        store.save(brand)
+        val id = store.add(Project(title = "A", createdAt = 0).apply(Edit.SetBrand(brand))).id
+        val other = store.add(Project(title = "B", createdAt = 0)).id
+        val logo = media.create("png").apply { writeText("logo"); setLastModified(0) }
+        store.save(brand.copy(dress = brand.dress.copy(logo = logo.path)))
+        assertEquals(logo.path, store.get(id)!!.dress.logo); assertNull(store.get(other)!!.dress.logo)
+        val lost = media.create("mp4").apply { writeText("lost"); setLastModified(0) }
+        store.clean(0)
+        assertTrue("the logo stays, what nobody uses goes", logo.exists() && !lost.exists())
+        store.deleteBrand("b"); store.clean(0)
+        assertTrue("still used by the video", logo.exists())
+        assertNull(store.brand("b")); assertNull(store.get(id)!!.brandId); assertEquals(0x1C4ED8, store.get(id)!!.dress.tint)
+        store.delete(id); store.clean(0); assertTrue(!logo.exists())
     }
 
     @Test fun quickEditsAreAllKept() = runBlocking {

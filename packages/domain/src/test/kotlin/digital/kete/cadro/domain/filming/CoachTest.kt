@@ -55,4 +55,14 @@ class CoachTest {
         assertEquals(false, looksAway(List(3) { 0f to 0f } + List(3) { 40f to 0f }, 6))
         assertEquals(true, looksAway(List(1) { 0f to 0f } + List(4) { 40f to 0f }, 6))
     }
+
+    @Test fun aLyingPhoneSeesAnUprightFaceToo() {
+        assertEquals(Face(.25f, .1f, .5f, .4f), upright(400f, 90f, 800f, 360f, 1600f, 900f, 0))
+        assertEquals(Face(.5f, .6f, .75f, .9f), upright(400f, 90f, 800f, 360f, 1600f, 900f, 180))
+    }
+
+    @Test fun aLyingPhoneIsNotLeaning() {
+        assertEquals(0f, leanOf(-90f, 1)!!, .01f); assertEquals(0f, leanOf(90f, 3)!!, .01f); assertEquals(8f, leanOf(-82f, 1)!!, .01f)
+        assertEquals(-5f, leanOf(-5f, 0)!!, .01f); assertNull(leanOf(null, 1))
+    }
 }

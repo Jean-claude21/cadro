@@ -18,6 +18,6 @@ import digital.kete.cadro.media.ProjectPlayer
 @Composable
 fun Playing(player: ProjectPlayer, timeline: Timeline, modifier: Modifier = Modifier, inPage: Boolean = false) = ProjectPicture(player, modifier, inPage) {
     Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
-        timeline.shotAt(player.positionMs)?.let { Picture(thumbOf(it.take.file), Modifier.aspectRatio(9 / 16f)) }
+        timeline.shotAt(player.positionMs)?.let { Picture(thumbOf(it.take.shownFile), Modifier.aspectRatio(timeline.format.width / timeline.format.height.toFloat())) }
     }
 }

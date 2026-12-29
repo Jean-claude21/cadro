@@ -5,11 +5,12 @@ import android.media.ToneGenerator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import digital.kete.cadro.Tools
-import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Project
+import digital.kete.cadro.domain.SECOND
 import digital.kete.cadro.domain.Take
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.filming.Sight
+import digital.kete.cadro.domain.filming.leanOf
 import digital.kete.cadro.domain.voice.Command
 import digital.kete.cadro.voice.Listening
 import kotlinx.coroutines.Job
@@ -18,9 +19,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class Hearing { STARTING, ON, OFF, NOISE, FAILED }
@@ -64,7 +65,7 @@ class FilmingModel(private val tools: Tools, val projectId: String, section: Str
             _guide.value = guideOf(settings)
             _asked.value = settings.guideAsked
             launch { tools.settings.settings.collect { _guide.value = guideOf(it); _asked.value = it.guideAsked } }
-            launch { tools.leaning().collect { tilt.value = it } }
+            launch { tools.leaning().collect { tilt.value = leanOf(it, camera.turned) } }
             tools.settings.change { it.copy(filming = "") }
             listen()
             launch { tools.voice.state.collect { state -> _around.update { it.copy(hearing = if (!wanted) Hearing.OFF else when (state) { Listening.ON -> Hearing.ON; Listening.FAILED -> Hearing.FAILED; else -> Hearing.STARTING }) } } }

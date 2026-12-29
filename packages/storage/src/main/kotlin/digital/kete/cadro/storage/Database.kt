@@ -21,6 +21,9 @@ internal data class TemplateRow(@PrimaryKey val id: String, val createdAt: Long,
 @Entity(tableName = "ideas")
 internal data class IdeaRow(@PrimaryKey val id: String, val createdAt: Long, val text: String)
 
+@Entity(tableName = "brands")
+internal data class BrandRow(@PrimaryKey val id: String, val createdAt: Long, val document: String)
+
 @Dao
 internal interface Documents {
     @Query("SELECT * FROM projects ORDER BY updatedAt DESC") fun projects(): Flow<List<ProjectRow>>
@@ -35,9 +38,14 @@ internal interface Documents {
     @Query("SELECT * FROM ideas ORDER BY createdAt DESC") fun ideas(): Flow<List<IdeaRow>>
     @Upsert suspend fun put(row: IdeaRow)
     @Query("DELETE FROM ideas WHERE id = :id") suspend fun dropIdea(id: String)
+    @Query("SELECT * FROM brands ORDER BY createdAt DESC") fun brands(): Flow<List<BrandRow>>
+    @Query("SELECT * FROM brands") suspend fun allBrands(): List<BrandRow>
+    @Query("SELECT * FROM brands WHERE id = :id") suspend fun brand(id: String): BrandRow?
+    @Upsert suspend fun put(row: BrandRow)
+    @Query("DELETE FROM brands WHERE id = :id") suspend fun dropBrand(id: String)
 }
 
-@Database(entities = [ProjectRow::class, TemplateRow::class, IdeaRow::class], version = 2)
+@Database(entities = [ProjectRow::class, TemplateRow::class, IdeaRow::class, BrandRow::class], version = 3)
 internal abstract class CadroDatabase : RoomDatabase() {
     abstract fun documents(): Documents
 }
@@ -45,4 +53,9 @@ internal abstract class CadroDatabase : RoomDatabase() {
 /** Ideas came with the second version. */
 internal val IDEAS = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("CREATE TABLE IF NOT EXISTS `ideas` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`id`))")
+}
+
+/** Brands came with the third version. */
+internal val BRANDS = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("CREATE TABLE IF NOT EXISTS `brands` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `document` TEXT NOT NULL, PRIMARY KEY(`id`))")
 }

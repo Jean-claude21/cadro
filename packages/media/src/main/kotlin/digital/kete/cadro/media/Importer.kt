@@ -37,6 +37,20 @@ class Importer(private val context: Context, private val newFile: (String) -> Fi
         }
     }
 
+    /** A logo keeps what is transparent. */
+    suspend fun logo(uri: Uri): String? = withContext(Dispatchers.IO) { attempt(uri) { plain(uri, 640, "png", Bitmap.CompressFormat.PNG) } }
+
+    /** A picture to put behind somebody. */
+    suspend fun place(uri: Uri): File? = withContext(Dispatchers.IO) { attempt(uri) { plain(uri, 1_920, "jpg", Bitmap.CompressFormat.JPEG)?.let(::File) } }
+
+    private fun plain(uri: Uri, side: Int, extension: String, format: Bitmap.CompressFormat): String? {
+        val picture = decode(uri) ?: return null
+        val scale = minOf(1f, side / max(picture.width, picture.height).toFloat())
+        val file = newFile(extension)
+        file.outputStream().use { Bitmap.createScaledBitmap(picture, (picture.width * scale).toInt().coerceAtLeast(1), (picture.height * scale).toInt().coerceAtLeast(1), true).compress(format, 92, it) }
+        return file.path
+    }
+
     private suspend fun <T> attempt(uri: Uri, how: suspend () -> T?): T? = try { how() } catch (e: Exception) { Log.w("CadroMedia", "cannot import $uri", e); null }
 
     private suspend fun video(uri: Uri): Take? {

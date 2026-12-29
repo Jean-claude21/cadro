@@ -103,7 +103,7 @@ class ProjectPlayer internal constructor(private val context: Context, private v
         broken = false
         ready = false
         if (timeline.shots.isEmpty()) return player.stop()
-        player.setComposition(Montage(context, upright).compose(timeline, Montage.SCREEN), positionMs)
+        player.setComposition(Montage(context, upright).compose(timeline, Montage.screen(timeline.format)), positionMs)
         player.prepare()
         if (wanted) player.play()
     }

@@ -84,10 +84,10 @@ class SpeakTest {
         val words = List(15) { "word$it" }.joinToString(" ")
         app.start(settings = { it.copy(countdown = 3) }) { add(Project(title = "Say", createdAt = 1, sections = listOf(Section(id = "a", name = "Speech", plannedMs = 3 * SECOND, script = words)))) }
         app.tap("Say")
-        app.compose.onAllNodes(hasText("Speech") and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText("Speech") and hasClickAction())
         app.tap(app.text(R.string.script_fit, app.text(R.string.seconds_short, "6")))
         app.compose.waitUntil(5_000) { only().sections[0].plannedMs == 6 * SECOND }
-        app.shot("section"); app.device.pressBack()
+        app.shot("section"); app.pressBack()
         app.tap(R.string.video_film); app.see(R.string.film_touch_here, 25); app.see(words); app.shot("ready")
         app.tap(R.string.film_touch_here); app.see(R.string.film_recording, 15); Thread.sleep(2_500); app.see(words); app.shot("filming")
         app.see(R.string.film_kept, 20)

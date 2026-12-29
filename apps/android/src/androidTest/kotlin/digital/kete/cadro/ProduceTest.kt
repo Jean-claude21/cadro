@@ -39,8 +39,8 @@ class ProduceTest {
         app.start { add(Project(title = "Many", createdAt = 1, sections = listOf(full("S1", Color.RED, Part.START), full("S2", Color.GREEN, Part.START), full("Core", Color.GRAY), full("E1", Color.BLUE, Part.END), full("E2", Color.YELLOW, Part.END)))) }
         app.tap("Many")
         app.see(app.app.resources.getQuantityString(R.plurals.versions, 4, 4)); app.shot("video")
-        app.compose.onAllNodes(hasText("S1") and hasClickAction()).onFirst().performClick()
-        app.see(R.string.section_part); app.shot("section"); app.device.pressBack()
+        app.tapFirst(hasText("S1") and hasClickAction())
+        app.see(R.string.section_part); app.shot("section"); app.pressBack()
         app.tapIcon(R.string.video_play); app.see(app.text(R.string.version_n, 1, 4)); app.tapIcon(R.string.version_next); app.see(app.text(R.string.version_n, 2, 4)); app.shot("play"); app.tapIcon(R.string.close)
         app.tapIcon(R.string.video_export); app.see(R.string.part_ends); app.shot("export")
         app.tap(app.app.resources.getQuantityString(R.plurals.export_versions, 4, 4))
@@ -63,7 +63,7 @@ class ProduceTest {
             app.see(app.text(R.string.film_progress, n + 1, 3), 25); app.see(R.string.film_touch_here, 25)
             if (n == 0) app.shot("filming")
             app.tap(R.string.film_touch_here); app.see(R.string.film_kept, 30)
-            app.compose.onAllNodesWithText(app.text(R.string.film_next)).onFirst().performClick()
+            app.tapFirst(hasText(app.text(R.string.film_next)))
         }
         app.see(R.string.batch_none, 25)
         app.projects().forEach { project -> assertTrue(project.title, project.isComplete); assertEquals(project.sections.size, project.sections.sumOf { it.takes.size }) }
@@ -75,7 +75,7 @@ class ProduceTest {
             add(Project(id = "to", title = "Target", createdAt = 2, sections = listOf(empty("Place", ""))))
         }
         app.tap("Target")
-        app.compose.onAllNodes(hasText("Place") and hasClickAction()).onFirst().performClick()
+        app.tapFirst(hasText("Place") and hasClickAction())
         app.tap(R.string.library); app.tap(R.string.library_pictures); app.see("Shot"); app.tap("Shot"); app.shot("library"); app.tap(R.string.library_use)
         app.compose.waitUntil(5_000) { app.projects().first { it.id == "to" }.isComplete }
         val take = app.projects().first { it.id == "to" }.sections[0].take!!

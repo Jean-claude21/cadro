@@ -48,7 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The phone's camera through CameraX: a preview, and one recording at a time in vertical full HD when possible. */
+/** The phone's camera through CameraX: a preview, and one recording at a time in full HD when possible. */
 class PhoneCamera(private val context: Context, private val newFile: () -> File) : Shooter {
     private val _preview = MutableStateFlow<SurfaceRequest?>(null)
     internal val preview: StateFlow<SurfaceRequest?> = _preview
@@ -66,6 +66,13 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
     var canFlip = false
         private set
 
+    /** How the screen is turned, as [Surface] counts it. The next recording stands the way the screen does. */
+    var turned = Surface.ROTATION_0
+        set(value) {
+            field = value
+            bound.forEach { if (it is Preview) it.targetRotation = value else if (it is VideoCapture<*>) it.targetRotation = value }
+        }
+
     /** Starts the picture. Returns false when no camera answers. */
     suspend fun open(owner: LifecycleOwner, front: Boolean = this.front): Boolean = try {
         val cameras = ProcessCameraProvider.awaitInstance(context).also { provider = it }
@@ -76,10 +83,10 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
         val recorder = Recorder.Builder()
             .setQualitySelector(QualitySelector.fromOrderedList(listOf(Quality.FHD, Quality.HD, Quality.SD), FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)))
             .build()
-        val capture = VideoCapture.Builder(recorder).setTargetRotation(Surface.ROTATION_0).setTargetFrameRate(Range(30, 30)).build()
+        val capture = VideoCapture.Builder(recorder).setTargetRotation(turned).setTargetFrameRate(Range(30, 30)).build()
         val selector = if (this.front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
         _seen.value = Sight()
-        val preview = Preview.Builder().setTargetRotation(Surface.ROTATION_0).also { watch(it, cameras, selector) }.build().apply { setSurfaceProvider { _preview.value = it } }
+        val preview = Preview.Builder().setTargetRotation(turned).also { watch(it, cameras, selector) }.build().apply { setSurfaceProvider { _preview.value = it } }
         cameras.unbindAll()
         cameras.bindToLifecycle(owner, selector, preview, capture)
         bound = arrayOf(preview, capture)
@@ -116,7 +123,7 @@ class PhoneCamera(private val context: Context, private val newFile: () -> File)
         val y = used?.top ?: 0
         return upright(
             (nearest.left - x).toFloat(), (nearest.top - y).toFloat(), (nearest.right - x).toFloat(), (nearest.bottom - y).toFloat(),
-            (used?.width() ?: width).toFloat(), (used?.height() ?: height).toFloat(), rotation,
+            (used?.width() ?: width).toFloat(), (used?.height() ?: height).toFloat(), if (front) (rotation + turned * 90) % 360 else (rotation - turned * 90 + 360) % 360,
         )
     }
 

@@ -98,7 +98,7 @@ fun Action(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, lo
 fun TopLine(title: String, onBack: (() -> Unit)? = null, backLabel: String = "", backIcon: Icon = Icon.Back, right: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconAction(backIcon, backLabel, onBack) else Spacer(Modifier.width(6.dp))
-        Text(title, Modifier.weight(1f).padding(horizontal = 6.dp).semantics { heading() }, style = if (onBack != null) Type.title else Type.page, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f).padding(horizontal = 6.dp).semantics { heading() }, style = if (onBack != null) Type.title else Type.page, maxLines = 2, overflow = TextOverflow.Ellipsis)
         right()
     }
 }

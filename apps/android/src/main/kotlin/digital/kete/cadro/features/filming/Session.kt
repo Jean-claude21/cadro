@@ -278,6 +278,8 @@ class Session(
     private suspend fun settle() = withContext(NonCancellable) { ending.withLock {
         val done = shot ?: return@withContext
         shot = null
+        // The file is written a little after the clock: stopped at once, it would miss the last pictures of the take.
+        delay((done.from + done.kept + TAIL - done.shooting.positionMs()).coerceIn(0, TAIL))
         val footage = done.shooting.stop()
         phone.mark(null)
         if (footage == null || footage.lengthMs - done.from < SHORTEST) return@withContext
@@ -313,6 +315,8 @@ class Session(
         /** After the planned time the camera goes on this long, so that "continue" loses nothing. */
         const val RESERVE = 6 * SECOND
         const val TICK = 100L
+        /** What is filmed past the end of a take, at least. */
+        const val TAIL = 300L
         private const val WORD_MS = 1_300L
         private const val SHORTEST = 300L
         /** About one minute of video, with some margin for the export. */
