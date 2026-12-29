@@ -156,7 +156,7 @@ class ConnectTest {
 
     @Test fun titleAndDescriptionAreReadCorrectedAndCopied() {
         app.start { add(Project(title = "My garden", createdAt = 1, sections = listOf(Section(name = "Open")))) }
-        val me = person("writer"); link(me); app.see(R.string.account_done, 20); app.pressBack()
+        val me = person("writer"); link(me); app.see(R.string.account_done, 20); app.tapIcon(R.string.back)
         val id = app.projects().single().id
         Assistant(me, "Helper").use("write_post", """{"id":"$id","title":"A garden in one minute","description":"What grows, and when."}""")
         exchange()
