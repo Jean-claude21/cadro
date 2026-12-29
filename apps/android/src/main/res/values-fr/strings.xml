@@ -808,4 +808,17 @@
         <item quantity="one">%1$d fichier dans ta galerie</item>
         <item quantity="other">%1$d fichiers dans ta galerie</item>
     </plurals>
+    <string name="captions_line_whole">Ligne</string>
+    <string name="captions_word">Mot par mot</string>
+    <string name="captions_reveal">Apparition</string>
+    <string name="captions_line_text">Toute la ligne se montre d’un coup.</string>
+    <string name="captions_word_text">Le mot que tu dis ressort.</string>
+    <string name="captions_reveal_text">Les mots arrivent quand tu les dis.</string>
+    <string name="cover">Image de couverture</string>
+    <string name="cover_text">Un moment de la vidéo, avec un titre</string>
+    <string name="cover_moment">Le moment choisi</string>
+    <string name="cover_title">Titre sur l’image</string>
+    <string name="cover_save">Enregistrer l’image</string>
+    <string name="cover_saved">L’image est dans ta galerie. Choisis-la comme couverture quand tu publies.</string>
+    <string name="cover_failed">L’image n’a pas pu être enregistrée.</string>
 </resources>

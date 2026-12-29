@@ -9,7 +9,9 @@ import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import digital.kete.cadro.domain.Backdrop
 import digital.kete.cadro.domain.Caption
+import digital.kete.cadro.domain.CaptionMotion
 import digital.kete.cadro.domain.Corner
+import digital.kete.cadro.domain.Cover
 import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
@@ -37,6 +39,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -330,6 +333,28 @@ class MontageTest {
             assertTrue("around ${length(file)}", abs(length(file) - 4_000) < 300)
             assertTrue("heard after", loudness(file, 2_200, 2_800) > .1f); assertTrue("then quiet", loudness(file, 3_300, 3_800) < .05f)
         }
+    }
+
+    @Test fun captionsFollowTheVoiceAndTheCoverIsWhatTheVideoShows() {
+        val clip = export(project(shown(picture(1080, 1920), 2_000)))
+        fun said(motion: CaptionMotion): List<Int> {
+            val section = filmed(clip, 2_000, 0, 2_000).let { one -> one.copy(takes = one.takes.map { it.copy(captions = listOf(Caption(0, 2_000, "MMMM WWWW", listOf(0, 1_000)))) }) }
+            val file = export(project(section).copy(captionMotion = motion))
+            // White points of the caption, early and late.
+            return listOf(500L, 1_500L).map { at -> frame(file, at).let { b -> var n = 0; for (x in 0 until b.width step 3) for (y in b.height * 7 / 10 until b.height * 9 / 10 step 3) if (b.getPixel(x, y).let { Color.red(it) > 215 && Color.green(it) > 215 && Color.blue(it) > 215 }) n++; n } }
+        }
+        val (whole, same) = said(CaptionMotion.LINE)
+        val (first, both) = said(CaptionMotion.REVEAL)
+        val (one, other) = said(CaptionMotion.WORD)
+        assertTrue("$whole $same", whole > 50 && abs(whole - same) < whole / 5)
+        assertTrue("$first $both of $whole", first < whole * 3 / 4 && both > whole * 4 / 5)
+        assertTrue("$one $other of $whole", one < whole * 3 / 4 && other < whole * 3 / 4)
+        val video = project(filmed(clip, 2_000, 0, 2_000))
+        val covers = Covers(InstrumentationRegistry.getInstrumentation().targetContext)
+        val bare = runBlocking { covers.draw(video, Cover(1_000))!! }
+        assertEquals(1080 to 1920, bare.width to bare.height)
+        like(Color.RED, bare.at(.1f, .6f))
+        assertFalse(runBlocking { covers.draw(video, Cover(1_000, "MMMM"))!! }.sameAs(bare))
     }
 
     @Test fun aStillPictureComesFromTheVideo() {

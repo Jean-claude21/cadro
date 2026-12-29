@@ -10,9 +10,9 @@ import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.SpeedParameters
-import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.GainProcessor
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
@@ -26,10 +26,11 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import com.google.common.collect.ImmutableList
 import digital.kete.cadro.domain.Caption
+import digital.kete.cadro.domain.CaptionMotion
+import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Format
 import digital.kete.cadro.domain.Framing
 import digital.kete.cadro.domain.Layer
-import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.Shot
 import digital.kete.cadro.domain.TakeKind
 import digital.kete.cadro.domain.TextPosition
@@ -72,7 +73,7 @@ internal class Montage(context: Context, private val upright: Upright, private v
             if (shot.arrives.kind.lights || shot.leaves.kind.lights) add(Lit(shot))
             if (before != null && shot.arrives.kind.mixes) add(Mixed(shot, before, size, stills))
             if (shot.text.isNotEmpty() || timeline.dress.logo != null) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Words(shot, timeline.dress, size))))
-            if (shot.captions.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Said(shot, timeline.captionPlace(shot), timeline.dress, size))))
+            if (shot.captions.isNotEmpty()) add(OverlayEffect(ImmutableList.of<TextureOverlay>(Said(shot, timeline.captionPlace(shot), timeline.dress, size, timeline.captionMotion))))
         }
         return EditedMediaItem.Builder(media)
             .setDurationUs((if (picture) shot.lengthMs else take.lengthMs) * 1_000)
@@ -128,14 +129,15 @@ internal class Montage(context: Context, private val upright: Upright, private v
     }
 
     /** What is said, line after line. Times given by the player are those of the whole video. */
-    private inner class Said(private val shot: Shot, private val place: TextPosition, private val dress: Dress, private val size: Size) : BitmapOverlay() {
+    private inner class Said(private val shot: Shot, private val place: TextPosition, private val dress: Dress, private val size: Size, private val motion: CaptionMotion) : BitmapOverlay() {
         private var picture: Bitmap? = null
-        private var drawn: Caption? = null
+        private var drawn: Pair<Caption, Int?>? = null
         private var empty: Bitmap? = null
         override fun getBitmap(presentationTimeUs: Long): Bitmap {
             val at = presentationTimeUs / 1_000 - shot.atMs
             val line = shot.captions.lastOrNull { at >= it.fromMs && at < it.toMs } ?: return empty ?: blank().also { empty = it }
-            if (line != drawn) { picture = blank().also { painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), line.text, shot.style, place, CAPTION, dress) }; drawn = line }
+            val now = line to if (motion == CaptionMotion.LINE) null else line.wordAt(at)
+            if (now != drawn) { picture = blank().also { painter.draw(Canvas(it), size.width.toFloat(), size.height.toFloat(), line.text, shot.style, place, CAPTION, dress, now.second, motion) }; drawn = now }
             return picture!!
         }
         private fun blank() = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)

@@ -12,7 +12,7 @@ data class Words(val fr: String = "", val en: String = "") {
 
 /** How the videos of a template look. [brandId] and [music] belong to this phone: they never travel. */
 @Serializable
-data class Dressing(val transition: Transition = Transition.CUT, val format: Format = Format.VERTICAL, val tint: Int? = null, val brandId: String? = null, val music: Sound? = null, val pace: Pace = Pace()) {
+data class Dressing(val transition: Transition = Transition.CUT, val format: Format = Format.VERTICAL, val tint: Int? = null, val brandId: String? = null, val music: Sound? = null, val pace: Pace = Pace(), val captionMotion: CaptionMotion = CaptionMotion.LINE) {
     /** What another phone can use. */
     fun shared() = copy(brandId = null, music = null)
 }
@@ -33,6 +33,7 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
         textStyle = textStyle,
         transition = look?.transition ?: Transition.CUT,
         pace = look?.pace ?: Pace(),
+        captionMotion = look?.captionMotion ?: CaptionMotion.LINE,
         format = look?.format ?: Format.VERTICAL,
         dress = Dress(tint = look?.tint),
         sounds = listOfNotNull(look?.music?.copy(id = newId())),
@@ -67,7 +68,7 @@ data class Template(val id: String, val name: Words, val steps: List<Step>, val 
             name = Words.same(name),
             mine = true,
             textStyle = project.textStyle,
-            look = if (keepLook) Dressing(project.transition, project.format, project.dress.tint, project.brandId, project.sounds.find { it.role == SoundRole.MUSIC }, project.pace) else null,
+            look = if (keepLook) Dressing(project.transition, project.format, project.dress.tint, project.brandId, project.sounds.find { it.role == SoundRole.MUSIC }, project.pace, project.captionMotion) else null,
             steps = project.sections.map {
                 Step(
                     name = Words.same(it.name),

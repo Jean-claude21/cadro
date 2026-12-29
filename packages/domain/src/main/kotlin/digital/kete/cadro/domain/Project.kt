@@ -22,6 +22,7 @@ data class Project(
     /** Lowers the recorded sound while the narration speaks. */
     val lowerUnderVoice: Boolean = true,
     val showCaptions: Boolean = true,
+    val captionMotion: CaptionMotion = CaptionMotion.LINE,
     val format: Format = Format.VERTICAL,
     val transition: Transition = Transition.CUT,
     val pace: Pace = Pace(),
@@ -35,6 +36,7 @@ data class Project(
     val brief: Brief? = null,
     /** Title and description, ready to be copied where the video is published. */
     val post: Post? = null,
+    val cover: Cover? = null,
     val news: News? = null,
     /** The videos prepared together with this one. */
     val series: Series? = null,
@@ -137,6 +139,10 @@ data class Take(
 /** A picture taken from the video at [atMs] in its file, kept on screen for [ms]. */
 @Serializable
 data class Hold(val file: String, val atMs: Long, val ms: Long)
+
+/** The picture that stands for the video where it is published: the one at [atMs], with a title or not. */
+@Serializable
+data class Cover(val atMs: Long = 0, val text: String = "", val position: TextPosition = TextPosition.BOTTOM)
 
 /** A moment inside a file or a video. */
 @Serializable

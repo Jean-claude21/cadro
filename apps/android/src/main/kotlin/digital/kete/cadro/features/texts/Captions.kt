@@ -43,6 +43,7 @@ import digital.kete.cadro.design.Toggle
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.palette
 import digital.kete.cadro.domain.Caption
+import digital.kete.cadro.domain.CaptionMotion
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Project
 import digital.kete.cadro.domain.SoundRole
@@ -116,6 +117,10 @@ fun CaptionsPage(id: String, onBack: () -> Unit, onPlay: () -> Unit) {
         } else LazyColumn(Modifier.weight(1f).padding(horizontal = 20.dp)) {
             item {
                 stringResource(R.string.captions_show).let { label -> Item(label, detail = stringResource(R.string.captions_show_text), trail = { Toggle(project.showCaptions, label, { tools.edit(id, Edit.ShowCaptions(it)) }) }) }
+                if (project.showCaptions) {
+                    Choice(listOf(CaptionMotion.LINE to stringResource(R.string.captions_line_whole), CaptionMotion.WORD to stringResource(R.string.captions_word), CaptionMotion.REVEAL to stringResource(R.string.captions_reveal)), project.captionMotion, { tools.edit(id, Edit.MoveCaptions(it)) })
+                    Quiet(stringResource(when (project.captionMotion) { CaptionMotion.LINE -> R.string.captions_line_text; CaptionMotion.WORD -> R.string.captions_word_text; CaptionMotion.REVEAL -> R.string.captions_reveal_text }), Modifier.padding(top = 6.dp))
+                }
             }
             parts.forEach { part ->
                 item(part.id) { Heading(part.name); if (part.lines?.isEmpty() == true) Quiet(stringResource(R.string.captions_silent)) }

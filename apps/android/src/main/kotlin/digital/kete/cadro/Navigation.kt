@@ -39,6 +39,7 @@ import digital.kete.cadro.features.filming.Film
 import digital.kete.cadro.features.filming.FilmPaths
 import digital.kete.cadro.features.filming.TryVoice
 import digital.kete.cadro.features.finish.Asks
+import digital.kete.cadro.features.finish.CoverPage
 import digital.kete.cadro.features.finish.Finish
 import digital.kete.cadro.features.finish.FinishPaths
 import digital.kete.cadro.features.finish.Play
@@ -90,6 +91,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable object AccountRoute
 @Serializable data class PostRoute(val id: String)
+@Serializable data class CoverRoute(val id: String)
 @Serializable data class TemplateRoute(val id: String)
 @Serializable data class VideoRoute(val id: String)
 @Serializable data class LegalRoute(val page: String)
@@ -178,7 +180,8 @@ fun Navigation(welcomed: Boolean, jump: MutableStateFlow<Any?>, nav: NavHostCont
         }
         composable<SettingsRoute> { Tabbed(nav, 2) { SettingsPage({ nav.navigate(AccountRoute) }, { nav.navigate(TryVoiceRoute()) }, { nav.navigate(LegalRoute(it.name)) }) } }
         composable<AccountRoute> { AccountPage { nav.popBackStack() } }
-        composable<PostRoute> { entry -> PostPage(entry.toRoute<PostRoute>().id) { nav.popBackStack() } }
+        composable<PostRoute> { entry -> entry.toRoute<PostRoute>().id.let { id -> PostPage(id, { nav.popBackStack() }) { nav.navigate(CoverRoute(id)) } } }
+        composable<CoverRoute> { entry -> CoverPage(entry.toRoute<CoverRoute>().id) { nav.popBackStack() } }
         composable<TemplateRoute> { entry ->
             val id = entry.toRoute<TemplateRoute>().id
             TemplatePage(id, { nav.popBackStack() }, { short -> nav.navigate(NewSeriesRoute(id, short)) }) { template, short ->

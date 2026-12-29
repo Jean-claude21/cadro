@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import digital.kete.cadro.design.R
+import digital.kete.cadro.domain.CaptionMotion
 import digital.kete.cadro.domain.Corner
 import digital.kete.cadro.domain.Dress
 import digital.kete.cadro.domain.TextPosition
@@ -47,7 +48,7 @@ class TextPainter(context: Context) {
         canvas.drawBitmap(logo, null, RectF(left, top, left + wide, top + logo.height * scale), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
     }
 
-    fun draw(canvas: Canvas, width: Float, height: Float, text: String, style: TextStyle, position: TextPosition, scale: Float = 1f, dress: Dress = Dress()) {
+    fun draw(canvas: Canvas, width: Float, height: Float, text: String, style: TextStyle, position: TextPosition, scale: Float = 1f, dress: Dress = Dress(), spoken: Int? = null, motion: CaptionMotion = CaptionMotion.LINE) {
         if (text.isBlank()) return
         val tint = dress.tint?.takeIf { style == TextStyle.BAND || style == TextStyle.LABEL }
         val large = style == TextStyle.LARGE
@@ -73,15 +74,28 @@ class TextPainter(context: Context) {
         val metrics = paint.fontMetrics
         val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (tint != null) OPAQUE or tint else if (style == TextStyle.LABEL) Color.WHITE else Color.argb(230, 18, 18, 18) }
         val radius = size * .17f
+        val moving = spoken != null && motion != CaptionMotion.LINE
+        val before = if (moving) word.findAll(text).map { it.range.first }.toList() else emptyList()
         for (pass in 0..1) for (line in 0 until layout.lineCount) {
             val middle = top + step * (line + .5f)
             val from = left + layout.getLineLeft(line)
             val to = left + layout.getLineRight(line)
+            // A line nobody has reached yet is not there.
+            if (moving && motion == CaptionMotion.REVEAL && before.indexOfFirst { it >= layout.getLineStart(line) } > spoken!!) continue
             if (pass == 0) {
                 if (side > 0) canvas.drawRoundRect(RectF(from - side, middle - step / 2 - size * .02f, to + side, middle + step / 2 + size * .02f), radius, radius, back)
             } else {
                 val words = text.substring(layout.getLineStart(line), layout.getLineVisibleEnd(line))
-                canvas.drawText(words, from, middle - (metrics.ascent + metrics.descent) / 2, paint)
+                val base = middle - (metrics.ascent + metrics.descent) / 2
+                if (!moving) canvas.drawText(words, from, base, paint)
+                else word.findAll(words).forEach { found ->
+                    val n = before.indexOf(layout.getLineStart(line) + found.range.first)
+                    val part = TextPaint(paint)
+                    if (motion == CaptionMotion.REVEAL && n > spoken!!) return@forEach
+                    // The word being said stands out; the others stay readable.
+                    if (motion == CaptionMotion.WORD && n != spoken) part.alpha = QUIET
+                    canvas.drawText(found.value, from + paint.measureText(words, 0, found.range.first), base, part)
+                }
             }
         }
     }
@@ -89,10 +103,10 @@ class TextPainter(context: Context) {
 
 /** The text as it will come out, over a picture on screen. */
 @Composable
-fun TextOnVideo(text: String, style: TextStyle, position: TextPosition, modifier: Modifier = Modifier, size: Float = 1f, dress: Dress = Dress()) {
+fun TextOnVideo(text: String, style: TextStyle, position: TextPosition, modifier: Modifier = Modifier, size: Float = 1f, dress: Dress = Dress(), spoken: Int? = null, motion: CaptionMotion = CaptionMotion.LINE) {
     val context = LocalContext.current
     val painter = remember { TextPainter(context) }
-    Canvas(modifier.fillMaxSize().semantics { contentDescription = text }) { drawIntoCanvas { painter.draw(it.nativeCanvas, this.size.width, this.size.height, text, style, position, size, dress) } }
+    Canvas(modifier.fillMaxSize().semantics { contentDescription = text }) { drawIntoCanvas { painter.draw(it.nativeCanvas, this.size.width, this.size.height, text, style, position, size, dress, spoken, motion) } }
 }
 
 /** The logo where it will come out. */
@@ -104,4 +118,6 @@ fun LogoOnVideo(dress: Dress, modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize()) { drawIntoCanvas { painter.logo(it.nativeCanvas, this.size.width, this.size.height, dress) } }
 }
 
+private val word = Regex("""\S+""")
+private const val QUIET = 140
 private const val OPAQUE = 0xFF shl 24

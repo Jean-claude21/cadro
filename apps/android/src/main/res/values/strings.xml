@@ -809,4 +809,17 @@
         <item quantity="one">%1$d file in your gallery</item>
         <item quantity="other">%1$d files in your gallery</item>
     </plurals>
+    <string name="captions_line_whole">Line</string>
+    <string name="captions_word">Word by word</string>
+    <string name="captions_reveal">Reveal</string>
+    <string name="captions_line_text">The whole line shows at once.</string>
+    <string name="captions_word_text">The word you say stands out.</string>
+    <string name="captions_reveal_text">Words come as you say them.</string>
+    <string name="cover">Cover picture</string>
+    <string name="cover_text">A moment of the video, with a title</string>
+    <string name="cover_moment">The chosen moment</string>
+    <string name="cover_title">Title on the picture</string>
+    <string name="cover_save">Save the picture</string>
+    <string name="cover_saved">The picture is in your gallery. Choose it as the cover when you publish.</string>
+    <string name="cover_failed">The picture could not be saved.</string>
 </resources>

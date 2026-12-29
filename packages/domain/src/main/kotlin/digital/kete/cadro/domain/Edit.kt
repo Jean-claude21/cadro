@@ -50,6 +50,8 @@ sealed interface Edit {
     data class PutCaptions(val id: String, val takeId: String, val captions: List<Caption>) : Edit
     data class PutVoiceCaptions(val soundId: String, val captions: List<Caption>) : Edit
     data class ShowCaptions(val on: Boolean) : Edit
+    data class MoveCaptions(val motion: CaptionMotion) : Edit
+    data class SetCover(val cover: Cover) : Edit
     /** Skips [cuts] in the take; with none, plays it whole again. */
     data class CutSilences(val id: String, val cuts: List<Span>) : Edit
     data class ShowTexts(val on: Boolean) : Edit
@@ -123,6 +125,8 @@ fun Project.apply(edit: Edit): Project = when (edit) {
     is Edit.PutCaptions -> change(edit.id) { section -> section.copy(takes = section.takes.map { if (it.id == edit.takeId) it.copy(captions = edit.captions) else it }) }
     is Edit.PutVoiceCaptions -> copy(sounds = sounds.map { if (it.id == edit.soundId) it.copy(captions = edit.captions) else it })
     is Edit.ShowCaptions -> copy(showCaptions = edit.on)
+    is Edit.MoveCaptions -> copy(captionMotion = edit.motion)
+    is Edit.SetCover -> copy(cover = edit.cover.copy(text = edit.cover.text.take(80)))
     is Edit.CutSilences -> changeTake(edit.id) { it.copy(cuts = edit.cuts, cut = edit.cuts.isNotEmpty()) }
     is Edit.ShowTexts -> copy(showTexts = edit.on)
     is Edit.PutSound -> copy(sounds = sounds.filter { it.role != edit.sound.role } + edit.sound.copy(volume = edit.sound.volume.coerceIn(0, 100)))

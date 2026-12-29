@@ -80,4 +80,17 @@ class SpeechTest {
     }
 
     @Test fun aSentenceHasALength() { assertEquals(4_000L, sayingMs("Un deux trois quatre cinq, six sept huit neuf dix !")); assertEquals(0L, sayingMs("  ")) }
+
+    @Test fun theWordBeingSaidIsKnown() {
+        val line = captions(words(Triple("on", .5, .7), Triple("commence", .7, 1.2), Triple("ici", 1.3, 1.6))).single()
+        assertEquals(listOf(500L, 700L, 1_300L), line.words)
+        assertEquals(listOf(0, 0, 1, 1, 2), listOf(400L, 600, 700, 1_250, 1_900).map(line::wordAt))
+        // Corrected by hand, or written before words had a time: shared by length.
+        val fixed = line.copy(text = "On commence tout de suite")
+        assertEquals(0, fixed.wordAt(line.fromMs)); assertEquals(4, fixed.wordAt(line.toMs)); assertEquals(1, fixed.wordAt((line.fromMs + line.toMs) / 2 - 200))
+        // Cut and slowed down, the words follow.
+        val p = Project(title = "p", createdAt = 0, captionMotion = CaptionMotion.WORD, sections = listOf(Take(id = "t", kind = TakeKind.FILMED, file = "/a", lengthMs = 4_000, startMs = 500, keptMs = 2_000, speed = 50, captions = listOf(line)).let { Section(id = "a", name = "a", takes = listOf(it), takeId = "t") }))
+        assertEquals(listOf(0L, 400L, 1_600L), Timeline.of(p).shots.single().captions.single().words)
+        assertEquals(CaptionMotion.WORD, Timeline.of(p).captionMotion)
+    }
 }

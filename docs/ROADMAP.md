@@ -31,7 +31,7 @@
 | 018 transitions | quinze transitions, réglables, passage par passage | 🔨 |
 | 019 edit | vitesse, couper, figer, son avant ou après l'image, rythme, sections séparées | 🔨 |
 | 020 assistant-look | l'assistant règle l'habillage et prépare une série, méthode Cadro | 🔨 |
-| 021 polish | sous-titres animés, image de couverture | ⏳ |
+| 021 polish | sous-titres animés, image de couverture | 🔨 |
 
 ## Ensuite
 

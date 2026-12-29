@@ -5,7 +5,26 @@ import kotlinx.serialization.Serializable
 
 /** A line of what is said, in file time: moving or trimming what holds it never shifts it. */
 @Serializable
-data class Caption(val fromMs: Long, val toMs: Long, val text: String)
+data class Caption(val fromMs: Long, val toMs: Long, val text: String, /** When each word starts. */ val words: List<Long> = emptyList()) {
+    /** Which word is being said at [ms]. A corrected line shares its time between its words, by their length. */
+    fun wordAt(ms: Long): Int {
+        val said = text.trim().split(blank)
+        if (words.size == said.size) return words.indexOfLast { it <= ms }.coerceAtLeast(0)
+        val whole = said.sumOf { it.length + 1 }
+        val reached = (ms - fromMs).coerceAtLeast(0) * whole / (toMs - fromMs).coerceAtLeast(1)
+        var length = 0
+        return said.indexOfFirst { length += it.length + 1; length > reached }.let { if (it < 0) said.lastIndex else it }
+    }
+
+    /** The same line in another time. */
+    fun timed(time: (Long) -> Long) = copy(fromMs = time(fromMs), toMs = time(toMs), words = words.map(time))
+}
+
+/** How the words of a caption come. */
+@Serializable
+enum class CaptionMotion { LINE, WORD, REVEAL }
+
+private val blank = Regex("""\s+""")
 
 private const val LINE = 34
 private const val PAUSE_MS = 550L
@@ -25,7 +44,7 @@ fun captions(words: List<Word>, offsetMs: Long = 0): List<Caption> {
         val next = lines.getOrNull(i + 1)?.let { (it.first().start * 1_000).toLong() } ?: Long.MAX_VALUE
         val pause = i == 0 || (line.first().start - lines[i - 1].last().end) * 1_000 >= PAUSE_MS
         val text = line.joinToString(" ") { it.text }
-        Caption(from + offsetMs, minOf(end, next) + offsetMs, if (pause) text.replaceFirstChar { it.uppercase() } else text)
+        Caption(from + offsetMs, minOf(end, next) + offsetMs, if (pause) text.replaceFirstChar { it.uppercase() } else text, line.map { (it.start * 1_000).toLong() + offsetMs })
     }
 }
 

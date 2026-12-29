@@ -38,3 +38,5 @@
 | D-032 | Coupes sur la musique | Cadro propose et dit ce qui change ; sans pouls clair, il ne dit rien | Pris en autonomie |
 | D-033 | Ce que l'assistant habille | Seulement si le téléphone a annoncé ses marques, donc s'il sait le comprendre ; un nom inconnu reçoit la liste | Pris en autonomie |
 | D-034 | Méthode Cadro | Un texte court dans une Skill, servi par le site ; les outils suffisent sans elle | Pris en autonomie |
+| D-035 | Mot dit | L'instant de chaque mot vient de la reconnaissance ; une ligne corrigée ou ancienne partage son temps selon la longueur des mots | Pris en autonomie |
+| D-036 | Image de couverture | Dessinée par le même code que la vidéo, enregistrée à part : la vidéo ne change pas | Pris en autonomie |

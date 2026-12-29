@@ -19,6 +19,7 @@ import digital.kete.cadro.R
 import digital.kete.cadro.design.Action
 import digital.kete.cadro.design.Field
 import digital.kete.cadro.design.Icon
+import digital.kete.cadro.design.Item
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.domain.Edit
@@ -30,7 +31,7 @@ import digital.kete.cadro.ui.project
 
 /** The title and the description that go with a video, ready to be pasted where it is published. */
 @Composable
-fun PostPage(id: String, onBack: () -> Unit) {
+fun PostPage(id: String, onBack: () -> Unit, onCover: () -> Unit) {
     val tools = LocalTools.current
     val context = LocalContext.current
     val project = project(id).value ?: return
@@ -43,6 +44,7 @@ fun PostPage(id: String, onBack: () -> Unit) {
             Action(stringResource(R.string.post_copy_title), { context.copy(post.title) }, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), icon = Icon.Copy, enabled = post.title.isNotBlank())
             Field(post.description, { tools.edit(id, Edit.SetPost(post.copy(description = it))) }, stringResource(R.string.post_description), maxLength = 5_000, lines = 7)
             Action(stringResource(R.string.post_copy_description), { context.copy(post.description) }, Modifier.fillMaxWidth().padding(top = 8.dp), icon = Icon.Copy, enabled = post.description.isNotBlank())
+            if (project.filled.isNotEmpty()) Item(stringResource(R.string.cover), Modifier.padding(top = 18.dp), detail = stringResource(R.string.cover_text), icon = Icon.Photo, onClick = onCover)
         }
     }
 }

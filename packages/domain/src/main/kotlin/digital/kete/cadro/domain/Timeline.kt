@@ -32,7 +32,7 @@ data class Layer(val sound: Sound, val atMs: Long, val lengthMs: Long, val speed
  * The exact sequence that is played and exported. Playback and export both read this list, so what is
  * seen in the app is what comes out.
  */
-data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: List<Span>, val lowerFilmed: Boolean, val format: Format = Format.VERTICAL, val dress: Dress = Dress()) {
+data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: List<Span>, val lowerFilmed: Boolean, val format: Format = Format.VERTICAL, val dress: Dress = Dress(), val captionMotion: CaptionMotion = CaptionMotion.LINE) {
     val lengthMs: Long get() = shots.lastOrNull()?.endMs ?: 0
 
     /** Where captions go in a shot: never on its text. */
@@ -75,7 +75,7 @@ data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: 
                 // Each piece left by a cut is a shot like any other.
                 val pieces = if (take.kind == TakeKind.PICTURE) listOf(take) else take.parts()
                 pieces.map { part ->
-                    val said = if (section.muted || part.kind == TakeKind.PICTURE) emptyList() else take.captions.orEmpty().within(part.startMs, part.startMs + part.keptMs).map { it.copy(fromMs = it.fromMs * 100 / take.speed, toMs = it.toMs * 100 / take.speed) }
+                    val said = if (section.muted || part.kind == TakeKind.PICTURE) emptyList() else take.captions.orEmpty().within(part.startMs, part.startMs + part.keptMs).map { line -> line.timed { it * 100 / take.speed } }
                     Shot(section, part, at, if (withTexts) section.shownText else "", section.textStyle ?: project.textStyle, said).also { at = it.endMs }
                 }
             }
@@ -97,14 +97,14 @@ data class Timeline(val shots: List<Shot>, val layers: List<Layer>, val speech: 
                 else (shot.atMs - voice.atMs + voice.sound.fromMs).let { from -> shot.copy(captions = told.within(from, from + shot.lengthMs)) }
             }
             val speech = voice?.sound?.speech.orEmpty().map { Span(it.fromMs - voice!!.sound.fromMs + voice.atMs, it.toMs - voice.sound.fromMs + voice.atMs) }
-            return Timeline(shots, layers + spilled, speech, project.lowerUnderVoice, project.format, project.dress)
+            return Timeline(shots, layers + spilled, speech, project.lowerUnderVoice, project.format, project.dress, captionMotion = project.captionMotion)
         }
     }
 }
 
 /** The lines heard between two moments, from the first one. A line without words left is not shown. */
 private fun List<Caption>.within(from: Long, to: Long) = filter { it.toMs > from && it.fromMs < to && it.text.isNotBlank() }
-    .map { Caption((it.fromMs - from).coerceAtLeast(0), minOf(it.toMs, to) - from, it.text) }
+    .map { line -> line.copy(fromMs = (line.fromMs - from).coerceAtLeast(0), toMs = minOf(line.toMs, to) - from, words = line.words.map { it - from }) }
 
 /** Finds when somebody speaks from loudness levels (0 to 1), one every [stepMs]. */
 fun speechSpans(levels: List<Float>, stepMs: Long, threshold: Float = 0.04f, joinMs: Long = 600): List<Span> {

@@ -8,6 +8,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -224,5 +225,15 @@ class FinishTest {
         app.tapIcon(R.string.video_export); app.tap(R.string.pieces_go)
         app.see(app.app.resources.getQuantityString(R.plurals.pieces_done, 3, 3), 180); app.shot("apart")
         assertTrue("a delivery is the whole video", only().history.isEmpty())
+    }
+
+    @Test fun aCoverIsSavedFromTheVideo() {
+        app.start { add(Project(title = "Film", createdAt = 1, sections = listOf(section("One", video(true))))) }
+        app.tap("Film"); app.tapIcon(R.string.video_export); app.tap(R.string.export_start); app.see(R.string.export_done_title, 180)
+        app.tap(R.string.post); app.tap(R.string.cover); app.see(R.string.cover_save, 20)
+        ui.onNode(hasText(app.text(R.string.cover_title)) and hasSetTextAction()).performTextInput("Ready")
+        ui.waitUntil(5_000) { only().cover?.text == "Ready" }; app.shot("cover")
+        app.tap(R.string.cover_save); app.see(R.string.cover_saved, 30)
+        assertEquals("the video is untouched", 1, only().history.size)
     }
 }
