@@ -14,7 +14,7 @@ class SpeechTest {
     @Test fun wordsBecomeShortLinesThatBreakWithTheVoice() {
         val lines = captions(words(Triple("on", .5, .7), Triple("commence", .7, 1.2), Triple("maintenant", 2.5, 3.1)), offsetMs = 1_000)
         assertEquals(listOf("On commence", "Maintenant"), lines.map { it.text })
-        assertEquals(Caption(1_500, 2_500, "On commence"), lines[0])
+        assertEquals(Caption(1_500, 2_500, "On commence", listOf(1_500, 1_700)), lines[0])
         val long = captions(List(20) { Word("mot$it", 1.0, it * .3, it * .3 + .3) })
         assertTrue(long.all { it.text.length <= 34 })
         assertTrue("lines never overlap", long.zipWithNext().all { (a, b) -> a.toMs <= b.fromMs })

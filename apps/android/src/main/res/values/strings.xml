@@ -800,7 +800,7 @@
     <string name="pieces_title">For another editor</string>
     <string name="pieces">Separate sections</string>
     <string name="pieces_text">One file per section, without text or music</string>
-    <string name="pieces_go">Export</string>
+    <string name="pieces_go">Export them</string>
     <plurals name="beat_plan">
         <item quantity="one">%1$d cut moves, by %2$s at most. The video goes from %3$s to %4$s.</item>
         <item quantity="other">%1$d cuts move, by %2$s at most. The video goes from %3$s to %4$s.</item>

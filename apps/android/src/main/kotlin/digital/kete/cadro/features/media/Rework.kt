@@ -2,6 +2,7 @@ package digital.kete.cadro.features.media
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import digital.kete.cadro.R
 import digital.kete.cadro.design.Action
-import digital.kete.cadro.design.Chips
 import digital.kete.cadro.design.Heading
 import digital.kete.cadro.design.Icon
 import digital.kete.cadro.design.Item
@@ -36,9 +36,11 @@ import digital.kete.cadro.design.Medium
 import digital.kete.cadro.design.PartPicker
 import digital.kete.cadro.design.Quiet
 import digital.kete.cadro.design.SideBySide
+import digital.kete.cadro.design.Slides
 import digital.kete.cadro.design.Stepper
 import digital.kete.cadro.design.TopLine
 import digital.kete.cadro.design.framed
+import digital.kete.cadro.design.palette
 import digital.kete.cadro.domain.Edit
 import digital.kete.cadro.domain.Hold
 import digital.kete.cadro.domain.LONGEST_HOLD
@@ -112,7 +114,7 @@ fun Rework(id: String, sectionId: String, onBack: () -> Unit, onSplit: () -> Uni
                 Action(stringResource(R.string.rework_unhold), { tools.edit(id, Edit.SetHold(sectionId, null)) }, icon = Icon.Trash)
             }
             Heading(stringResource(R.string.rework_speed))
-            Chips(SPEEDS.map { it to speedName(it) }, take.speed, { tools.edit(id, Edit.SetSpeed(sectionId, it)) }, mono = true)
+            Slides(SPEEDS.map { it to speedName(it) }, take.speed, { tools.edit(id, Edit.SetSpeed(sectionId, it)) })
             Quiet(stringResource(R.string.rework_lasts, long(section.lengthMs)), Modifier.padding(top = 8.dp))
             if (take.speed < 50) Quiet(stringResource(R.string.rework_slow), Modifier.padding(top = 4.dp))
             if (take.hasSound && !section.muted) Sounds(id, section, take, project.sections.firstOrNull()?.id != sectionId, project.sections.lastOrNull()?.id != sectionId)
@@ -124,7 +126,7 @@ fun Rework(id: String, sectionId: String, onBack: () -> Unit, onSplit: () -> Uni
 @Composable
 private fun Moment(take: Take, atMs: Long, modifier: Modifier) {
     val seen by produceState<Bitmap?>(null, take.shownFile, atMs) { withContext(Dispatchers.IO) { runCatching { Thumbs.frame(take.shownFile, atMs, 480) }.getOrNull() }?.let { value = it } }
-    Box(modifier) { seen?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+    Box(modifier.background(palette.soft)) { seen?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
 }
 
 /** The sound can come before its picture or stay after it, as far as the file goes. */

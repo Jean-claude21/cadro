@@ -65,6 +65,7 @@ import digital.kete.cadro.domain.Section
 import digital.kete.cadro.domain.varies
 import digital.kete.cadro.domain.version
 import digital.kete.cadro.domain.versions
+import digital.kete.cadro.domain.Transition
 import digital.kete.cadro.ui.LocalTools
 import digital.kete.cadro.ui.Page
 import digital.kete.cadro.ui.Rules
@@ -185,7 +186,7 @@ private fun Sections(project: Project, modifier: Modifier, onTransition: (String
             if (opens && project.sections.any { it.part != Part.CORE }) Heading(stringResource(when (section.part) { Part.START -> R.string.part_starts; Part.CORE -> R.string.part_core; Part.END -> R.string.part_ends }), first = i == 0)
             else if (i > 0) Line()
             // Only a passage that differs from the others is worth a line.
-            section.arrival?.takeIf { i > 0 }?.let { own -> Item(name(own.kind), icon = Icon.Film, bold = false, minHeight = 48.dp, onClick = { onTransition(section.id) }); Line() }
+            section.arrival?.takeIf { i > 0 && (it.kind != Transition.CUT || project.transition != Transition.CUT) }?.let { own -> Item(name(own.kind), icon = Icon.Film, bold = false, minHeight = 48.dp, onClick = { onTransition(section.id) }); Line() }
             Beside(act = { TimeStepper(project.id, section) }) { place ->
                 Row(place.clip(Medium).clickable(role = Role.Button) { onOpen(section.id) }.heightIn(min = 66.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                     Thumb(section, i + 1)

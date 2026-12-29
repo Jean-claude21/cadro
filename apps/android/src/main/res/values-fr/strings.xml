@@ -799,7 +799,7 @@
     <string name="pieces_title">Pour un autre logiciel</string>
     <string name="pieces">Sections séparées</string>
     <string name="pieces_text">Un fichier par section, sans texte ni musique</string>
-    <string name="pieces_go">Exporter</string>
+    <string name="pieces_go">Les exporter</string>
     <plurals name="beat_plan">
         <item quantity="one">%1$d coupe bouge, de %2$s au plus. La vidéo passe de %3$s à %4$s.</item>
         <item quantity="other">%1$d coupes bougent, de %2$s au plus. La vidéo passe de %3$s à %4$s.</item>

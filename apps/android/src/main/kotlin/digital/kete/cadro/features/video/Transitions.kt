@@ -130,8 +130,8 @@ private fun Preview(project: Project, section: String?, now: Passage) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Alignment.Center) {
         Box(Modifier.framed(project.format, minOf(260, LocalConfiguration.current.screenHeightDp * 34 / 100).dp).clip(Medium).background(Color.Black).clickableQuietly { player.seek(0); player.play() }) {
             ProjectPicture(player, inPage = true) { Picture(near.filled.first().take?.let { thumbOf(it.shownFile) }, Modifier.fillMaxSize()) }
+            IconAction(Icon.Play, stringResource(R.string.transition_again), { player.seek(0); player.play() }, Modifier.align(Alignment.BottomEnd).padding(8.dp), dark = true)
         }
-        IconAction(Icon.Play, stringResource(R.string.transition_again), { player.seek(0); player.play() }, Modifier.align(Alignment.BottomEnd))
     }
 }
 
